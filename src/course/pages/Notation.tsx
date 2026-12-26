@@ -1,5 +1,5 @@
 import { SearchField } from '@reon-iam/ui-kit/SearchField'
-import { Select } from '@reon-iam/ui-kit/controls'
+import { SingleChoiceFilter } from '@reon-iam/ui-kit/controls'
 import { TableHead, TableColumn, TableBody } from '@reon-iam/ui-kit/DataTable/TableParts'
 import { useEffect, useRef, useState } from 'react'
 import { Analogy, Example, PageHeader, Section } from '../components/Blocks'
@@ -553,18 +553,18 @@ export default function Notation() {
           inlineCount
           fluid
         />
-        <Select
-          aria-label="Раздел словаря"
+        <SingleChoiceFilter
+          groupLabel="Раздел словаря"
+          label={topic || 'Все разделы'}
+          triggerLabel={'Раздел словаря — ' + (topic || 'Все разделы')}
           value={topic}
-          onChange={(e) => select(e.currentTarget.value)}
-        >
-          <option value="">Все разделы</option>
-          {groups.map((g) => (
-            <option key={g.title} value={g.title}>
-              {g.title}
-            </option>
-          ))}
-        </Select>
+          align="end"
+          options={[
+            { key: '', label: 'Все разделы' },
+            ...groups.map(({ title }) => ({ key: title, label: title })),
+          ]}
+          onChange={select}
+        />
       </div>
       {!count && <p role="status">Ничего не найдено. Проверьте запрос или выберите другой раздел.</p>}
       {!filtering && (

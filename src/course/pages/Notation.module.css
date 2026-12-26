@@ -190,6 +190,7 @@
 }
 
 .filters {
+  composes: toolbar from '../../Reon.module.css';
   display: flex;
   align-items: center;
   gap: 14px;

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { ChevronLeft, ChevronRight, Sigma, Map, NotebookText, Menu, X } from 'lucide-react'
 import { Button } from '@reon-iam/ui-kit/Button/Button'
-import { Select } from '@reon-iam/ui-kit/controls'
+import { SingleChoiceFilter } from '@reon-iam/ui-kit/controls'
 import { chapters, link, type Mode } from './chapters'
 import { Surface } from './Surface'
 import s from './Navigation.module.css'
@@ -123,34 +123,32 @@ export function Navigation({ path, mode }: { path: string; mode: Mode }) {
       behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
     })
   }
+  const chapterOptions = links.map(({ href, label, n }) => ({
+    key: href,
+    label: n ? label + ' · ' + n : label,
+  }))
+  const currentChapter = chapterOptions.find((option) => option.key === path)?.label ?? 'Выбрать главу'
   const lowMenu = (
     <div className={s.mobile}>
-      <Select
-        aria-label="Выбрать главу"
+      <SingleChoiceFilter
+        groupLabel="Выбрать главу"
+        label={currentChapter}
+        triggerLabel={'Выбрать главу — ' + currentChapter}
         value={path}
-        onChange={(e) => {
+        options={chapterOptions}
+        onChange={(href) => {
           dialog.current?.close()
-          location.hash = e.currentTarget.value
+          location.hash = href
         }}
-      >
-        {links.map(({ href, label, n }) => (
-          <option key={href} value={href}>
-            {label}
-            {n ? ' · ' + n : ''}
-          </option>
-        ))}
-      </Select>
+      />
       {!!items.length && (
-        <Select aria-label="Содержание" value="" onChange={(e) => go(Number(e.currentTarget.value))}>
-          <option value="" disabled>
-            Содержание
-          </option>
-          {items.map(({ label }, i) => (
-            <option key={i} value={i}>
-              {label}
-            </option>
-          ))}
-        </Select>
+        <SingleChoiceFilter
+          groupLabel="Содержание"
+          label="Содержание"
+          value={String(active)}
+          options={items.map(({ label }, i) => ({ key: String(i), label }))}
+          onChange={(value) => go(Number(value))}
+        />
       )}
     </div>
   )
