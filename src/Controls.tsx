@@ -1,0 +1,248 @@
+import { useEffect, useState, type ReactNode } from 'react'
+import { Button } from '@reon-iam/ui-kit/Button/Button'
+import { Select, SegmentedControl, Disclosure } from '@reon-iam/ui-kit/controls'
+import { TableHead, TableBody, TableColumn } from '@reon-iam/ui-kit/DataTable/TableParts'
+import { InfoCallout } from '@reon-iam/ui-kit/InfoCallout/InfoCallout'
+import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, Download } from 'lucide-react'
+import s from './Layout.module.css'
+
+export function fmt(v: number, d = 6) {
+  if (!Number.isFinite(v)) return '—'
+  if (v !== 0 && (Math.abs(v) < 10 ** -Math.min(d, 4) || Math.abs(v) >= 1e7)) return sci(v)
+  return String(+v.toFixed(d)).replace('.', ',').replace('-', '−')
+}
+export const sci = (v: number) =>
+  v === 0 ? '0' : v.toExponential(2).replace('.', ',').replaceAll('-', '−')
+export const vector = (v: number[], d = 6) => '(' + v.map((x) => fmt(x, d)).join(' ; ') + ')'
+export function Tabs({
+  labels,
+  index,
+  set,
+  label = 'Раздел работы',
+}: {
+  labels: string[]
+  index: number
+  set: (n: number) => void
+  label?: string
+}) {
+  return (
+    <div className={s.tabs}>
+      <SegmentedControl
+        ariaLabel={label}
+        value={String(index)}
+        options={labels.map((label, i) => ({ label, key: String(i) }))}
+        onChange={(v) => set(+v)}
+      />
+    </div>
+  )
+}
+export function Choice({
+  label,
+  items,
+  index,
+  set,
+}: {
+  label: string
+  items: string[]
+  index: number
+  set: (n: number) => void
+}) {
+  return (
+    <label className={s.field}>
+      {label}
+      <Select value={index} onChange={(e) => set(+e.currentTarget.value)}>
+        {items.map((v, i) => (
+          <option value={i} key={i}>
+            {v}
+          </option>
+        ))}
+      </Select>
+    </label>
+  )
+}
+export function Range({
+  label,
+  min,
+  max,
+  step = 1,
+  value,
+  set,
+}: {
+  label: string
+  min: number
+  max: number
+  step?: number
+  value: number
+  set: (v: number) => void
+}) {
+  return (
+    <label className={s.range}>
+      <span>
+        {label}
+        <b>{fmt(value)}</b>
+      </span>
+      <input
+        aria-label={label}
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(e) => set(e.currentTarget.valueAsNumber)}
+      />
+    </label>
+  )
+}
+export function Steps({ step, max, set }: { step: number; max: number; set: (n: number) => void }) {
+  const [playing, play] = useState(false)
+  useEffect(() => {
+    if (!playing) return
+    if (step >= max) {
+      play(false)
+      return
+    }
+    const timer = setTimeout(() => set(step + 1), Math.max(110, Math.min(700, 9000 / max)))
+    return () => clearTimeout(timer)
+  }, [playing, step, max, set])
+  function to(n: number) {
+    play(false)
+    set(n)
+  }
+  return (
+    <div className={s.steps}>
+      <label className={s.range}>
+        <span>
+          Шаг{' '}
+          <b>
+            {step} из {max}
+          </b>
+        </span>
+        <input
+          aria-label="Шаг"
+          type="range"
+          min={0}
+          max={max}
+          value={step}
+          onChange={(e) => to(e.currentTarget.valueAsNumber)}
+        />
+      </label>
+      <div>
+        <Button title="В начало" aria-label="В начало" onClick={() => to(0)}>
+          <RotateCcw />
+        </Button>
+        <Button aria-label="Предыдущий шаг" disabled={!step} onClick={() => to(step - 1)}>
+          <ChevronLeft />
+        </Button>
+        <Button
+          className={s.play}
+          onClick={() => {
+            if (step === max) set(0)
+            play(!playing)
+          }}
+        >
+          {playing ? (
+            <>
+              <Pause />
+              Пауза
+            </>
+          ) : (
+            <>
+              <Play fill="currentColor" />
+              Пуск
+            </>
+          )}
+        </Button>
+        <Button aria-label="Следующий шаг" disabled={step === max} onClick={() => to(step + 1)}>
+          <ChevronRight />
+        </Button>
+      </div>
+    </div>
+  )
+}
+export function Card({
+  title,
+  extra,
+  children,
+}: {
+  title?: ReactNode
+  extra?: ReactNode
+  children: ReactNode
+}) {
+  return (
+    <section className={s.card}>
+      {title && (
+        <div className={s.cardHead}>
+          <h2>{title}</h2>
+          {extra}
+        </div>
+      )}
+      {children}
+    </section>
+  )
+}
+export function Stats({ items }: { items: [ReactNode, ReactNode][] }) {
+  return (
+    <dl className={s.stats}>
+      {items.map(([a, b], i) => (
+        <div key={i}>
+          <dt>{a}</dt>
+          <dd>{b}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+export function Note({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className={s.note}>
+      <InfoCallout title={title}>{children}</InfoCallout>
+    </div>
+  )
+}
+export function Fold({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Disclosure className={s.fold} summary={title}>
+      {children}
+    </Disclosure>
+  )
+}
+export function Table({ head, rows, active }: { head: string[]; rows: ReactNode[][]; active?: number }) {
+  return (
+    <div className={s.scroll}>
+      <table>
+        <TableHead>
+          {head.map((v, i) => (
+            <TableColumn key={i}>{v}</TableColumn>
+          ))}
+        </TableHead>
+        <TableBody>
+          {rows.map((row, i) => (
+            <tr key={i} className={i === active ? s.highlight : ''}>
+              {row.map((v, j) => (
+                <td key={j}>{v}</td>
+              ))}
+            </tr>
+          ))}
+        </TableBody>
+      </table>
+    </div>
+  )
+}
+export function Csv({ data, labels }: { data: number[][]; labels: string[] }) {
+  function save() {
+    const body = [
+      labels.join(';'),
+      ...data.map((row) => row.map((v) => String(v).replace('.', ',')).join(';')),
+    ].join('\r\n')
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(new Blob(['\uFEFF', body], { type: 'text/csv;charset=utf-8' }))
+    link.download = 'experiment-' + location.hash.slice(1).replaceAll('/', '-') + '.csv'
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+  }
+  return (
+    <Button variant="primary" onClick={save}>
+      <Download /> CSV
+    </Button>
+  )
+}

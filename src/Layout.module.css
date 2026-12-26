@@ -1,0 +1,397 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+.tabs {
+  max-width: 100%;
+  min-width: 0;
+  display: flex;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 1px 2px 4px 0;
+}
+.tabs label {
+  font-size: 14px;
+}
+.tabs label:has(input:checked) > span {
+  color: #086c62;
+  font-weight: 750;
+}
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(282px, 28%, 326px);
+  gap: 20px;
+}
+.card,
+.fold {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 22px 24px;
+  box-shadow: 0 2px 3px #162c4204;
+}
+.cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.card h2 {
+  font-size: 18px;
+  letter-spacing: -0.4px;
+  font-weight: 780;
+  line-height: 1.35;
+}
+.card h3 {
+  font-size: 15px;
+}
+.cardHead > span,
+.hint {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 550;
+}
+.card p,
+.fold p {
+  line-height: 1.7;
+  color: #41546a;
+  max-width: 85ch;
+}
+.card .formula,
+.formula {
+  font:
+    500 21px/1.45 'Cambria Math',
+    Cambria,
+    Georgia,
+    serif;
+  color: #152e47;
+  overflow-wrap: anywhere;
+}
+.card .formula small {
+  font-size: 0.77em;
+}
+.field,
+.range {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+}
+.field select {
+  width: 100%;
+  font-size: 14px;
+  font-weight: 650;
+}
+.range > span {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+.range b {
+  font: 600 14px var(--mono);
+  color: var(--blue-deep);
+}
+.range input {
+  width: 100%;
+  margin: 2px 0;
+  accent-color: var(--blue);
+  cursor: pointer;
+  height: 17px;
+}
+.steps {
+  display: grid;
+  gap: 12px;
+  margin-top: auto;
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+.steps > div {
+  display: grid;
+  grid-template-columns: 37px 37px auto 37px;
+  gap: 6px;
+}
+.steps button {
+  border: 1px solid var(--border);
+  justify-content: center;
+  min-height: 37px;
+  border-radius: 8px;
+}
+.steps .play,
+.card .solid {
+  --text-control-hover-background: #086a60;
+  background: var(--blue);
+  color: #fff;
+  border: 0;
+  justify-content: center;
+  gap: 7px;
+  padding-inline: 12px;
+}
+.steps .play svg {
+  width: 14px;
+}
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 28px;
+}
+.stats > div {
+  flex: 1 0 auto;
+  max-width: 100%;
+}
+.stats dt {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 550;
+}
+.stats dd {
+  margin: 4px 0 0;
+  font: 550 16px/1.4 var(--mono);
+  color: var(--blue-deep);
+  overflow-wrap: anywhere;
+}
+.split > .card:nth-child(2) {
+  padding: 22px;
+  gap: 16px;
+}
+.split > .card:nth-child(2) .stats {
+  gap: 9px 16px;
+}
+.split > .card:nth-child(2) .stats dd {
+  font-size: 15px;
+}
+.scroll {
+  overflow: auto;
+  max-height: 440px;
+  margin-inline: -24px;
+  scrollbar-width: thin;
+}
+.scroll table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font: 400 13px/1.5 var(--mono);
+  text-align: right;
+  white-space: nowrap;
+}
+.scroll th,
+.scroll td {
+  padding: 10px 14px;
+  border-bottom: 1px solid #e8edf1;
+}
+.scroll th {
+  position: sticky;
+  top: 0;
+  background: #f5f7fa;
+  color: var(--muted);
+  font:
+    650 12px/1.5 Manrope,
+    sans-serif;
+}
+.scroll :is(td, th):first-child {
+  text-align: left;
+  padding-left: 24px;
+}
+.scroll :is(td, th):last-child {
+  padding-right: 24px;
+}
+.scroll td:first-child {
+  font:
+    650 14px/1.45 Manrope,
+    sans-serif;
+}
+.scroll td button {
+  font-size: 14px;
+  padding: 0;
+  min-height: auto;
+}
+.scroll tbody tr:hover {
+  background: #f5f9fb;
+}
+.scroll .highlight,
+.scroll .highlight:hover {
+  background: #e8f7f3;
+  color: #07695e;
+}
+.scroll .highlight td {
+  font-weight: 650;
+}
+.scroll .highlight button {
+  color: inherit;
+}
+.scroll .highlight td:first-child {
+  box-shadow: inset 3px 0 var(--blue);
+}
+.scroll tr:last-child td {
+  border-bottom: 0;
+}
+.scroll:last-child {
+  margin-bottom: -10px;
+}
+.note > [role='note'] {
+  font:
+    500 14px/1.65 Manrope,
+    sans-serif;
+  background: #edf6f5;
+  border: 1px solid #d5e8e5;
+  color: #365659;
+  border-radius: 12px;
+  padding: 14px 18px;
+}
+.note strong {
+  color: #175e57;
+}
+.fold {
+  display: block;
+  font-size: 14px;
+  padding-block: 17px;
+}
+.fold summary {
+  font-weight: 720;
+  font-size: 15px;
+}
+.fold[open] summary {
+  margin-bottom: 18px;
+}
+.fold p + p,
+.fold p + .scroll,
+.fold .formula {
+  margin-top: 12px;
+}
+.flow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  text-align: center;
+  padding: 6px 0;
+  font-size: 14px;
+}
+.flow span {
+  max-width: 100%;
+  padding: 10px 18px;
+  border: 1px solid #c8dce2;
+  border-radius: 9px;
+  background: #f6fafb;
+}
+.flow span:first-child,
+.flow span:last-child {
+  background: #e5f4f0;
+  border-color: #96ccc2;
+}
+.flow svg {
+  color: #508078;
+}
+@media (min-width: 961px) and (max-width: 1130px) {
+  .split {
+    gap: 12px;
+  }
+  .split > .card:last-child {
+    padding: 18px;
+  }
+  .tabs label {
+    font-size: 13px;
+  }
+}
+@media (max-width: 820px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .page {
+    gap: 14px;
+  }
+  .split > .card:nth-child(2) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .split > .card:nth-child(2) > :not(label) {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 600px) {
+  .card,
+  .fold,
+  .split > .card:nth-child(2) {
+    padding: 16px;
+    gap: 15px;
+    border-radius: 12px;
+  }
+  .card h2 {
+    font-size: 17px;
+  }
+  .card .formula {
+    font-size: 18px;
+  }
+  .scroll {
+    margin-inline: -16px;
+  }
+  .scroll td,
+  .scroll th {
+    padding: 10px;
+  }
+  .scroll :is(td, th):first-child {
+    padding-left: 16px;
+  }
+  .scroll :is(td, th):last-child {
+    padding-right: 16px;
+  }
+  .tabs {
+    --segmented-padding-inline: 12px;
+  }
+  .tabs label {
+    font-size: 13px;
+  }
+  .split > .card:nth-child(2) {
+    display: flex;
+  }
+  .stats {
+    gap: 12px 19px;
+  }
+}
+@media print {
+  .card,
+  .fold,
+  .note {
+    break-inside: avoid;
+    box-shadow: none;
+  }
+  .scroll {
+    max-height: none;
+    overflow: visible;
+  }
+  .steps,
+  .cardHead button {
+    display: none;
+  }
+  .split {
+    display: block;
+  }
+  .split > .card {
+    margin-bottom: 12px;
+  }
+  .tabs label:not(:has(input:checked)) {
+    display: none;
+  }
+  .tabs [role='radiogroup'] > span {
+    display: none;
+  }
+  .scroll table {
+    font-size: 10px;
+  }
+  .scroll td,
+  .scroll th {
+    padding: 6px;
+  }
+  .scroll td:first-child {
+    font-size: 11px;
+  }
+}
