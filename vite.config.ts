@@ -20,6 +20,10 @@ const notices = [
 export default defineConfig({
   publicDir: 'static',
   base: './',
+  // На Windows при сохранении большого файла наблюдатель может увидеть пустой модуль.
+  server: {
+    watch: { awaitWriteFinish: { stabilityThreshold: 120, pollInterval: 30 } },
+  },
   plugins: [
     react(),
     inlinePdfs(),
