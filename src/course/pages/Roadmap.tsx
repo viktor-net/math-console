@@ -1,207 +1,136 @@
+import { useState } from 'react'
 import { SearchField } from '@reon-iam/ui-kit/SearchField'
-import { SingleChoiceFilter } from '@reon-iam/ui-kit/controls'
 import { ShimmerHint } from '@reon-iam/ui-kit/ShimmerHint'
+import { SingleChoiceFilter } from '@reon-iam/ui-kit/controls'
+import { Check } from 'lucide-react'
 import { chapters, link } from '../../chapters'
-import { useEffect, useState } from 'react'
 import { Card, Grid, MaterialRow, Section } from '../components/Blocks'
 import { M } from '../components/Tex'
-import { MATERIAL_GROUPS, PROGRAM, EXTRA_MATERIALS, downloadPdf, openPdf } from '../materials'
+import { exam, selectTopics, type Coverage, type ExamTopic } from '../exam'
+import { GENERAL_MATERIALS } from '../materials'
 import styles from './Roadmap.module.css'
 
-import { selectTopics, topics as all } from '../exam'
+const labels = {
+  covered: 'В лекциях',
+  partial: 'Частично',
+  review: 'В обзоре',
+  special: 'Специальная часть',
+}
+const options = [
+  { key: '0', label: 'Все разделы' },
+  ...exam.map((s) => ({
+    key: String(s.n),
+    label: `${s.n}. ${s.title}`,
+    labelClassName: styles.sectionOption,
+  })),
+]
 
-const STORAGE = 'exam-progress-v1'
+function Mark({ state, inLegend = false }: { state: Coverage; inLegend?: boolean }) {
+  return (
+    <span className={`${styles.mark} ${styles[state]}`} aria-hidden="true">
+      {!inLegend && (state === 'covered' || state === 'partial') && (
+        <Check size={11} strokeWidth={3.5} />
+      )}
+    </span>
+  )
+}
+
+function TopicList({ items }: { items: ExamTopic[] }) {
+  return (
+    <ul className={styles.topics}>
+      {items.map((t) => (
+        <li key={t.id}>
+          <a
+            href={t.lesson ? link(t.lesson) : `#/exam/${t.review}`}
+            title={t.lesson ? `Открыть лекцию ${t.lesson}` : 'Открыть тему в обзоре'}
+            aria-label={`${t.text}. ${labels[t.coverage]}${t.lesson ? ', лекция ' + t.lesson : ''}`}
+          >
+            <Mark state={t.coverage} />
+            <span className={styles.topicText}>{t.text}</span>
+            {t.lesson && <span className={styles.topicLink}>Л{t.lesson}</span>}
+          </a>
+        </li>
+      ))}
+    </ul>
+  )
+}
 
 export default function Roadmap() {
-  const [done, setDone] = useState<Record<string, boolean>>(() => {
-    try {
-      const stored = JSON.parse(localStorage.getItem(STORAGE) ?? '{}')
-      // Сохранённые решения пользователя важнее: снятая галочка остаётся снятой.
-      return Object.fromEntries(all.map((t) => [t.id, stored?.[t.id] === true]))
-    } catch {
-      return {}
-    }
-  })
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE, JSON.stringify(done))
-    } catch {
-      /* Хранилище отключено. */
-    }
-  }, [done])
   const [query, search] = useState('')
-  const [filter, choose] = useState(0)
-  const { visible, counts, doneCount } = selectTopics(done, query, filter)
-  const count = counts[filter]
-  const options = ['Все', 'Осталось', 'Освоено'].map((name, i) => ({
-    key: String(i),
-    label: name + ' ' + counts[i],
-  }))
-  const empty = query.trim()
-    ? 'Нет совпадений. Измените запрос или выберите «Все».'
-    : filter === 2
-      ? 'Отметьте освоенные темы галочкой в списке «Все».'
-      : 'Все темы программы отмечены как освоенные.'
+  const [section, select] = useState('0')
+  const { sections, count } = selectTopics(chapters, query, Number(section))
+  const filter = options[Number(section)].label
   return (
     <>
-      <section id="program" aria-label="Программа экзамена" data-section-title>
-        <div className={styles.filters}>
-          <div className={styles.search}>
-            <SearchField
-              label="Поиск по темам и лекциям"
-              query={query}
-              onQuery={search}
-              count={counts[0]}
-              showCount={false}
-              placeholder="Поиск по темам и лекциям"
-              fluid
-            />
-          </div>
-          <SingleChoiceFilter
-            groupLabel="Фильтр по освоению"
-            triggerLabel={'Фильтр по освоению — ' + options[filter].label}
-            label={options[filter].label}
-            value={String(filter)}
-            options={options}
-            align="center"
-            onChange={(value) => choose(Number(value))}
-          />
-        </div>
-        <div className={styles.legendRow}>
+      <section
+        id="program"
+        className={styles.program}
+        aria-label="Карта кандидатского минимума"
+        data-section-title
+      >
+        <div className={styles.toolbar}>
           <div className={styles.legend}>
-            <span className={styles.lgCovered}>В лекциях</span>
-            <span className={styles.lgPartial}>Частично</span>
-            <span className={styles.lgFuture}>В обзоре</span>
-            <span className={styles.lgPlanned}>Специальная часть</span>
+            {(Object.keys(labels) as Coverage[]).map((state) => (
+              <span key={state}>
+                <Mark state={state} inLegend />
+                {labels[state]}
+              </span>
+            ))}
           </div>
-          <div className={styles.progress}>
-            <div className={styles.progressBar}>
-              <div style={{ width: `${(doneCount / all.length) * 100}%` }} />
-            </div>
-            <ShimmerHint role="status" align="start">
-              Освоено {doneCount} из {all.length} тем программы
-            </ShimmerHint>
-          </div>
-        </div>
-        <div className={styles.programHint} role="heading" aria-level={1}>
-          <ShimmerHint align="start">Программа кандидатского экзамена состоит из 4 разделов</ShimmerHint>
-        </div>
-        <div className={styles.map}>
-          {!count && <p role="status">{empty}</p>}
-          {visible.map((s) => (
-            <div key={s.n} className={styles.column}>
-              <div className={styles.colHead}>
-                <span className={styles.colTitle}>{s.title}</span>
-                {s.note && <span className={styles.colNote}>{s.note}</span>}
+          <div className={styles.filters}>
+            <SingleChoiceFilter
+              groupLabel="Раздел программы экзамена"
+              triggerLabel={'Раздел программы экзамена — ' + filter}
+              label={section === '0' ? filter : 'Раздел ' + section}
+              value={section}
+              options={options}
+              onChange={select}
+            />
+            <div className={styles.searchGroup}>
+              <div className={styles.search}>
+                <SearchField
+                  label="Поиск по темам и лекциям"
+                  query={query}
+                  onQuery={search}
+                  count={count}
+                  showCount={false}
+                  placeholder="Поиск по темам и лекциям"
+                  shortPlaceholder="Поиск тем"
+                  fluid
+                />
               </div>
-              {s.blocks.map((b) => (
-                <div key={b.title} className={styles.block}>
-                  <div className={styles.blockTitle}>{b.title}</div>
-                  {b.topics.map((t) => {
-                    // Раздел 4 — специальная часть: лекций по нему не будет, поэтому
-                    // его темы помечаются серым независимо от привязки к занятиям.
-                    const state =
-                      s.n === 4
-                        ? 'planned'
-                        : !t.lesson
-                          ? 'future'
-                          : t.lesson.endsWith('+')
-                            ? 'partial'
-                            : 'covered'
-                    return (
-                      <div key={t.id} className={`${styles.topic} ${styles[state]}`}>
-                        <input
-                          id={`p-${t.id}`}
-                          className={styles.topicBox}
-                          type="checkbox"
-                          checked={!!done[t.id]}
-                          onChange={(e) => {
-                            const checked = e.currentTarget.checked
-                            setDone((d) => ({ ...d, [t.id]: checked }))
-                          }}
-                        />
-                        <label htmlFor={`p-${t.id}`} className={styles.topicText}>
-                          <span className={styles.mark} aria-hidden="true" />
-                          <span>{t.text}</span>
-                        </label>
-                        {t.link && (
-                          <a href={`#/${t.link}`} className={styles.topicLink} title="Открыть">
-                            {t.lesson ? t.lesson.replace('+', '') : 'Обзор'}
-                          </a>
-                        )}
-                      </div>
-                    )
-                  })}
+              <span className={styles.count} aria-hidden="true">
+                {count}
+              </span>
+            </div>
+          </div>
+          <div className={styles.materials}>
+            <MaterialRow items={GENERAL_MATERIALS} />
+          </div>
+        </div>
+        <div className={styles.programHint}>
+          <ShimmerHint align="start">
+            Программа кандидатского экзамена состоит из {exam.length} разделов
+          </ShimmerHint>
+        </div>
+        {!count && <p role="status">Совпадений нет. Измените запрос или выберите «Все разделы».</p>}
+        <div className={styles.map}>
+          {sections.map((s) => (
+            <section key={s.n} className={styles.column}>
+              <h3>{s.title}</h3>
+              {s.n === 4 && (
+                <p className={styles.note}>Специальная часть экзамена. Темы разобраны в обзоре.</p>
+              )}
+              {s.blocks.map((block) => (
+                <div key={block.title} className={styles.block}>
+                  <h4>{block.title}</h4>
+                  <TopicList items={block.topics} />
                 </div>
               ))}
-            </div>
+            </section>
           ))}
         </div>
       </section>
-
-      <Section
-        title="Лекции, расчёты и чистовые листы"
-        aside={
-          <div className={styles.materialAside}>
-            <MaterialRow
-              inline
-              title={PROGRAM.title}
-              kind={PROGRAM.kind}
-              size={PROGRAM.size}
-              onOpen={() => openPdf(PROGRAM)}
-              onDownload={() => downloadPdf(PROGRAM)}
-              file={PROGRAM.file}
-            />
-            {EXTRA_MATERIALS.map((m) => (
-              <MaterialRow
-                key={m.file}
-                inline
-                title={m.title}
-                kind={m.kind}
-                size={m.size}
-                onOpen={() => openPdf(m)}
-                onDownload={() => downloadPdf(m)}
-                file={m.file}
-              />
-            ))}
-          </div>
-        }
-      >
-        <div className={styles.materials}>
-          {chapters.map((c) => (
-            <div key={c.n} className={styles.materialGroup}>
-              <div className={styles.materialGroupTitle}>
-                {c.n}. {c.short}
-              </div>
-              <div className={styles.shortcuts}>
-                <a href={link(c.n)}>Лекция</a>
-                {c.n < 12 && <a href={link(c.n, 'solution')}>Решение</a>}
-                {c.lab && <a href={link(c.n, 'lab')}>Расчёт</a>}
-                {c.n < 12 && <a href={link(c.n, 'pdf')}>Листы PDF</a>}
-              </div>
-            </div>
-          ))}
-        </div>
-        <h3 className={styles.originals}>Исходные лекции и задания в PDF</h3>
-        <div className={styles.materials}>
-          {MATERIAL_GROUPS.map((g) => (
-            <div key={g.lesson} className={styles.materialGroup}>
-              <div className={styles.materialGroupTitle}>{g.lesson}</div>
-              {g.items.map((m) => (
-                <MaterialRow
-                  key={m.file}
-                  title={m.title}
-                  kind={m.kind}
-                  size={m.size}
-                  onOpen={() => openPdf(m)}
-                  onDownload={() => downloadPdf(m)}
-                  file={m.file}
-                />
-              ))}
-            </div>
-          ))}
-        </div>
-      </Section>
 
       <Section title="Связи между темами">
         <div className={styles.flow}>
@@ -209,7 +138,7 @@ export default function Roadmap() {
             ['Объект', 'теплопроводность, популяции, грунтовые воды…', 'var(--s3)'],
             ['Модель', 'УрЧП + начальные/граничные условия (Л2)', 'var(--s1)'],
             ['Пространство решений', 'функции как точки: C[a,b], L₂, нормы (Л1)', 'var(--s1)'],
-            ['Дискретизация', 'разностная схема → большая СЛАУ (Р2)', 'var(--s2)'],
+            ['Дискретизация', 'СЛАУ для разностной схемы (Р2)', 'var(--s2)'],
             ['Решение СЛАУ', 'Гаусс, прогонка, итерации (Л5)', 'var(--s2)'],
             ['Нелинейность', 'дихотомия, Ньютон, хорды, итерации (Л7)', 'var(--s2)'],
             ['Программа', 'OpenMP/MPI/GPU, разреженные форматы (Р4)', 'var(--s4)'],

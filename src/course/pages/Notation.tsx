@@ -2,7 +2,7 @@ import { SearchField } from '@reon-iam/ui-kit/SearchField'
 import { SingleChoiceFilter } from '@reon-iam/ui-kit/controls'
 import { TableHead, TableColumn, TableBody } from '@reon-iam/ui-kit/DataTable/TableParts'
 import { useEffect, useRef, useState } from 'react'
-import { Analogy, Example, PageHeader, Section } from '../components/Blocks'
+import { Analogy, Example, Section } from '../components/Blocks'
 import { M, MB, tex } from '../components/Tex'
 import styles from './Notation.module.css'
 
@@ -535,11 +535,7 @@ export default function Notation() {
 
   return (
     <>
-      <PageHeader
-        kicker="Приложение"
-        title="Словарь нотации"
-        lead="Как читаются формулы, что означают символы и как записать знакомые операции в .NET и SQL."
-      />
+      <p>Как читаются формулы, что означают символы и как записать знакомые операции в .NET и SQL.</p>
 
       <div className={styles.filters}>
         <SearchField

@@ -72,6 +72,10 @@
   padding: 34px clamp(24px, 3.15vw, 58px) 32px;
   margin: 0 auto;
 }
+.main.mapMain {
+  width: min(100%, 2100px);
+  padding-inline: clamp(12px, 1.15vw, 24px);
+}
 .head {
   display: grid;
   grid-template-columns: auto 1fr auto;

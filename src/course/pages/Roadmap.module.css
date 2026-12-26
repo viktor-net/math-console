@@ -1,22 +1,55 @@
-.programHint,
-.legendRow,
-.filters {
-  display: flex;
-  flex-direction: column;
+.program {
+  margin-bottom: 2.4rem;
+}
+.toolbar {
+  --count-size: 30px;
+  --search-width: min(336px, (100cqi - 640px) * 0.8);
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) auto auto 1.15fr;
   align-items: center;
+  gap: 8px 12px;
+  padding-bottom: 0.6rem;
+  margin-bottom: 0.9rem;
 }
 .filters {
   composes: toolbar from '../../Reon.module.css';
-  gap: 10px;
-  margin: 0 auto 12px;
+  --search-field-height: 40px;
+  display: contents;
+}
+.materials {
+  min-width: 0;
+}
+.count {
+  display: grid;
+  place-items: center;
+  width: var(--count-size);
+  height: var(--count-size);
+  border-radius: 50%;
+  background: #e7ebf0;
+  color: #617186;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.sectionOption {
+  white-space: normal;
+  line-height: 1.35;
+  padding-block: 6px;
+}
+.searchGroup {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 .search {
-  width: min(100%, 520px);
+  width: var(--search-width);
+  min-width: 0;
   padding: 3px;
 }
 .search input[type='search'] {
   text-align: start;
-  font-size: 17px;
+  font-size: 16px;
 }
 .search input[type='search']::placeholder {
   color: #8e9eb3;
@@ -33,307 +66,253 @@
     opacity: 0.5;
   }
 }
-.legendRow {
-  gap: 12px;
-  margin: 0 auto 18px;
-}
 .legend {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  max-width: 100%;
-  gap: 8px 18px;
+  gap: 16px;
+  white-space: nowrap;
   font-size: 13px;
-  color: var(--text-dim);
-}
-.progress {
-  display: flex;
-  width: min(100%, 510px);
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-}
-.progressBar {
-  max-width: 225px;
-}
-.progress p,
-.programHint p {
-  margin: 0;
-  text-align: center;
-  --muted: #697386;
-  font-family: 'Segoe UI', Arial, sans-serif;
-}
-.programHint {
-  margin: 0 auto 13px;
-  scroll-margin-top: 20px;
-}
-.progressBar {
-  flex: 1;
-  height: 8px;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  overflow: hidden;
+  color: var(--muted);
 }
 
-/* Заполнение — мягкий градиент: от голубого через синий и сиреневый к светлому
-   розово-сиреневому, почти цвету цветущей сакуры. Соседние оттенки, без радуги. */
-.progressBar > div {
-  height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #8fb4ec 0%, #5b8cdf 30%, #8b7ae6 58%, #c99ade 82%, #f4b6c8 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
-  transition: width 0.45s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.legend span {
+.legend > span {
   display: inline-flex;
   align-items: center;
+  gap: 7px;
 }
 
-.legend span::before {
-  content: '';
+.programHint {
+  --muted: #556682;
+  margin-bottom: 4px;
+  margin-inline-start: calc(0.85rem + 1px);
+  font-family: 'Segoe UI', Arial, sans-serif;
+}
+.programHint p {
+  margin-block: 0;
+  text-wrap: balance;
+}
+
+.mark {
   flex: none;
-  width: 12px;
-  height: 12px;
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
-  margin-right: 0.45rem;
+  color: white;
 }
 
-.lgCovered::before {
+.covered {
   background: var(--mark-yes);
 }
-.lgPartial::before {
+.partial {
   background: var(--mark-part);
 }
-.lgFuture::before {
+.review {
   background: var(--mark-no);
 }
-.lgPlanned::before {
+.special {
   background: var(--mark-none);
 }
 
-/* Панели программы выходят за пределы колонки текста: на широком экране
-   помещаются все 4 раздела в ряд, на узком — auto-fit сам уменьшит число колонок. */
 .map {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 365px), 1fr));
   gap: 0.9rem;
-  width: 100%;
-  margin-left: 0;
-  transform: none;
 }
 
-@media (max-width: 1000px) {
+/* Четыре раздела в строку или две колонки с чтением сверху вниз. */
+@container (750px <= width < 1440px) {
+  .map:has(> :nth-child(2)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .map:has(> :nth-child(3)) {
+    grid-auto-flow: column;
+    grid-template-rows: repeat(2, auto);
+  }
+}
+
+@container (min-width: 1440px) {
   .map {
-    width: 100%;
-    margin-left: 0;
-    transform: none;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
   }
 }
 
 .column {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
   padding: 0.9rem 0.85rem;
+  background: var(--bg-card);
+  color: #53647d;
+  border: 1px solid #e1e9f4;
+  border-radius: var(--radius);
 }
 
-.colHead {
-  margin-bottom: 0.8rem;
-}
-
-.colTitle {
-  display: block;
+.column h3 {
+  color: inherit;
+  font-size: 1rem;
   font-weight: 700;
   line-height: 1.3;
+  margin: 0;
 }
 
-/* Пояснение к разделу программы (например, что лекций по нему не будет). */
-.colNote {
-  display: block;
-  margin-top: 0.25rem;
+.column .note,
+.block h4 {
   font-size: 0.78rem;
   line-height: 1.35;
-  font-weight: 400;
   color: var(--text-mute);
+  margin: 0.25rem 0 0;
 }
 
 .block {
-  margin-bottom: 0.9rem;
+  margin-top: 0.9rem;
 }
 
-.blockTitle {
-  font-size: 0.78rem;
-  color: var(--text-mute);
-  font-weight: 700;
-  margin-bottom: 0.3rem;
+.block h4 {
+  margin: 0 0 0.33rem;
 }
 
-.topic {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.15rem;
-  font-size: 0.86rem;
-  line-height: 1.35;
-  padding: 0.24rem 0;
-  margin-bottom: 0.05rem;
-}
-
-.topicBox {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
+ul.topics {
+  list-style: none;
+  padding: 0;
   margin: 0;
-  pointer-events: none;
 }
 
-.topicText {
+.topics li {
+  margin: 0;
+  max-width: none;
+}
+
+.topics a {
   display: flex;
   align-items: flex-start;
   gap: 0.4rem;
-  cursor: pointer;
+  padding: 0.26rem 0;
+  font-size: 0.86rem;
+  line-height: 1.35;
+  color: inherit;
 }
 
-/* Кружок пункта: плотная заливка цветом статуса (есть / частично / нет).
-   Отметка «освоено» — белая галочка внутри кружка. */
-.mark {
-  flex: none;
-  display: grid;
-  place-items: center;
+.topics .mark {
   width: 13px;
   height: 13px;
-  margin-top: 2px;
-  border-radius: 50%;
-  background: var(--tc);
-  color: #fff;
-  font-size: 9px;
-  line-height: 1;
+  margin-top: 2.5px;
 }
 
-.mark::before {
-  content: '';
-}
-
-.topicBox:checked + .topicText .mark::before {
-  content: '✓';
-  color: #fff;
-}
-
-.topicBox:focus-visible + .topicText {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-
-.topic:hover .topicText {
-  color: var(--text);
-}
-
-.covered {
-  --tc: var(--mark-yes);
-}
-.partial {
-  --tc: var(--mark-part);
-}
-.future {
-  --tc: var(--mark-no);
-}
-/* Темы, которых в курсе не будет: серый кружок и слегка приглушённый текст. */
-.planned {
-  --tc: var(--mark-none);
+.topicText {
+  min-width: 0;
 }
 
 .topicLink {
-  margin-left: auto;
   flex: none;
-  padding-left: 0.5rem;
-  font: 700 0.72rem/1.5 var(--mono);
+  margin-left: auto;
+  padding-left: 0.2rem;
+  font: 700 0.72rem/1.55 var(--mono);
   color: var(--text-mute);
 }
 
-.topicLink:hover {
-  color: var(--accent);
+.review + .topicText {
+  color: #708098;
+}
+
+.special + .topicText {
+  color: var(--text-mute);
+}
+
+.topics a:hover {
   text-decoration: none;
 }
 
-/* Материалы: список шире колонки текста (как панели программы) — названия
-   документов и размеры помещаются в одну строку без переносов. */
-.materials {
-  width: 100%;
-  margin-left: 0;
-  transform: none;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
-  gap: 0.2rem 2rem;
-  align-items: start;
+.topics a:hover .topicText,
+.topics a:hover .topicLink {
+  color: var(--accent);
 }
 
-/* Программа экзамена и общие материалы в заголовке — в одну строку. */
-.materialAside {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 1.6rem;
+.topics a:hover .topicText {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
-@media (max-width: 1000px) {
+@container (width < 1260px) {
+  .toolbar {
+    grid-template-columns: 1fr auto auto;
+  }
   .materials {
-    width: 100%;
-    margin-left: 0;
-    transform: none;
+    grid-column: 1 / -1;
+    justify-self: center;
   }
 }
 
-.materials > p {
-  grid-column: 1 / -1;
+@container (width < 960px) {
+  .toolbar {
+    --search-width: min(336px, (100cqi - 300px) * 0.8);
+  }
 }
 
-.timeline {
-  display: grid;
-  gap: 0.7rem;
+@container (width < 920px) {
+  .toolbar {
+    grid-template-columns: auto auto;
+    justify-content: center;
+  }
+  .searchGroup {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
 }
 
-.lesson {
-  display: flex;
-  gap: 1rem;
-  padding: 0.8rem 1rem 0.2rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--bg-card);
-  color: var(--text);
+@container (width < 520px) {
+  .toolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .legend {
+    justify-content: center;
+  }
+  .filters,
+  .searchGroup {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
 }
 
-.lesson:hover {
-  text-decoration: none;
-  border-color: var(--accent);
+@container (width < 460px) {
+  .toolbar {
+    --search-width: max(100px, (100cqi - 216px) * 0.8);
+  }
+  .filters > details {
+    --action-padding-inline: 0px;
+    --action-font-size: clamp(12px, 4cqi, 13px);
+  }
+  .search input[type='search']:placeholder-shown {
+    padding-inline: 8px;
+  }
 }
 
-.lesson ul {
-  color: var(--text-dim);
-  font-size: 0.9rem;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 1.6rem;
-  padding-left: 1.1rem;
+@container (920px <= width < 960px) or (width < 610px) {
+  .legend {
+    gap: 0.7em;
+    font-size: min(12px, 3.2cqi);
+  }
+  .legend > span {
+    gap: 0.3em;
+  }
+  .legend .mark {
+    width: 0.85em;
+    height: 0.85em;
+  }
 }
 
-.lessonN {
-  flex: none;
-  width: 2.2rem;
-  height: 2.2rem;
-  border-radius: var(--radius-sm);
-  display: grid;
-  place-items: center;
-  font-weight: 700;
-  border: 1px solid color-mix(in srgb, var(--accent) 36%, var(--border));
-  color: var(--accent);
+@container (max-width: 620px) {
+  .topics a {
+    padding-block: 5px;
+  }
 }
 
-.lessonTitle {
-  font-weight: 700;
-  margin-bottom: 0.2rem;
+@media print {
+  .filters {
+    display: none;
+  }
+  .legend,
+  .materials {
+    grid-column: 1 / -1;
+  }
 }
 
 .flow {
@@ -364,57 +343,4 @@
 .flowStep span {
   color: var(--text-dim);
   line-height: 1.3;
-}
-
-.shortcuts {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  font-size: 13px;
-  font-weight: 600;
-  gap: 6px 15px;
-}
-.originals {
-  padding-top: 1.75rem;
-}
-.map > p:only-child {
-  text-align: center;
-  grid-column: 1/-1;
-  color: var(--text-dim);
-  margin: 10px auto;
-}
-.map {
-  margin-bottom: 2.4rem;
-}
-@container (max-width:620px) {
-  .column {
-    padding: 10px 12px;
-  }
-  .legend {
-    width: fit-content;
-    display: grid;
-    grid-template-columns: repeat(2, auto);
-    gap: 6px 20px;
-    font-size: 12px;
-  }
-  .progress {
-    display: grid;
-    grid-template-columns: 1fr;
-    justify-items: center;
-    gap: 7px;
-  }
-  .progressBar {
-    width: 100%;
-  }
-  .filters {
-    gap: 12px;
-  }
-  .search input[type='search'] {
-    font-size: 16px;
-  }
-}
-@media print {
-  .filters {
-    display: none;
-  }
 }

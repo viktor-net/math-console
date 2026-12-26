@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Button } from '@reon-iam/ui-kit/Button/Button'
 import { ArrowLeft, ArrowRight, CodeXml, Download, ExternalLink, Printer, RotateCcw } from 'lucide-react'
 import '@fontsource-variable/inter'
@@ -48,6 +48,15 @@ function Sheet({ n }: { n: number }) {
         </figure>
       ))}
     </section>
+  )
+}
+
+function PageHeading({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <header className={a.head}>
+      <h1>{title}</h1>
+      {children}
+    </header>
   )
 }
 
@@ -128,7 +137,8 @@ function ChapterPage({ chapter: c, mode }: { chapter: Chapter; mode: Mode }) {
 function App() {
   const [hash, setHash] = useState(location.hash)
   const { chapter, mode } = parse(hash)
-  const ref = references.find((r) => r.href === hash) ?? references[0]
+  const review = /^#\/exam\/([a-z-]+)$/.exec(hash)?.[1]
+  const ref = references.find((r) => r.href === (review ? '#/exam' : hash)) ?? references[0]
   const path = chapter ? link(chapter.n) : ref.href
   useEffect(() => {
     function navigate() {
@@ -139,19 +149,29 @@ function App() {
     return () => window.removeEventListener('hashchange', navigate)
   }, [])
   useEffect(() => {
+    if (review) document.getElementById(review)?.scrollIntoView()
+  }, [review])
+  useEffect(() => {
     document.title =
       (chapter ? chapter.title + ' · ' + modes[mode] : ref.label) + ' · Вычислительная консоль'
   }, [chapter, mode, ref])
   return (
     <div className={a.app}>
       <Navigation path={path} mode={mode} />
-      <main className={a.main}>
+      <main className={path === '#/map' ? `${a.main} ${a.mapMain}` : a.main}>
         {chapter ? (
           <ChapterPage key={hash} chapter={chapter} mode={mode} />
-        ) : (
-          <article data-reading="" className={a.reading}>
-            {path === '#/map' ? <Roadmap /> : path === '#/notation' ? <Notation /> : <ExamRest />}
+        ) : path === '#/map' ? (
+          <article data-reading="">
+            <Roadmap />
           </article>
+        ) : (
+          <>
+            <PageHeading title={ref.label} />
+            <article data-reading="" className={a.reading}>
+              {path === '#/notation' ? <Notation /> : <ExamRest />}
+            </article>
+          </>
         )}
       </main>
     </div>

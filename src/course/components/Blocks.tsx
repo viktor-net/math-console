@@ -1,5 +1,6 @@
 import { CodeBlock } from '../../CodeBlock'
 import { createContext, useContext, useState, type ReactNode } from 'react'
+import { blobUrl, type Material } from '../materials'
 import { Icon, type IconName } from './Icon'
 import styles from './Blocks.module.css'
 
@@ -63,69 +64,51 @@ export function Section({
   )
 }
 
-export function Sub({ title, children }: { title: string } & Children) {
+export function Sub({ id, title, children }: { id?: string; title: string } & Children) {
   return (
-    <div className={styles.sub}>
+    <div id={id} className={styles.sub}>
       <h3 className={styles.subTitle}>{title}</h3>
       {children}
     </div>
   )
 }
 
-/** Строка списка материалов: название, вид документа, размер и действия.
- *  `inline` — компактный вид для заголовка раздела: без плашки и на одной строке.
- *  PDF вшиты в сборку, поэтому ссылки не ведут на файл, а открывают его из памяти. */
-export function MaterialRow({
-  title,
-  kind,
-  size,
-  file,
-  onOpen,
-  onDownload,
-  inline,
-}: {
-  title: string
-  kind: string
-  size: number
-  file: string
-  onOpen: () => void
-  onDownload: () => void
-  inline?: boolean
-}) {
+export function MaterialRow({ items }: { items: Material[] }) {
   return (
-    <div className={`${styles.material}${inline ? ` ${styles.materialInline}` : ''}`}>
+    <span className={styles.materialRow}>
       <span className={styles.materialTag}>PDF</span>
-      <a
-        className={styles.materialName}
-        href={`#${file}`}
-        onClick={(e) => {
-          e.preventDefault()
-          onOpen()
-        }}
-        title={`Открыть: ${title}`}
-      >
-        <span className={styles.materialTitle}>{title}</span>
-        <span className={styles.materialMeta}>
-          <span className={styles.materialKind}>
-            {kind}
-            <span className={styles.materialDot}>·</span>
-          </span>
-          {fmtSize(size)}
-        </span>
-      </a>
-      <a
-        className={styles.materialAct}
-        href={`#${file}`}
-        onClick={(e) => {
-          e.preventDefault()
-          onDownload()
-        }}
-        title="Скачать файл"
-        aria-label={`Скачать: ${title}`}
-      >
-        <Icon name="download" size={15} />
-      </a>
-    </div>
+      <span className={styles.files}>
+        {items.map((m) => {
+          const { title } = m
+          const url = blobUrl(m.file)
+          const size = fmtSize(m.size)
+          return (
+            <span key={m.file} className={styles.material}>
+              <a
+                className={styles.materialName}
+                href={url}
+                target="_blank"
+                rel="noopener"
+                aria-label={`${title} (PDF, ${size})`}
+                title={`Открыть PDF · ${title}`}
+              >
+                {m.title}
+                <span className={styles.materialMeta}>{size}</span>
+              </a>
+              <a
+                className={styles.materialAct}
+                href={url}
+                download={m.file}
+                title={`Скачать PDF · ${title}`}
+                aria-label={`Скачать PDF · ${title}`}
+              >
+                <Icon name="download" size={15} />
+              </a>
+            </span>
+          )
+        })}
+      </span>
+    </span>
   )
 }
 
