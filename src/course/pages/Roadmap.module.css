@@ -1,0 +1,474 @@
+/* Легенда статусов и полоса освоения — одной строкой: слева расшифровка кружков,
+   справа прогресс. На узком экране строка переносится, ничего не сжимается. */
+.legendRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.6rem;
+  margin-bottom: 1rem;
+}
+
+.progress {
+  /* полоса занимает всё место справа от легенды, но не сжимается до нуля */
+  flex: 1 1 0;
+  min-width: 240px;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  color: var(--text-dim);
+  font-size: 0.9rem;
+}
+
+.progressBar {
+  flex: 1;
+  height: 8px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+/* Заполнение — мягкий градиент: от голубого через синий и сиреневый к светлому
+   розово-сиреневому, почти цвету цветущей сакуры. Соседние оттенки, без радуги. */
+.progressBar > div {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #8fb4ec 0%, #5b8cdf 30%, #8b7ae6 58%, #c99ade 82%, #f4b6c8 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  transition: width 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.legend {
+  max-width: 100%;
+  /* расшифровка кружков не сжимается: место уступает полоса прогресса */
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.2rem;
+  font-size: 0.82rem;
+  color: var(--text-dim);
+}
+
+/* Легенда и кружки в пунктах — один и тот же знак: залитый круг цвета
+   статуса. Форма крупная, чтобы сразу было видно, куда относится тема. */
+.legend span {
+  display: inline-flex;
+  align-items: center;
+}
+
+.legend span::before {
+  content: '';
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  margin-right: 0.45rem;
+}
+
+.lgCovered::before {
+  background: var(--mark-yes);
+}
+.lgPartial::before {
+  background: var(--mark-part);
+}
+.lgFuture::before {
+  background: var(--mark-no);
+}
+.lgPlanned::before {
+  background: var(--mark-none);
+}
+
+/* Панели программы выходят за пределы колонки текста: на широком экране
+   помещаются все 4 раздела в ряд, на узком — auto-fit сам уменьшит число колонок. */
+.map {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 365px), 1fr));
+  gap: 0.9rem;
+  width: 100%;
+  margin-left: 0;
+  transform: none;
+}
+
+@media (max-width: 1000px) {
+  .map {
+    width: 100%;
+    margin-left: 0;
+    transform: none;
+  }
+}
+
+.column {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.9rem 0.85rem;
+}
+
+.colHead {
+  margin-bottom: 0.8rem;
+}
+
+.colTitle {
+  display: block;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+/* Пояснение к разделу программы (например, что лекций по нему не будет). */
+.colNote {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  font-weight: 400;
+  color: var(--text-mute);
+}
+
+.block {
+  margin-bottom: 0.9rem;
+}
+
+.blockTitle {
+  font-size: 0.78rem;
+  color: var(--text-mute);
+  font-weight: 700;
+  margin-bottom: 0.3rem;
+}
+
+.topic {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.15rem;
+  font-size: 0.86rem;
+  line-height: 1.35;
+  padding: 0.24rem 0;
+  margin-bottom: 0.05rem;
+}
+
+.topicBox {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  margin: 0;
+  pointer-events: none;
+}
+
+.topicText {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  cursor: pointer;
+}
+
+/* Кружок пункта: плотная заливка цветом статуса (есть / частично / нет).
+   Отметка «освоено» — белая галочка внутри кружка. */
+.mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 13px;
+  height: 13px;
+  margin-top: 2px;
+  border-radius: 50%;
+  background: var(--tc);
+  color: #fff;
+  font-size: 9px;
+  line-height: 1;
+}
+
+.mark::before {
+  content: '';
+}
+
+.topicBox:checked + .topicText .mark::before {
+  content: '✓';
+  color: #fff;
+}
+
+.topicBox:focus-visible + .topicText {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.topic:hover .topicText {
+  color: var(--text);
+}
+
+.covered {
+  --tc: var(--mark-yes);
+}
+.partial {
+  --tc: var(--mark-part);
+}
+.future {
+  --tc: var(--mark-no);
+}
+/* Темы, которых в курсе не будет: серый кружок и слегка приглушённый текст. */
+.planned {
+  --tc: var(--mark-none);
+}
+
+.topicLink {
+  margin-left: auto;
+  flex: none;
+  padding-left: 0.5rem;
+  font: 700 0.72rem/1.5 var(--mono);
+  color: var(--text-mute);
+}
+
+.topicLink:hover {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+/* Материалы: список шире колонки текста (как панели программы) — названия
+   документов и размеры помещаются в одну строку без переносов. */
+.materials {
+  width: 100%;
+  margin-left: 0;
+  transform: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 0.2rem 2rem;
+  align-items: start;
+}
+
+/* Программа экзамена и общие материалы в заголовке — в одну строку. */
+.materialAside {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.6rem;
+}
+
+@media (max-width: 1000px) {
+  .materials {
+    width: 100%;
+    margin-left: 0;
+    transform: none;
+  }
+}
+
+.materials > p {
+  grid-column: 1 / -1;
+}
+
+.timeline {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.lesson {
+  display: flex;
+  gap: 1rem;
+  padding: 0.8rem 1rem 0.2rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  color: var(--text);
+}
+
+.lesson:hover {
+  text-decoration: none;
+  border-color: var(--accent);
+}
+
+.lesson ul {
+  color: var(--text-dim);
+  font-size: 0.9rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.6rem;
+  padding-left: 1.1rem;
+}
+
+.lessonN {
+  flex: none;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: var(--radius-sm);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  border: 1px solid color-mix(in srgb, var(--accent) 36%, var(--border));
+  color: var(--accent);
+}
+
+.lessonTitle {
+  font-weight: 700;
+  margin-bottom: 0.2rem;
+}
+
+.flow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: stretch;
+  margin: 1rem 0;
+}
+
+.flowStep {
+  flex: 1 1 120px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.6rem 0.7rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  border: 1px solid color-mix(in srgb, var(--fc) 40%, var(--border));
+  font-size: 0.82rem;
+}
+
+.flowStep b {
+  color: var(--fc);
+}
+
+.flowStep span {
+  color: var(--text-dim);
+  line-height: 1.3;
+}
+
+.filters,
+.shortcuts {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.filters {
+  margin: 18px 0;
+}
+
+.shortcuts {
+  font-size: 13px;
+  font-weight: 600;
+  gap: 6px 15px;
+}
+.originals {
+  padding-top: 1.75rem;
+}
+@media print {
+  .filters {
+    display: none;
+  }
+}
+
+@container (max-width:620px) {
+  .legend {
+    gap: 7px 12px;
+    font-size: 12px;
+  }
+  .column {
+    padding: 10px 12px;
+  }
+  .progress {
+    font-size: 13px;
+    gap: 8px;
+  }
+  .filters {
+    gap: 8px;
+  }
+}
+
+.filters {
+  gap: 20px;
+  --segmented-padding-inline: 12px;
+}
+.filters > div:first-child {
+  padding: 5px 4px;
+  box-sizing: border-box;
+}
+@container (max-width:620px) {
+  .filters {
+    gap: 8px;
+    --segmented-padding-inline: clamp(5px, 2.1cqi, 10px);
+  }
+  .filters label {
+    font-size: clamp(11px, 3.55cqi, 14px);
+  }
+}
+
+h1.mainTitle {
+  margin: 0 auto 10px;
+  text-align: center;
+  letter-spacing: -0.7px;
+  font: 750 clamp(24px, 3.4cqi, 34px)/1.2 var(--sans);
+}
+.mainTitle + section > h2:first-child {
+  margin: 0;
+  text-align: center;
+  justify-content: center;
+  padding: 0;
+  border-bottom: 0;
+  font: 500 clamp(15px, 2.1cqi, 19px)/1.45 var(--sans);
+  color: var(--text-dim);
+}
+.filters {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin: 22px 0 15px;
+}
+.search {
+  width: min(100%, 520px);
+  padding: 3px;
+}
+.search input[type='search'] {
+  text-align: center;
+}
+.search input[type='search']:not(:placeholder-shown) {
+  padding-inline: 36px;
+}
+.legendRow {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 13px;
+  margin: 0 auto 24px;
+}
+.legend {
+  justify-content: center;
+}
+.progress {
+  width: min(100%, 510px);
+  min-width: 0;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+.progressBar {
+  max-width: 225px;
+}
+.map > p:only-child {
+  text-align: center;
+  grid-column: 1/-1;
+  color: var(--text-dim);
+  margin: 10px auto;
+}
+@container (max-width:500px) {
+  .legend {
+    width: fit-content;
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    gap: 6px 20px;
+  }
+  .progress {
+    display: grid;
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: 6px;
+  }
+  .progressBar {
+    width: 100%;
+  }
+  .filters {
+    gap: 12px;
+  }
+  .search input[type='search'] {
+    font-size: 16px;
+  }
+}
