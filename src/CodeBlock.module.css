@@ -1,0 +1,153 @@
+.block,
+.full {
+  --bg-code: #14263a;
+  border-radius: 12px;
+  min-width: 0;
+  overflow: hidden;
+  color: #e4edf7;
+  background: var(--bg-code);
+  margin: 12px 0;
+  text-align: left;
+}
+.head {
+  display: grid;
+  grid-template-columns: minmax(100px, 1fr) minmax(0, 2fr) minmax(100px, 1fr);
+  align-items: center;
+  gap: 4px;
+  padding: 7px 10px;
+  background: #20364c;
+  font: 500 13px/1.4 var(--sans);
+}
+.lang {
+  color: #7de0ce;
+  font: bold 13px var(--mono);
+  padding-left: 6px;
+}
+.head strong {
+  text-align: center;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.tools {
+  display: flex;
+  position: relative;
+  justify-self: end;
+}
+.tools button,
+.tools a {
+  display: grid;
+  place-items: center;
+  background: none;
+  color: #d0dfed;
+  border: none;
+  width: 32px;
+  height: 32px;
+  cursor: pointer;
+  padding: 0;
+  border-radius: 6px;
+}
+.tools svg {
+  width: 16px;
+  height: 16px;
+}
+.tools button:hover,
+.tools a:hover {
+  color: white;
+  background: #365069;
+}
+.tools span:not(:empty) {
+  position: absolute;
+  top: 110%;
+  right: 0;
+  white-space: nowrap;
+  padding: 6px 12px;
+  background: #12675e;
+  color: white;
+  border-radius: 6px;
+}
+.block pre {
+  font: 13px/1.67 var(--mono);
+  margin: 0;
+  max-height: 57dvh;
+  overflow: auto;
+  padding: 15px 20px 15px 0;
+  white-space: pre;
+  background: var(--bg-code);
+  border: none;
+  color: inherit;
+  tab-size: 2;
+  border-radius: 0;
+}
+.block pre code {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  white-space: pre;
+}
+.block pre code > span::before {
+  content: attr(data-line);
+  display: inline-block;
+  width: 3.3em;
+  padding-right: 1.55em;
+  text-align: right;
+  color: #8da6bf;
+  user-select: none;
+}
+.keyword {
+  color: #c4b0ff;
+}
+.number {
+  color: #ffc792;
+}
+.string {
+  color: #a7e4ff;
+}
+.comment {
+  color: #78d9bd;
+}
+.full {
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  height: 100dvh;
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  border-radius: 0;
+}
+.full[open] {
+  display: flex;
+  flex-direction: column;
+}
+.full pre {
+  flex: 1;
+  max-height: none;
+  font-size: 14px;
+}
+@media (max-width: 570px) {
+  .head {
+    grid-template-columns: 81px minmax(0, 1fr) 81px;
+    font-size: 12px;
+    padding: 6px;
+  }
+  .tools button,
+  .tools a {
+    width: 27px;
+  }
+}
+@media print {
+  .tools {
+    display: none;
+  }
+  .block pre {
+    max-height: none;
+    white-space: pre-wrap;
+    overflow: visible;
+  }
+  .block pre code {
+    white-space: inherit;
+  }
+}
