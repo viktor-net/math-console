@@ -76,18 +76,16 @@
 .card .formula small {
   font-size: 0.77em;
 }
-.field,
+.field {
+  composes: choices from './Reon.module.css';
+  min-width: 0;
+}
 .range {
   display: grid;
   gap: 7px;
   min-width: 0;
   color: var(--muted);
   font-size: 13px;
-  font-weight: 650;
-}
-.field select {
-  width: 100%;
-  font-size: 14px;
   font-weight: 650;
 }
 .range > span {

@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Button } from '@reon-iam/ui-kit/Button/Button'
-import { Select, SegmentedControl, Disclosure } from '@reon-iam/ui-kit/controls'
+import { SingleChoiceField, SegmentedControl, Disclosure } from '@reon-iam/ui-kit/controls'
 import { TableHead, TableBody, TableColumn } from '@reon-iam/ui-kit/DataTable/TableParts'
 import { InfoCallout } from '@reon-iam/ui-kit/InfoCallout/InfoCallout'
 import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, Download } from 'lucide-react'
@@ -48,16 +48,14 @@ export function Choice({
   set: (n: number) => void
 }) {
   return (
-    <label className={s.field}>
-      {label}
-      <Select value={index} onChange={(e) => set(+e.currentTarget.value)}>
-        {items.map((v, i) => (
-          <option value={i} key={i}>
-            {v}
-          </option>
-        ))}
-      </Select>
-    </label>
+    <div className={s.field}>
+      <SingleChoiceField
+        label={label}
+        value={String(index)}
+        options={items.map((label, i) => ({ key: String(i), label }))}
+        onChange={(value) => set(Number(value))}
+      />
+    </div>
   )
 }
 export function Range({

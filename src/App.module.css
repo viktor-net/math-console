@@ -37,14 +37,12 @@
   --radius-sm: 9px;
   --ui-control-bg: #e9edf2;
   --ui-field-border: #d6dfe6;
-  --select-height: 40px;
   --mono: JetBrains, Consolas, monospace;
   --action-font-size: 14px;
   --info-marker-color: var(--blue);
 }
 :global(button),
-:global(input),
-:global(select) {
+:global(input) {
   font: inherit;
 }
 :global(a) {
