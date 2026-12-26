@@ -1,0 +1,20 @@
+/* Палитра global.css и размеры pageSection из reon-iam-console-ui. */
+.choices {
+  --blue: #586e98;
+  --blue-deep: #43577f;
+  --ink: #323b4b;
+  --muted: #697386;
+  --subtle-hover-bg: color-mix(in srgb, var(--blue) 8%, transparent);
+  --ui-control-bg: #eef3fa;
+  --action-font-size: 13px;
+  font-family: 'Segoe UI', Arial, sans-serif;
+}
+
+.toolbar {
+  composes: choices;
+  --action-min-height: 42px;
+  --action-font-size: 15px;
+  --action-padding-inline: 12px;
+  --filter-row-height: 42px;
+  --filter-font-size: 15px;
+}

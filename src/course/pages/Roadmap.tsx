@@ -1,5 +1,6 @@
 import { SearchField } from '@reon-iam/ui-kit/SearchField'
-import { Tabs } from '../../Controls'
+import { SingleChoiceFilter } from '@reon-iam/ui-kit/controls'
+import { ShimmerHint } from '@reon-iam/ui-kit/ShimmerHint'
 import { chapters, link } from '../../chapters'
 import { useEffect, useState } from 'react'
 import { Card, Grid, MaterialRow, Section } from '../components/Blocks'
@@ -32,7 +33,10 @@ export default function Roadmap() {
   const [filter, choose] = useState(0)
   const { visible, counts, doneCount } = selectTopics(done, query, filter)
   const count = counts[filter]
-  const labels = ['Все', 'Осталось', 'Освоено'].map((name, i) => name + ' ' + counts[i])
+  const options = ['Все', 'Осталось', 'Освоено'].map((name, i) => ({
+    key: String(i),
+    label: name + ' ' + counts[i],
+  }))
   const empty = query.trim()
     ? 'Нет совпадений. Измените запрос или выберите «Все».'
     : filter === 2
@@ -40,23 +44,28 @@ export default function Roadmap() {
       : 'Все темы программы отмечены как освоенные.'
   return (
     <>
-      <h1 className={styles.mainTitle}>Карта кандидатского минимума</h1>
-
-      <Section title="Программа экзамена из 4 разделов">
+      <section id="program" aria-label="Программа экзамена" data-section-title>
         <div className={styles.filters}>
           <div className={styles.search}>
             <SearchField
-              label="Поиск по программе"
+              label="Поиск по темам и лекциям"
               query={query}
               onQuery={search}
               count={counts[0]}
               showCount={false}
-              placeholder="Найти тему или лекцию"
-              shortPlaceholder="Поиск темы"
+              placeholder="Поиск по темам и лекциям"
               fluid
             />
           </div>
-          <Tabs labels={labels} label="Прогресс" index={filter} set={choose} />
+          <SingleChoiceFilter
+            groupLabel="Фильтр по освоению"
+            triggerLabel={'Фильтр по освоению — ' + options[filter].label}
+            label={options[filter].label}
+            value={String(filter)}
+            options={options}
+            align="center"
+            onChange={(value) => choose(Number(value))}
+          />
         </div>
         <div className={styles.legendRow}>
           <div className={styles.legend}>
@@ -69,10 +78,13 @@ export default function Roadmap() {
             <div className={styles.progressBar}>
               <div style={{ width: `${(doneCount / all.length) * 100}%` }} />
             </div>
-            <span>
+            <ShimmerHint role="status" align="start">
               Освоено {doneCount} из {all.length} тем программы
-            </span>
+            </ShimmerHint>
           </div>
+        </div>
+        <div className={styles.programHint} role="heading" aria-level={1}>
+          <ShimmerHint align="start">Программа кандидатского экзамена состоит из 4 разделов</ShimmerHint>
         </div>
         <div className={styles.map}>
           {!count && <p role="status">{empty}</p>}
@@ -125,7 +137,7 @@ export default function Roadmap() {
             </div>
           ))}
         </div>
-      </Section>
+      </section>
 
       <Section
         title="Лекции, расчёты и чистовые листы"

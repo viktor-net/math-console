@@ -40,6 +40,8 @@ function useOutline(path: string, mode: Mode) {
               ? 'h2'
               : '[data-section-title]'
       list = Array.from(main.querySelectorAll<HTMLElement>(selector), (el) => {
+        const section = el.getAttribute('aria-label')
+        if (section) return { el, label: section }
         const copy = el.cloneNode(true) as HTMLElement
         if (el.dataset.task) copy.replaceChildren(copy.firstElementChild!.lastElementChild!)
         copy.querySelectorAll('.katex-mathml').forEach((n) => n.remove())

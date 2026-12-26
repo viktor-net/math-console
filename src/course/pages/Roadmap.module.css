@@ -1,24 +1,72 @@
-/* Легенда статусов и полоса освоения — одной строкой: слева расшифровка кружков,
-   справа прогресс. На узком экране строка переносится, ничего не сжимается. */
+.programHint,
+.legendRow,
+.filters {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.filters {
+  composes: toolbar from '../../Reon.module.css';
+  gap: 10px;
+  margin: 0 auto 12px;
+}
+.search {
+  width: min(100%, 520px);
+  padding: 3px;
+}
+.search input[type='search'] {
+  text-align: start;
+  font-size: 17px;
+}
+.search input[type='search']::placeholder {
+  color: #8e9eb3;
+  opacity: 1;
+}
+@media (forced-colors: none) {
+  .search input[type='search']:focus,
+  .search input[type='search']:focus-visible {
+    outline: none;
+    box-shadow: none;
+    border-radius: 6px;
+  }
+  .search div:has(> input[type='search']:focus-visible)::after {
+    opacity: 0.5;
+  }
+}
 .legendRow {
+  gap: 12px;
+  margin: 0 auto 18px;
+}
+.legend {
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
-  gap: 0.6rem 1.6rem;
-  margin-bottom: 1rem;
-}
-
-.progress {
-  /* полоса занимает всё место справа от легенды, но не сжимается до нуля */
-  flex: 1 1 0;
-  min-width: 240px;
-  display: flex;
-  align-items: center;
-  gap: 1rem;
+  justify-content: center;
+  max-width: 100%;
+  gap: 8px 18px;
+  font-size: 13px;
   color: var(--text-dim);
-  font-size: 0.9rem;
 }
-
+.progress {
+  display: flex;
+  width: min(100%, 510px);
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.progressBar {
+  max-width: 225px;
+}
+.progress p,
+.programHint p {
+  margin: 0;
+  text-align: center;
+  --muted: #697386;
+  font-family: 'Segoe UI', Arial, sans-serif;
+}
+.programHint {
+  margin: 0 auto 13px;
+  scroll-margin-top: 20px;
+}
 .progressBar {
   flex: 1;
   height: 8px;
@@ -38,19 +86,6 @@
   transition: width 0.45s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.legend {
-  max-width: 100%;
-  /* расшифровка кружков не сжимается: место уступает полоса прогресса */
-  flex: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1.2rem;
-  font-size: 0.82rem;
-  color: var(--text-dim);
-}
-
-/* Легенда и кружки в пунктах — один и тот же знак: залитый круг цвета
-   статуса. Форма крупная, чтобы сразу было видно, куда относится тема. */
 .legend span {
   display: inline-flex;
   align-items: center;
@@ -331,18 +366,10 @@
   line-height: 1.3;
 }
 
-.filters,
 .shortcuts {
   display: flex;
   align-items: center;
-  gap: 12px;
   flex-wrap: wrap;
-}
-.filters {
-  margin: 18px 0;
-}
-
-.shortcuts {
   font-size: 13px;
   font-weight: 600;
   gap: 6px 15px;
@@ -350,117 +377,31 @@
 .originals {
   padding-top: 1.75rem;
 }
-@media print {
-  .filters {
-    display: none;
-  }
-}
-
-@container (max-width:620px) {
-  .legend {
-    gap: 7px 12px;
-    font-size: 12px;
-  }
-  .column {
-    padding: 10px 12px;
-  }
-  .progress {
-    font-size: 13px;
-    gap: 8px;
-  }
-  .filters {
-    gap: 8px;
-  }
-}
-
-.filters {
-  gap: 20px;
-  --segmented-padding-inline: 12px;
-}
-.filters > div:first-child {
-  padding: 5px 4px;
-  box-sizing: border-box;
-}
-@container (max-width:620px) {
-  .filters {
-    gap: 8px;
-    --segmented-padding-inline: clamp(5px, 2.1cqi, 10px);
-  }
-  .filters label {
-    font-size: clamp(11px, 3.55cqi, 14px);
-  }
-}
-
-h1.mainTitle {
-  margin: 0 auto 10px;
-  text-align: center;
-  letter-spacing: -0.7px;
-  font: 750 clamp(24px, 3.4cqi, 34px)/1.2 var(--sans);
-}
-.mainTitle + section > h2:first-child {
-  margin: 0;
-  text-align: center;
-  justify-content: center;
-  padding: 0;
-  border-bottom: 0;
-  font: 500 clamp(15px, 2.1cqi, 19px)/1.45 var(--sans);
-  color: var(--text-dim);
-}
-.filters {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  margin: 22px 0 15px;
-}
-.search {
-  width: min(100%, 520px);
-  padding: 3px;
-}
-.search input[type='search'] {
-  text-align: center;
-}
-.search input[type='search']:not(:placeholder-shown) {
-  padding-inline: 36px;
-}
-.legendRow {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 13px;
-  margin: 0 auto 24px;
-}
-.legend {
-  justify-content: center;
-}
-.progress {
-  width: min(100%, 510px);
-  min-width: 0;
-  justify-content: center;
-  flex: 0 0 auto;
-}
-.progressBar {
-  max-width: 225px;
-}
 .map > p:only-child {
   text-align: center;
   grid-column: 1/-1;
   color: var(--text-dim);
   margin: 10px auto;
 }
-@container (max-width:500px) {
+.map {
+  margin-bottom: 2.4rem;
+}
+@container (max-width:620px) {
+  .column {
+    padding: 10px 12px;
+  }
   .legend {
     width: fit-content;
     display: grid;
     grid-template-columns: repeat(2, auto);
     gap: 6px 20px;
+    font-size: 12px;
   }
   .progress {
     display: grid;
     grid-template-columns: 1fr;
     justify-items: center;
-    gap: 6px;
+    gap: 7px;
   }
   .progressBar {
     width: 100%;
@@ -470,5 +411,10 @@ h1.mainTitle {
   }
   .search input[type='search'] {
     font-size: 16px;
+  }
+}
+@media print {
+  .filters {
+    display: none;
   }
 }
