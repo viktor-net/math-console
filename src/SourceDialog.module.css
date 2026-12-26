@@ -1,0 +1,16 @@
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.row > div:last-child {
+  max-width: 100%;
+}
+.hint {
+  color: #51687b;
+  font-size: 13px;
+  line-height: 1.55;
+}

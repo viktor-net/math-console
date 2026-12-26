@@ -1,0 +1,106 @@
+import { useState } from 'react'
+import { Dialog } from '@reon-iam/ui-kit/Dialog/Dialog'
+import { Select } from '@reon-iam/ui-kit/controls'
+import { Tabs } from './Controls'
+import { CodeBlock } from './CodeBlock'
+import { system, eliminate } from './math/linear'
+import { original, taylor, fourier } from './math/approx'
+import { root } from './math/roots'
+import { minimize } from './math/minimum'
+import { paths } from './math/search'
+import { cutting } from './math/constraints'
+import { generations } from './math/populations'
+import s from './SourceDialog.module.css'
+
+const sources = import.meta.glob<string>('./math/*.ts', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+})
+// Контрольные примеры воспроизводимы независимо от настроек открытой лабораторной работы.
+const examples = {
+  linear: () => ({ system, solution: eliminate().x }),
+  approx: () =>
+    [0, 0.5, 1].map((x) => ({
+      x,
+      original: original(x),
+      taylor5: taylor(5)(x),
+      fourier5: fourier(5)(x),
+    })),
+  roots: () => ({ index: 0, eps: 1e-4, ...root(0) }),
+  minimum: () => ({ method: 2, eps: 1e-6, ...minimize(2) }),
+  search: () => paths(),
+  constraints: () => ({ table: cutting(true), physical: cutting(false) }),
+  populations: () => ({ a: 0.5, b: 2, R: 2, firstTen: generations(0.5, 2, 2).values.slice(0, 10) }),
+}
+export type ModuleName = keyof typeof examples
+
+function snippets(code: string) {
+  const parts = [{ name: 'Файл целиком', text: code, start: 1 }]
+  // В исходниках функции верхнего уровня завершаются скобкой в начале строки.
+  for (const match of code.matchAll(/^(?:export )?function (\w+)\b[\s\S]*?^}/gm)) {
+    parts.push({
+      name: match[1] + '()',
+      text: match[0],
+      start: code.slice(0, match.index).split('\n').length,
+    })
+  }
+  return parts
+}
+export function Code({ file, close }: { file: ModuleName; close: () => void }) {
+  const [part, setPart] = useState(0)
+  const [fragment, setFragment] = useState(0)
+  const files = [file + '.ts', 'common.ts', 'example.json']
+  const filename = files[part]
+  const json = part === 2
+  const parts = json
+    ? [{ name: 'Пример', text: JSON.stringify(examples[file](), null, 2), start: 1 }]
+    : snippets(sources['./math/' + filename])
+  const selected = parts[fragment]
+  const title = fragment ? filename + ' · ' + selected.name : filename
+  return (
+    <Dialog title="Исходный код" onClose={close} size={{ width: '940px', maxHeight: '94dvh' }}>
+      <div className={s.row}>
+        <Tabs
+          label="Файл"
+          labels={files}
+          index={part}
+          set={(i) => {
+            setPart(i)
+            setFragment(0)
+          }}
+        />
+        {!json && (
+          <Select
+            aria-label="Фрагмент кода"
+            value={fragment}
+            onChange={(e) => setFragment(+e.currentTarget.value)}
+          >
+            {parts.map((p, i) => (
+              <option value={i} key={p.name}>
+                {p.name}
+              </option>
+            ))}
+          </Select>
+        )}
+      </div>
+      <CodeBlock
+        key={title}
+        lang={json ? 'JSON' : 'TS'}
+        filename={fragment ? selected.name.slice(0, -2) + '.ts' : filename}
+        title={title}
+        text={selected.text}
+        start={selected.start}
+      />
+      <p className={s.hint}>
+        {json
+          ? 'Контрольный пример с фиксированными параметрами. Настройки на странице его не меняют.'
+          : fragment
+            ? 'Для запуска возьмите файл целиком и common.ts.'
+            : 'Для запуска сохраните ' +
+              file +
+              '.ts и common.ts в одной папке. В списке справа можно выбрать отдельную функцию.'}
+      </p>
+    </Dialog>
+  )
+}
