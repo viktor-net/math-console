@@ -1,0 +1,31 @@
+.helpButton {
+  --info-marker-color: currentColor;
+  --info-marker-size: 1em;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  font: inherit;
+  line-height: 1;
+  cursor: help;
+}
+
+.sizeSection { width: 28px; height: 28px; font-size: 18px; }
+.sizeDialog { width: 22px; height: 22px; font-size: 16px; }
+.sizeField { width: 20px; height: 20px; font-size: 16px; }
+
+.toneBlue { color: var(--blue-deep); background: var(--blue-soft); }
+.toneBlue:hover, .toneBlue[aria-expanded='true'] { background: var(--ui-control-hover, #dce6f7); }
+
+.toneGray { color: var(--ink, #28374f); background: var(--blue-soft, #eef1fa); }
+.toneGray:hover { background: var(--ui-control-hover, #dce6f7); }
+.toneGray:active { background: var(--ui-control-hover, #d3e1f3); }
+
+.helpButton:is(.invalid, .pending) { color: var(--danger); background: transparent; }
+.helpButton:is(.invalid, .pending):hover:enabled { background: var(--danger-button-hover-bg); }
+
+.helpButton:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.pending:focus-visible { outline-color: var(--danger); }

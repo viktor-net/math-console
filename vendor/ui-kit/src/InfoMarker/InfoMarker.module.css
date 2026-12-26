@@ -1,0 +1,8 @@
+.marker {
+  flex: none;
+  color: var(--info-marker-color, #5e92ca);
+  font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  font-size: var(--info-marker-size, 20px);
+  font-style: italic;
+  font-weight: 700;
+}

@@ -1,0 +1,15 @@
+:where(.summary) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.summary::-webkit-details-marker { display: none; }
+details[open] > .summary > .right { rotate: 90deg; }
+details[open] > .summary > .down { rotate: 180deg; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .summary > :is(.right, .down) { transition: rotate 140ms ease; }
+}

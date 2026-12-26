@@ -1,0 +1,34 @@
+.hint {
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.hint[data-align="end"] {
+  margin-inline-start: auto;
+  text-align: end;
+}
+
+/* Пустой статус остаётся доступным для последующих объявлений. */
+.hint:empty { position: absolute; }
+
+/* Адаптация btn-shine (Uiverse.io, neerajbaniwal). */
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .hint:not(:empty) {
+    background: linear-gradient(to right, currentColor 42%, var(--shine, #b9c6e4) 50%, currentColor 58%) 100% / 250% 100% no-repeat;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: shine 3s infinite linear;
+  }
+}
+
+@keyframes shine {
+  0% { background-position: 100%; }
+  60%, 100% { background-position: 0%; }
+}

@@ -1,0 +1,13 @@
+.palette {
+  --image-gradient: linear-gradient(145deg, var(--image-start), var(--image-end));
+}
+
+.palette[data-tone="0"] { --image-start: #32bbeb; --image-end: #6861d8; }
+.palette[data-tone="1"] { --image-start: #6386ee; --image-end: #bf73d4; }
+.palette[data-tone="2"] { --image-start: #41c7c9; --image-end: #4180d9; }
+.palette[data-tone="3"] { --image-start: #de84d2; --image-end: #5a7bde; }
+
+:root[data-ui-theme="red"] .palette[data-tone="0"] { --image-start: #fe9465; --image-end: #cf396c; }
+:root[data-ui-theme="red"] .palette[data-tone="1"] { --image-start: #ff8296; --image-end: #b24581; }
+:root[data-ui-theme="red"] .palette[data-tone="2"] { --image-start: #ffb050; --image-end: #e55055; }
+:root[data-ui-theme="red"] .palette[data-tone="3"] { --image-start: #e95184; --image-end: #fa9565; }

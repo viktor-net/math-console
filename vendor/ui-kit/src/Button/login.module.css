@@ -1,0 +1,3 @@
+.button { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 47px; padding: 0 12px; border: 1px solid var(--button-border); border-radius: 10px; background: var(--button-bg); color: var(--button-ink); font-size: 13px !important; font-weight: 500 !important; transition: background .2s; }
+.button:hover { background: var(--button-hover-bg); }
+.button:disabled { opacity: .65; }

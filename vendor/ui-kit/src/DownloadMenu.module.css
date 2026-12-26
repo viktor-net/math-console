@@ -1,0 +1,5 @@
+.error {
+  color: var(--danger, #a22a36);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}

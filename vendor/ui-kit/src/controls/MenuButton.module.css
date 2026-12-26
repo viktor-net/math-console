@@ -1,0 +1,56 @@
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.menu > a { text-decoration: none; }
+.menu > .danger { color: var(--danger); }
+
+.menu > button[aria-describedby] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  padding-block: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.menu > button > small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.menu[popover] {
+  position: fixed;
+  justify-self: auto;
+  inset: 0;
+  min-width: min(144px, calc(100dvw - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  border: 1px solid var(--border);
+  color: var(--ink, #243553);
+  overscroll-behavior: contain;
+}
+
+@supports (position-area: block-end) and (justify-self: anchor-center) {
+  .menu[popover]:not([data-centered]) {
+    inset: auto;
+    margin: 6px 12px;
+    position-area: var(--menu-side, block-end);
+    justify-self: anchor-center;
+    position-try-fallbacks: flip-inline;
+  }
+
+  .menu[data-above] { --menu-side: block-start; }
+
+  .menu[popover][data-align='start']:not([data-centered]) {
+    position-area: var(--menu-side, block-end) span-inline-end;
+    justify-self: start;
+    margin-inline: 0 12px;
+  }
+}

@@ -1,0 +1,37 @@
+/* Полоска 3 px и её отступы по 3 px занимают часть нижнего поля без скачка высоты вкладки. */
+[data-dialog-surface]:has(> .handle:not([hidden])) {
+  --dialog-end-padding: max(4px, var(--dialog-block-padding) - 9px);
+}
+
+.handle {
+  position: relative;
+  flex: none;
+  margin: auto 8px 0;
+  display: grid;
+  place-items: center;
+  padding: 3px 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted, #647d97);
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.handle[hidden] { display: none; }
+.handle::before {
+  position: absolute;
+  inset: 100% 0 auto;
+  height: var(--dialog-resize-reach);
+  content: '';
+}
+.handle::after {
+  width: 32px;
+  height: 3px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: .48;
+  content: '';
+}
+.handle:is(:hover, :focus-visible, :active)::after { opacity: 1; }
+.handle:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }

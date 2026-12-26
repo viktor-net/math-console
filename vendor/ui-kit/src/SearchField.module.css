@@ -1,0 +1,263 @@
+@property --search-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+.searchControl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.fluid {
+  flex-wrap: nowrap;
+  width: 100%;
+}
+
+.searchCount {
+  display: grid;
+  flex: none;
+  gap: 2px;
+  min-width: 7ch;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.searchCount strong {
+  font-size: var(--search-count-font-size, 15px);
+  font-weight: var(--search-count-font-weight, 650);
+  font-variant-numeric: tabular-nums;
+}
+
+.searchCount :is(.unknownCount, .error) {
+  font-size: 12px;
+  font-weight: 500;
+  white-space: normal;
+}
+
+.searchCount .error {
+  color: var(--danger);
+  overflow-wrap: anywhere;
+}
+
+/* Не показываем индикатор при быстром ответе. Готовый результат виден сразу. */
+.waiting,
+.searchControl:has(.waiting) .detail {
+  animation: waitForSearch 0s 250ms backwards;
+}
+
+.waiting {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  font-size: 11px;
+}
+
+@keyframes waitForSearch { from { visibility: hidden; } }
+
+.countLoading {
+  width: 15px;
+  height: 15px;
+  border: 2px solid var(--border);
+  border-top-color: var(--blue-deep);
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .countLoading { animation: countSpin .8s linear infinite; }
+}
+
+@keyframes countSpin { to { rotate: 360deg; } }
+
+.searchControl.withDetail {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+
+.detail {
+  grid-column: 1 / -1;
+  flex: 1 0 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.detail strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.detail .countLoading {
+  display: inline-block;
+  vertical-align: -2px;
+  width: 12px;
+  height: 12px;
+  margin-inline-end: 6px;
+}
+
+.detail button {
+  --action-min-height: 30px;
+  --action-font-size: 12px;
+  --text-control-color: var(--blue-deep);
+  flex: none;
+}
+
+.searchField {
+  position: relative;
+  flex: 0 0 auto;
+  width: 400px;
+  max-width: 100%;
+  isolation: isolate;
+  display: flex;
+  min-width: 0;
+}
+
+.fluidField {
+  flex: 1 1 0;
+  width: auto;
+}
+
+.searchField::before,
+.searchField::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  z-index: -1;
+  border-radius: 9px;
+  background: linear-gradient(var(--search-angle, 0deg), var(--ui-search-ring));
+  pointer-events: none;
+}
+
+.searchField::after {
+  filter: blur(4px);
+  opacity: 0.5;
+}
+
+.searchField input {
+  width: 100%;
+  min-width: 0;
+  height: var(--search-field-height, 50px);
+  padding: 0 18px;
+  border: 0;
+  border-radius: 6px;
+  outline: none;
+  background: var(--ui-field-bg, #fcfdff);
+  color: var(--ink);
+  font: inherit;
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+.searchField[data-compact] input {
+  height: var(--search-compact-height, 32px);
+  padding-inline: 10px;
+  font-size: var(--search-compact-font-size, 13px);
+}
+
+.searchField[data-compact]::before,
+.searchField[data-compact]::after { inset: -2px; }
+
+.searchField:has(input:focus-visible)::after { opacity: 1; }
+
+@media (forced-colors: active) {
+  .searchField input:focus-visible { outline: 2px solid Highlight; }
+}
+
+.searchField:has(input:disabled) { opacity: .65; }
+.searchField input::placeholder { color: var(--muted, #777f8e); opacity: 1; }
+.searchField input:placeholder-shown { text-overflow: ellipsis; }
+.searchField input::-webkit-search-cancel-button { display: none; }
+.searchField:has(.searchClear) input { padding-right: 36px; }
+
+.searchClear {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.searchClear:enabled:hover { color: var(--ink); }
+.searchClear:disabled { cursor: default; }
+
+.inlineCount {
+  --count-width: var(--search-inline-count-width, calc(var(--search-inline-count-space, 4.25rem + 12px) - 12px));
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(var(--count-width), max-content);
+}
+
+.inlineCount.fluid {
+  grid-template-columns: minmax(0, 1fr) minmax(var(--count-width), max-content);
+}
+
+.inlineCount .searchCount {
+  justify-items: start;
+  min-width: 0;
+}
+
+/* Единицы остаются на месте при переходе через разряд и при смене подписи на итоговую. */
+.searchCount[data-animated] { justify-items: end; }
+.searchCount[data-animated] strong {
+  min-inline-size: 10ch;
+  text-align: end;
+}
+
+.inlineCount .unknownCount { max-inline-size: var(--count-width); }
+
+.inlineCount.selectionCount {
+  grid-template-columns: minmax(0, 1fr) max-content;
+  gap: 10px;
+}
+
+.inlineCount.selectionCount .searchCount {
+  grid-template-columns: auto;
+  justify-items: end;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 740px), (min-width: 901px) and (max-width: 1040px) {
+  .searchField input { font-size: 16px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .searchField[data-visible]::before,
+  .searchField[data-visible]::after { animation: searchGlow 15s linear infinite; }
+
+  :global([data-scroll-main][data-scrolling]) .searchField::before,
+  :global([data-scroll-main][data-scrolling]) .searchField::after { animation-play-state: paused; }
+}
+
+@keyframes searchGlow {
+  to { --search-angle: 360deg; }
+}

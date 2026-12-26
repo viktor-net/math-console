@@ -1,0 +1,8 @@
+.actions {
+  display: flex;
+  margin-inline-start: auto;
+  --action-min-height: 32px;
+  --action-padding-inline: 7px;
+}
+
+.actions button:hover:enabled { color: var(--blue); }

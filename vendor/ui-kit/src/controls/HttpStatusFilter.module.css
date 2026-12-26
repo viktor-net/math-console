@@ -1,0 +1,5 @@
+.info { color: #763ca8; }
+.ok { color: #287442; }
+.redirect { color: #1565b0; }
+.clientError { color: #a44c00; }
+.serverError { color: var(--danger); }

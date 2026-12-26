@@ -1,0 +1,232 @@
+@value tabWidth: 184px;
+@value tabGap: 2px;
+
+/* Сплошная подложка сохраняет размытие и под полупрозрачными пикселями на краях панелей. */
+.dialog:modal::backdrop {
+  background: color-mix(in srgb, var(--ink, #324664) 18%, transparent);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+.dialog:modal:has(.dialog:modal)::backdrop {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.surface {
+  container: dialog-surface / inline-size;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  --dialog-inline-padding: clamp(16px, 5dvmin, 28px);
+  /* Учитываем и изменение высоты окна за нижний край. */
+  --dialog-block-padding: clamp(8px, min(5dvh, var(--dialog-user-height, 100dvh) / 20) - 8px, 24px);
+  --dialog-end-padding: var(--dialog-block-padding);
+  --dialog-tab-surface: var(--ui-dialog-surface, #f5faff);
+  box-shadow: 0 28px 90px color-mix(in srgb, var(--ink, #2c4160) 16%, transparent),
+    0 4px 16px color-mix(in srgb, var(--ink, #2c4160) 6%, transparent);
+  background: var(--dialog-panel-background,
+    linear-gradient(#fcfeff8c, #fcfeff8c),
+    radial-gradient(ellipse at 0% 0%, #a9d7ff7a, transparent 65%),
+    radial-gradient(ellipse at 100% 90%, #d9cafb6b, transparent 65%),
+    #fff);
+}
+
+/* Зона захвата выступает за нижний край, не меняя высоту окна. */
+.surface:has(> [data-dialog-resize-handle]:not([hidden])) {
+  --dialog-resize-reach: 10px;
+  overflow: clip;
+  overflow-clip-margin: var(--dialog-resize-reach);
+}
+.surface:has(> [data-dialog-resize-handle]:not([hidden])) > .head {
+  overflow: clip;
+  border-start-start-radius: inherit;
+  border-start-end-radius: inherit;
+}
+
+.head {
+  --dialog-tab-curve: 8px;
+  background: var(--dialog-background,
+    linear-gradient(105deg, rgb(220 232 245 / 67%), rgb(225 235 246 / 69%) 72%, rgb(247 244 248 / 71%)));
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+}
+
+/* Соседние элементы шапки занимают своё место до расчёта ширины заголовка. */
+.captionSlot {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+.caption {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: fit-content;
+  min-width: min(100%, tabWidth);
+  max-width: 100%;
+}
+.caption, .tabs .tab { padding-inline: 16px 8px; }
+@media (max-width: 400px) {
+  .caption, .tabs .tab { padding-inline: 10px 4px; }
+}
+@container dialog-surface (width < 180px) {
+  .head:has(.caption) { padding-inline: 6px var(--close-width); }
+  .head .caption { padding-inline: 4px; gap: 2px; }
+}
+
+.tabs {
+  --dialog-tab-help-size: 22px;
+  --dialog-tab-help-inset: 7px;
+  display: grid;
+  grid-template-columns: repeat(var(--dialog-tab-columns, var(--dialog-tab-count)), minmax(0, tabWidth));
+  max-height: 32dvh;
+  gap: tabGap;
+  width: calc(var(--dialog-tab-count) * (tabWidth + tabGap) - tabGap);
+  min-width: 0;
+  box-sizing: content-box;
+  isolation: isolate;
+  cursor: pointer;
+  margin-inline: calc(-1 * var(--dialog-tab-curve));
+  padding-inline: var(--dialog-tab-curve);
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+}
+
+.tabSlot {
+  position: relative;
+  min-width: 0;
+}
+.tabs .tab {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-height: 32px;
+  padding-block: 6px;
+  border: 0;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.35;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tabs .tabWithHelp {
+  padding-inline-end: calc(var(--dialog-tab-help-size) + var(--dialog-tab-help-inset) + 6px);
+}
+.tab:disabled { opacity: .55; cursor: not-allowed; }
+@media (max-width: 180px) {
+  .head:has(.tabs) { padding: 40px 10px 0; }
+}
+
+.caption, .tab {
+  position: relative;
+  border-radius: 10px 10px 0 0;
+  background: var(--dialog-tab-background);
+}
+.tab {
+  --dialog-tab-background: var(--ui-dialog-tab, #eaf1f8);
+  color: var(--blue-deep, #435770);
+  text-decoration: none;
+}
+.tab[aria-selected='false']:hover:not(:disabled) {
+  --dialog-tab-background: var(--ui-dialog-tab-hover, #f0f6fc);
+}
+.caption, .tab[aria-selected='true'] {
+  --dialog-tab-background: var(--dialog-tab-surface);
+  color: inherit;
+}
+.tab:focus-visible {
+  outline: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.caption::before, .caption::after, .tab::before, .tab::after {
+  position: absolute;
+  inset-block-end: 0;
+  width: var(--dialog-tab-curve);
+  height: var(--dialog-tab-curve);
+  pointer-events: none;
+  background: radial-gradient(circle at top var(--dialog-tab-curve-side),
+    transparent calc(var(--dialog-tab-curve) - .5px),
+    var(--dialog-tab-background) var(--dialog-tab-curve));
+  content: '';
+}
+.caption::before, .tab::before {
+  --dialog-tab-curve-side: left;
+  right: 100%;
+}
+.caption::after, .tab::after {
+  --dialog-tab-curve-side: right;
+  left: 100%;
+}
+
+.tabHint {
+  color: var(--muted, #67798b);
+  background: transparent;
+}
+
+.panel {
+  composes: scrollbar from '../Scrollbar.module.css';
+  container: dialog-body / inline-size;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: clip var(--dialog-panel-overflow, auto);
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  border-block-start: 4px solid var(--dialog-tab-surface);
+  background: linear-gradient(var(--dialog-tab-surface), transparent 36px);
+}
+
+.panel, :where(.section) {
+  padding: var(--dialog-panel-padding, var(--dialog-block-padding, 24px) var(--dialog-inline-padding, 28px) var(--dialog-end-padding, 24px));
+}
+@container dialog-surface (width < 400px) {
+  .panel, .panel + footer {
+    --dialog-inline-padding: clamp(16px, 5dvmin, 20px);
+  }
+  .panel + footer { --action-padding-inline: 6px; }
+}
+@media (height < 540px) {
+  .panel + footer {
+    max-height: 34dvh;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+}
+/* Секции и полноширинные компоненты сами распределяют пространство внутри окна. */
+.panel:has(> .section, > .fullWidth) { padding: 0; }
+.panel:has(+ footer:empty + [data-dialog-resize-handle]:not([hidden])) .fullWidth {
+  border-block-end: 0;
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+.panel > p:first-child { margin-block-start: 0; }
+.panel > p:last-child { margin-block-end: 0; }
+
+.panel :where(input, textarea, select, img, video, canvas, pre, fieldset) {
+  min-width: 0;
+  max-width: 100%;
+}
+.panel pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+@media (prefers-reduced-transparency: reduce) {
+  .surface {
+    --dialog-tab-surface: var(--ui-field-bg, #fcfdff);
+    background: var(--dialog-panel-background, var(--dialog-tab-surface));
+  }
+  .head {
+    background: var(--dialog-background, #dce8f5);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .panel { background: none; }
+}

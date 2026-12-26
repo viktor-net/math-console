@@ -1,0 +1,338 @@
+.surface {
+  min-width: 0;
+  overflow: clip;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: 0 1px 3px rgba(44, 65, 96, 0.06);
+}
+
+.embedded {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.viewport,
+.scrollArea {
+  --header-height: 48px;
+  --row-height: 52px;
+  --table-rows-height: calc(14 * var(--row-height));
+}
+
+.viewport {
+  composes: scrollbar from '../Scrollbar.module.css';
+  overflow: auto hidden;
+}
+
+.embedded .viewport {
+  display: flex;
+  min-height: var(--header-height);
+}
+
+.region { min-width: 0; width: 100%; }
+
+.scrollArea {
+  composes: scrollbar from '../Scrollbar.module.css';
+  --table-height: calc(var(--header-height) + var(--table-rows-height));
+  min-width: 0;
+  width: 100%;
+  max-height: min(var(--table-height), var(--collapsed-table-height, var(--table-height)));
+  overflow: auto;
+}
+
+.scrollArea > table > thead {
+  position: sticky;
+  top: 0;
+}
+
+.scrollArea > table > thead th {
+  height: var(--header-height);
+  background-color: var(--panel);
+}
+
+.scrollArea > table > tbody td { height: var(--row-height); }
+
+:is(.viewport, .scrollArea) > table > thead[data-pinned],
+:is(.surface, .region) > [data-table-footer][data-pinned] {
+  z-index: 3;
+}
+
+.table :is(thead, tbody) {
+  display: block;
+  scrollbar-gutter: stable;
+}
+
+.table thead {
+  flex: none;
+  overflow: hidden;
+  border-bottom: 2px solid var(--border);
+  background-color: var(--ui-table-head, #f7f9fd);
+}
+
+.embedded .table thead { background-color: transparent; }
+
+.table tbody {
+  min-height: 0;
+  max-height: var(--table-rows-height);
+  overflow-y: auto;
+}
+
+.viewport[data-expanded="false"] .table tbody { overflow: clip; }
+.viewport[data-expanded="false"] .table thead { scrollbar-gutter: auto; }
+.scrollArea[data-expanded="false"] { overflow-y: hidden; }
+
+:is(.viewport, .scrollArea)[data-expanded="false"] > table:not([data-measuring-rows]) > tbody > tr[data-compact-hidden] {
+  display: none;
+}
+
+.table tbody[data-virtual-rows],
+.viewport[data-virtual-rows] { overflow-anchor: none; }
+
+.viewport[data-expanded="true"] tbody {
+  max-height: min(var(--table-rows-height), var(--collapsed-table-height, var(--table-rows-height)));
+}
+
+.table tr {
+  display: table;
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.tableWithAction tr > :first-child { width: 25%; }
+
+.table {
+  composes: tableSections from '../Scrollbar.module.css';
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  text-align: center;
+  font-size: 14px;
+}
+
+.table th {
+  height: var(--header-height);
+  padding: 12px;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+}
+
+.table td {
+  height: var(--row-height);
+  padding: 6px 12px;
+  border-bottom: 1px solid rgba(57, 72, 96, 0.08);
+  vertical-align: middle;
+}
+
+.table :is(th, td) { overflow-wrap: anywhere; }
+.table td small { display: block; }
+.table td select { max-width: 100%; }
+.table :is(th, td) button {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.table :is(th, td):not(:last-child) {
+  border-right: 1px solid rgba(57, 72, 96, 0.08);
+}
+
+.table tbody tr:last-child td { border-bottom-color: transparent; }
+
+/* Пустые таблицы соседних вкладок совпадают по высоте при любой высоте строк данных. */
+:where(.table) .emptyRow td {
+  height: var(--table-empty-height, 156px);
+  color: var(--muted);
+}
+
+.table tbody tr.emptyRow:hover { background-color: transparent; }
+
+/* Отказ чтения таблицы живёт в её пустой строке красным текстом, без полосы-баннера. */
+:where(.table) .emptyRowError td { color: var(--danger); }
+
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.createButton {
+  padding: 5px 7px;
+  border: 0;
+  border-radius: 5px;
+  color: var(--muted);
+  background: transparent;
+  font: inherit;
+  text-transform: none;
+  cursor: pointer;
+}
+
+.createButton:hover:not(:disabled) { color: var(--ink); background: #e9f0fa; }
+.createButton:focus-visible { color: var(--ink); outline: 2px solid var(--blue); outline-offset: 2px; }
+.createButton:disabled { opacity: 0.55; cursor: default; }
+
+.footer,
+.footerStart,
+.footerEnd,
+.footerGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.footer {
+  /* Широкая глава может прокручиваться целиком. Действия остаются в видимой части. */
+  position: sticky;
+  inset-inline-start: var(--table-footer-inset, 0px);
+  max-inline-size: min(100%, 100cqi);
+  container: table-footer / inline-size;
+  box-sizing: border-box;
+  justify-content: flex-end;
+  border-top: 1px solid var(--border);
+}
+
+:where(.footer) { padding: 8px 12px; }
+.embedded .footer { flex: none; }
+
+.footerStart {
+  flex: 1 1 12rem;
+  margin-inline-end: auto;
+}
+
+.footerStart:has(> .footerGroup) { flex-basis: 20rem; }
+.footerGroup:empty,
+.footerEnd:empty,
+.footerAlerts:empty { display: none; }
+
+.footerEnd {
+  justify-content: flex-end;
+  margin-inline-start: auto;
+}
+
+/* Переход по строкам остаётся у первого ряда, даже когда действия переносятся. */
+.footer:has(> .footerStart) { align-items: flex-start; }
+
+:is(.footer, .footerStart, .footerEnd) > :not([popover]) {
+  max-inline-size: 100%;
+}
+
+.footerAlerts,
+.footer > [role="alert"] {
+  order: 1;
+  flex-basis: 100%;
+  margin: 0;
+  padding-inline: var(--action-padding-inline, 8px);
+  box-sizing: border-box;
+  color: var(--danger);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.footerAlerts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+
+@container table-footer (width < 68rem) {
+  .footerStart, .footerEnd, .footerGroup, .footerAlerts, .footer > :is(button, [role="alert"]) {
+    --action-padding-inline: 4px;
+    column-gap: 4px;
+  }
+}
+
+/* На телефоне связанные действия делят строку поровну, подписи могут занимать две строки. */
+@container table-footer (width < 26rem) {
+  .footerGroup {
+    flex-basis: 100%;
+    align-items: stretch;
+  }
+
+  .footerGroup > button {
+    flex: 1 1 0;
+    min-inline-size: 0;
+    text-wrap: balance;
+  }
+}
+
+@media (hover: hover) {
+  .table tbody tr:hover { background-color: var(--table-hover, rgba(88, 110, 152, 0.036)); }
+}
+
+.secondary {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.numeric { font-variant-numeric: tabular-nums; }
+
+.table .cellLabel {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.result {
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid rgba(57, 72, 96, 0.12);
+  border-radius: 4px;
+}
+
+.wide { min-width: 860px; }
+.table .alignStart { text-align: start; }
+
+[data-dialog-scroll] :is(.viewport, .scrollArea, .table > tbody) { overflow-x: hidden; }
+
+/* В узком окне подписи столбцов остаются рядом со значениями каждой записи. */
+@container dialog-body (max-width: 640px) {
+  :is(.table, .scrollArea > table):has(td[data-label]) > thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+
+  :is(.table, .scrollArea > table) tbody tr:has(> td[data-label]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  :is(.table, .scrollArea > table) tbody tr:has(> td[data-label]) > td {
+    display: block;
+    width: auto;
+    height: auto;
+    padding: 0;
+    border: 0;
+    text-align: start;
+  }
+
+  :is(.table, .scrollArea > table) td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+  }
+}

@@ -1,0 +1,51 @@
+/* Цвет наследуют и окна в порталах. Основная полоса сохраняет системную ширину. */
+:root {
+  --ui-scrollbar-thumb: rgb(57 72 96 / 28%);
+  scrollbar-color: var(--ui-scrollbar-thumb) transparent;
+}
+
+:where(body :not([data-scroll-main])) {
+  scrollbar-width: thin;
+}
+
+/* Образцы выбора темы и поля поиска используют одни и те же цвета. */
+:root,
+[data-theme-preview="blue"] {
+  --ui-search-ring: #eef2ff, #c3dfff, #ffaaea, #eef2ff;
+  --ui-field-bg: #fcfdff;
+  --ui-field-border: #bfcfe7;
+  --ui-field-focus: #586e98;
+  --ui-field-glow: #c3dfff66;
+}
+
+:root[data-ui-theme="red"],
+[data-theme-preview="red"] {
+  --ui-search-ring: #fce5ea, #ff819a, #ffc58d, #fce5ea;
+  --ui-field-bg: #fffdfc;
+  --ui-field-border: #e7b6bc;
+  --ui-field-focus: #a7324a;
+  --ui-field-glow: #ff819a3d;
+}
+
+:root[data-ui-theme="red"] {
+  --ui-scrollbar-thumb: rgb(191 72 112 / 26%);
+  --ui-control-bg: #f9edef;
+  --ui-control-hover: #f9d7dc;
+  --ui-table-head: #fff6f5;
+  --ui-dialog-surface: #fff7f5;
+  --ui-dialog-tab: #f9e6e6;
+  --ui-dialog-tab-hover: #fff0ed;
+  --dialog-background: linear-gradient(105deg, #f7d8dfb0, #fbe2deb0 72%, #ffeedfb5);
+  --dialog-panel-background:
+    linear-gradient(#fffdfc8c, #fffdfc8c),
+    radial-gradient(ellipse at 0% 0%, #ffb1c07a, transparent 65%),
+    radial-gradient(ellipse at 100% 90%, #ffcc9a6b, transparent 65%),
+    #fff;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-ui-theme="red"] {
+    --dialog-panel-background: var(--ui-field-bg);
+    --dialog-background: #f7d8df;
+  }
+}

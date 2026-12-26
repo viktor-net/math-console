@@ -1,0 +1,140 @@
+.dialog {
+  --dialog-information-width: initial;
+  --dialog-user-height: initial;
+  --dialog-resize-growth: initial;
+  --dialog-min-height: initial;
+  box-sizing: border-box;
+  width: var(--dialog-width);
+  max-width: calc(100% - 32px);
+  height: var(--dialog-user-height, var(--dialog-height));
+  min-height: min(max(var(--dialog-min-height, 0px), var(--dialog-default-min-height)), calc(100dvh - 32px));
+  max-height: min(var(--dialog-user-height, var(--dialog-max-height, 100dvh)), calc(100dvh - 32px));
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 12px;
+  color: var(--ink, #323b4b);
+  font: inherit;
+}
+.dialog[open] { display: flex; flex-direction: column; }
+
+.head {
+  --close-width: 60px;
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: stretch;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px calc(var(--close-width) + 10px) 0 10px;
+}
+.title:has(+ .helpButton) .label, .wrappedTitle { white-space: normal; overflow-wrap: anywhere; }
+.wrappedTitle { min-width: 0; }
+.title {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  padding: 6px 0;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+.title:focus { outline: none; }
+.label {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: left;
+  white-space: nowrap;
+}
+.label > span { display: inline-block; }
+.label[data-overflow] {
+  mask-image: linear-gradient(to right, #000 calc(100% - var(--dialog-label-fade-width, 22px)), transparent);
+}
+
+.dialog .helpButton, .tabHint {
+  --info-marker-color: currentColor;
+  --info-marker-size: 16px;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  flex: none;
+  align-self: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  line-height: 1;
+}
+.dialog .helpButton {
+  color: var(--blue-deep, #36597d);
+  background: var(--subtle-hover-bg, #416c9917);
+  cursor: pointer;
+}
+.tabHint, .dialog .tabHelp {
+  position: absolute;
+  inset-inline-end: var(--dialog-tab-help-inset);
+  top: 50%;
+  transform: translateY(-50%);
+  width: var(--dialog-tab-help-size);
+  height: var(--dialog-tab-help-size);
+}
+.tabHint { pointer-events: none; }
+.helpButton:hover, .helpButton[aria-expanded='true'] { background: var(--ui-control-hover, #416c9933); }
+.helpButton:focus-visible { outline: 2px solid var(--ui-field-focus, #326799); outline-offset: 2px; }
+
+.close {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: var(--close-width);
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #8c1730;
+  cursor: pointer;
+  transition: background-color .1s, color .1s;
+}
+.close span { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; font-size: 16px; font-weight: 600; line-height: 1; }
+.close:hover:enabled { background: #c41e3a; color: #fff; }
+.close:active:enabled { background: #c50b1a; color: #fff; }
+.close:focus-visible { outline: none; }
+.close:focus-visible span { outline: 2px solid currentColor; }
+.close:disabled { opacity: .5; cursor: not-allowed; }
+
+.tabPanel {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+.tabPanel[hidden] { display: none; }
+
+.footer {
+  flex: none;
+}
+.help {
+  margin-bottom: 14px;
+  min-height: 48px;
+  padding: 12px 16px;
+  border-radius: 11px;
+  background: var(--ui-dialog-surface, #f7fbff);
+  color: var(--blue-deep, #395674);
+  font-size: 15px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+@media (max-width: 500px) {
+  .head { --close-width: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { .close { transition: none; } }

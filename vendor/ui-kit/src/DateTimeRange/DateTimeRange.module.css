@@ -1,0 +1,265 @@
+.form {
+  composes: section from '../Dialog/DialogAppearance.module.css';
+  display: grid;
+  gap: 16px;
+  padding-block: 20px 12px;
+}
+
+.boundaries, .months {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.boundaries { align-items: start; }
+
+.boundary {
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  min-width: 0;
+}
+
+.boundaryHeading {
+  composes: actionLabel from '../TextControl.module.css';
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 24px;
+  min-height: 22px;
+  text-align: center;
+  color: var(--ink);
+}
+
+.boundaryHeading .clearBoundary { position: absolute; inset-inline-end: 0; }
+.boundary[data-active="true"] .boundaryHeading { color: var(--blue-deep, var(--accent, #43577f)); }
+
+.boundaryFields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dateField,
+.timeField {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 36px;
+  border-radius: 6px;
+  transition: background-color 120ms ease;
+}
+
+.boundaryFields > :is(:hover, :focus-within) {
+  background-color: var(--text-control-hover-background, var(--subtle-hover-bg, #eaf2ff));
+}
+
+.dateField { flex: 1 1 130px; padding-inline-start: 8px; }
+.timeField { flex: 0 0 93px; }
+.dateField > svg { flex: none; width: 15px; height: 15px; color: var(--muted); }
+.boundaryFields > :has(> input:focus) {
+  outline: 2px solid var(--blue, var(--accent, #586e98));
+}
+
+.boundaryFields input:focus { outline: none; }
+
+.boundaryFields input {
+  width: 100%;
+  min-width: 0;
+  height: 34px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink, currentColor);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.boundaryFields input::placeholder { color: var(--muted); font-weight: 400; }
+
+.timePickerButton,
+.clearBoundary {
+  --action-min-height: 30px;
+  --action-padding-inline: 0;
+  --text-control-color: var(--blue-deep, var(--accent, #43577f));
+  --text-control-hover-background: var(--subtle-hover-bg, #eaf2ff);
+  flex: none;
+  width: 30px;
+  justify-content: center;
+  margin-inline-end: 2px;
+  padding: 0;
+}
+
+.timePickerButton[aria-expanded="true"] { background: var(--ui-control-bg, #dceafa); }
+.timePickerButton > svg { width: 16px; height: 16px; }
+
+.clearBoundary {
+  --action-min-height: 22px;
+  --text-control-color: var(--muted);
+  width: 22px;
+  margin: 0;
+}
+
+.clearBoundary > svg { width: 14px; height: 14px; }
+.periodError { margin: 0; color: var(--danger, #b42318); font-size: 13px; }
+
+.day {
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink, currentColor);
+  font: inherit;
+  cursor: pointer;
+}
+
+.calendar {
+  position: relative;
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--border);
+}
+
+.calendarNav {
+  position: absolute;
+  inset: 12px 0 auto;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.calendarNav > div { display: flex; }
+
+.calendarNav button {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.calendarNav button:hover { color: var(--blue-deep, var(--accent, #43577f)); }
+
+.month h3 {
+  margin: 0 54px 8px;
+  min-height: 30px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font-size: 14px;
+}
+
+.month h3 span::first-letter { text-transform: uppercase; }
+
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-items: center;
+  row-gap: 4px;
+  text-align: center;
+  font-size: 13px;
+}
+
+.days > span { color: var(--muted); font-size: 11px; line-height: 24px; }
+.dayCell { --range-fill: var(--ui-control-bg, #dceafa); }
+.dayCell[data-in-range="true"] { background: var(--range-fill); }
+.dayCell[data-edge="start"] { background: linear-gradient(to right, transparent 50%, var(--range-fill) 50%); }
+.dayCell[data-edge="end"] { background: linear-gradient(to left, transparent 50%, var(--range-fill) 50%); }
+.dayCell[data-edge="single"] { background: transparent; }
+
+.day {
+  display: grid;
+  place-items: center;
+  width: min(34px, 100%);
+  height: 34px;
+  margin: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.day:hover { background: var(--ui-control-hover, #c6dcf6); }
+.day[aria-current="date"] { text-decoration: underline; text-underline-offset: 3px; }
+.dayCell[data-edge] .day { background: var(--blue-deep, var(--accent, #43577f)); color: #fff; font-weight: 700; }
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+footer:has(> .actions) {
+  --action-min-height: 36px;
+  padding: 8px var(--dialog-inline-padding) 16px;
+}
+
+.actions > button {
+  --text-control-hover-background: var(--subtle-hover-bg, #eaf2ff);
+}
+
+.actions > button[type="submit"] {
+  --text-control-color: var(--blue-deep, var(--accent, #43577f));
+}
+
+.calendarNav button:focus-visible,
+.day:focus-visible {
+  outline: 2px solid var(--blue, var(--accent, #586e98));
+  outline-offset: 2px;
+}
+
+.timePopover {
+  position: fixed;
+  inset: 0;
+  inline-size: min(248px, calc(100dvw - 24px));
+  max-block-size: calc(100dvh - 24px);
+  margin: auto;
+  padding: 12px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: inherit;
+  background: #fff;
+  box-shadow: 0 8px 26px #2c416033;
+}
+
+@supports (position-area: block-end span-inline-start) {
+  .timePopover {
+    inset: auto;
+    margin: 6px 0;
+    position-area: block-end span-inline-start;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline, --range-time-centered;
+    position-visibility: anchors-visible;
+  }
+
+  @position-try --range-time-centered {
+    position-area: none;
+    inset: 0;
+    margin: auto;
+  }
+}
+
+@media (max-height: 660px), (max-width: 620px) {
+  .form { padding: 10px 12px; gap: 8px; }
+  .boundary { gap: 4px; }
+  .calendar { padding-block-start: 6px; }
+  .calendarNav { inset-block-start: 6px; }
+  .month h3 { margin-bottom: 2px; }
+  .days { row-gap: 1px; }
+  .days > span { line-height: 18px; }
+  .day { height: clamp(24px, 4.5dvh, 30px); }
+}
+
+@media (max-width: 530px) {
+  .boundaries, .months { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (forced-colors: active) {
+  .boundaryFields > :has(> input:focus) { outline: 2px solid Highlight; outline-offset: -2px; }
+}

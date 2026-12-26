@@ -1,0 +1,91 @@
+/* Подложка переключателя: серая плашка-«тень», активный сегмент выделяется
+   белой панелью, скользящей между сегментами. Радиокнопки скрыты визуально, но
+   остаются в фокусе и доступны с клавиатуры; кольцо фокуса рисуется на подписи
+   сегмента. Переключатель не сжимается и не прокручивается: строка вкладок
+   всегда одна и держит естественную ширину. При нехватке места прокрутку
+   обеспечивает родительский контейнер. Подложка с отступом 2px,
+   подпись с паддингом 10px 16px: переключатель намеренно крупный, особенно
+   в высоту; плашка активного сегмента измеряется по подписи и следует за ней. */
+.radioInputs {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  flex-wrap: nowrap;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--ui-control-bg, #f3f4f8);
+  font-size: 13px;
+}
+
+/* Скользящая белая панель активного сегмента — приём radio-inputs со
+   скользящим индикатором (Uiverse) в локальной реализации. Позицию и ширину
+   задаёт измерение активного сегмента, переход анимирует переезд и смену
+   ширины. Панель лежит под подписями и не перехватывает клики. */
+.plate {
+  position: absolute;
+  top: 2px;
+  left: 0;
+  height: calc(100% - 4px);
+  background: #fff;
+  border: 0.5px solid rgba(0, 0, 0, 0.04);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 3px 1px rgba(0, 0, 0, 0.04);
+  border-radius: 7px;
+  pointer-events: none;
+  transition: transform 0.2s ease-out, width 0.2s ease-out;
+  will-change: transform, width;
+}
+
+.radio {
+  flex: 0 0 auto;
+  text-align: center;
+}
+
+.radio input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Все сегменты одного размера и веса, чтобы переключение не сдвигало
+   раскладку. Собственную плашку сегменты не рисуют: фон активного сегмента —
+   общая скользящая панель под подписями, невыбранные остаются plain-подписями
+   на подложке, без фона, тени и стыков. */
+.name {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--segmented-label-gap, 6px);
+  cursor: pointer;
+  border-radius: 6px;
+  border: none;
+  padding: 10px var(--segmented-padding-inline, 16px);
+  color: var(--muted);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: color 0.18s ease-in-out;
+}
+
+.radio input:enabled + .name:hover {
+  color: var(--ink);
+}
+
+.radio input:disabled + .name {
+  cursor: default;
+  opacity: .7;
+}
+
+.radio input:checked + .name {
+  color: var(--ink);
+}
+
+.radio input:focus-visible + .name {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}

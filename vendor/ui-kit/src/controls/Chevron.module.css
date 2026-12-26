@@ -1,0 +1,8 @@
+.chevron { flex: none; }
+.reversed,
+[aria-expanded='true'] > .panel { transform: rotate(180deg); }
+
+/* DialogPanels размещает боковую панель под основным окном на узком экране. */
+@media (max-width: 840px) {
+  .panel { rotate: 90deg; }
+}

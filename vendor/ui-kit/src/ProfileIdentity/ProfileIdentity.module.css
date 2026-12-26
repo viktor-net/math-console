@@ -1,0 +1,56 @@
+.identity {
+  container: user-identity / inline-size;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: max-content max-content 1fr;
+  align-items: start;
+  column-gap: 12px;
+  min-width: 0;
+}
+
+.avatar {
+  display: grid;
+  grid-row: 1 / span 3;
+  place-items: center;
+  /* Оставляем место для полного UUID рядом с аватаром. */
+  width: clamp(48px, calc(100cqi - 252px), var(--avatar-max-size, 92px));
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--ui-control-bg, #e7eef6);
+}
+
+.identityText {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-column: 2;
+  justify-items: start;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.loginLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+@container user-identity (max-width: 300px) {
+  .avatar {
+    grid-area: 1 / 2;
+    justify-self: end;
+  }
+
+  .identityText {
+    grid-area: 1 / 1 / 2 / -1;
+    padding-inline-end: var(--avatar-space, 60px);
+  }
+}
+
+@media (max-width: 560px) {
+  .avatar { --avatar-max-size: 72px; }
+}

@@ -1,0 +1,18 @@
+.primaryButton {
+  composes: button actionLabel primary from '../TextControl.module.css';
+}
+
+.ghostButton {
+  composes: button actionLabel from '../TextControl.module.css';
+}
+
+.dangerButton {
+  composes: button actionLabel danger from '../TextControl.module.css';
+}
+
+.primaryButton > svg,
+.ghostButton > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}

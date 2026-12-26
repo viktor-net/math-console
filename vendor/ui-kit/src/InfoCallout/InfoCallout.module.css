@@ -1,0 +1,16 @@
+.callout {
+  display: flex;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px 16px;
+  border: 1px solid #dceaf5;
+  border-radius: var(--radius-sm);
+  background: #f7fbff;
+  color: var(--muted);
+  font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  font-size: 16px;
+  font-style: italic;
+  font-weight: 500;
+  line-height: 23px;
+  overflow-wrap: anywhere;
+}

@@ -1,0 +1,50 @@
+.actionLabel {
+  font: inherit;
+  font-size: var(--action-font-size, 13px);
+}
+
+.button,
+.actionLabel {
+  font-weight: 600;
+}
+
+.button {
+  display: inline-flex;
+  max-width: 100%;
+  min-height: var(--action-min-height, 36px);
+  align-items: center;
+  gap: 4px;
+  padding: 6px var(--action-padding-inline, 8px);
+  border: 0;
+  border-radius: 6px;
+  color: var(--text-control-color, var(--ink));
+  background-color: transparent;
+  text-align: start;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.button:not(:disabled, [aria-disabled='true']):hover {
+  background-color: var(--text-control-hover-background, var(--subtle-hover-bg));
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.button:is(:disabled, [aria-disabled='true']) {
+  opacity: .55;
+  cursor: default;
+}
+
+.primary {
+  --text-control-color: var(--blue-deep);
+}
+
+.danger {
+  --text-control-color: var(--danger);
+  --text-control-hover-background: var(--danger-button-hover-bg);
+}

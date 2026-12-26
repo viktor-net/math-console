@@ -1,0 +1,47 @@
+.stack {
+  composes: toastStack from '../Notice/Notice.module.css';
+}
+
+.stack:not(:empty) {
+  z-index: 1;
+  align-items: flex-end;
+  width: fit-content;
+  max-width: min(340px, calc(100% - 32px));
+  max-height: 40dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  pointer-events: auto;
+}
+
+.stack:empty { display: none; }
+
+.notice {
+  composes: surface from '../Notice/Notice.module.css';
+}
+
+.stack .notice {
+  pointer-events: auto;
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 0;
+  padding: 8px 10px 8px 14px;
+  font-size: 13px;
+}
+
+.toggle {
+  flex: none;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.toggle:hover { background: color-mix(in srgb, currentColor 7%, transparent); }
