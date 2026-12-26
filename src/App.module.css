@@ -303,12 +303,40 @@
 .sheetBar strong {
   margin-right: auto;
 }
-.sheet iframe {
+.paper {
+  margin: 0 auto 6px;
+  max-width: 880px;
   width: 100%;
-  height: max(65dvh, calc(100dvh - 245px));
-  border: 0;
-  border-radius: 13px;
-  background: #dce4eb;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: white;
+  overflow: hidden;
+}
+.paper figcaption {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  padding: 10px 18px;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+}
+.paper img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+@media print {
+  .paper figcaption {
+    display: none;
+  }
+  .paper {
+    margin: 0;
+    border: none;
+    break-before: page;
+  }
+  .sheet {
+    display: block;
+  }
 }
 .note {
   color: #315b60;

@@ -7,6 +7,7 @@ import '../vendor/ui-kit/src/uiTheme.css'
 import './course/index.css'
 import { ReadingMode } from './course/components/Blocks'
 import { Navigation, references } from './Navigation'
+import { sheetPages, pageImage } from './sheets'
 import { Code } from './SourceDialog'
 import { available, chapters, link, modes, parse, type Chapter, type Mode } from './chapters'
 import Roadmap from './course/pages/Roadmap'
@@ -17,6 +18,7 @@ import a from './App.module.css'
 
 function Sheet({ n }: { n: number }) {
   const url = './sheets/' + n + '.pdf'
+  const length = sheetPages[n - 1]
   const title = 'Практическая работа № ' + n + ' · А4'
   return (
     <section className={a.sheet}>
@@ -24,14 +26,27 @@ function Sheet({ n }: { n: number }) {
         <strong>Чистовой вариант · A4</strong>
         <a href={url} target="_blank" rel="noopener">
           <ExternalLink size={16} />
-          Открыть отдельно
+          Открыть PDF
         </a>
         <a download={'Работа № ' + n + '.pdf'} href={url}>
           <Download size={16} />
           Скачать PDF
         </a>
       </div>
-      <iframe key={n} title={title} src={url + '#view=FitH&navpanes=0'} />
+      {Array.from({ length }, (_, i) => (
+        <figure className={a.paper} key={i}>
+          <figcaption data-section-title>
+            Страница {i + 1} из {length}
+          </figcaption>
+          <img
+            src={pageImage(n, i + 1)}
+            alt={title + ', страница ' + (i + 1)}
+            width="1584"
+            height="2240"
+            loading={i ? 'lazy' : 'eager'}
+          />
+        </figure>
+      ))}
     </section>
   )
 }
