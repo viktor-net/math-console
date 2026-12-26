@@ -136,8 +136,7 @@
   --bc: var(--extra);
 }
 
-.boxHead,
-.analogyHead {
+.boxHead {
   display: flex;
   align-items: flex-start;
   gap: 0.65rem;
@@ -313,78 +312,6 @@
   background: var(--accent-soft);
   color: var(--accent);
   text-decoration: none;
-}
-
-/* ----------------------------- аналогия ------------------------------- */
-.analogy {
-  --bc: var(--csharp);
-  border: 1px solid color-mix(in srgb, var(--csharp) 24%, var(--border));
-  background: var(--bg-card);
-  border-radius: 0;
-  padding: 0.55rem 0.8rem 0.25rem;
-  margin: 0.7rem 0;
-  width: fit-content;
-  max-width: min(100%, var(--meas, 74ch));
-  box-sizing: border-box;
-  align-self: flex-start;
-  justify-self: start;
-  margin-right: auto;
-}
-
-/* Внутри есть код — блок занимает всю ширину, как и .box. */
-.analogy:has(pre),
-.analogy:has(.tabs) {
-  align-self: stretch;
-  justify-self: stretch;
-  margin-right: 0;
-}
-
-.analogyKind {
-  font-size: 0.67rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  font-weight: 650;
-  color: var(--csharp);
-}
-
-.analogyText {
-  margin-bottom: 0.25rem;
-}
-
-.analogyText p:last-child {
-  margin-bottom: 0;
-}
-
-.tabs {
-  display: flex;
-  gap: 0.4rem;
-  margin: 0.2rem 0 0.5rem;
-}
-
-.tab {
-  font: inherit;
-  font-size: 0.78rem;
-  font-weight: 650;
-  padding: 0.25rem 0.7rem;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: none;
-  color: var(--text-dim);
-  cursor: pointer;
-}
-
-.tab:hover {
-  color: var(--text);
-}
-
-.tabCs.tabActive {
-  border-color: color-mix(in srgb, var(--csharp) 55%, var(--border));
-  color: var(--csharp);
-}
-
-.tabSql.tabActive {
-  border-color: color-mix(in srgb, var(--sql) 55%, var(--border));
-  color: var(--sql);
 }
 
 /* ----------------------------- сравнение ------------------------------ */

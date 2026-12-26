@@ -196,53 +196,28 @@ export function Analogy({
   sql?: string
   children?: ReactNode
 }) {
-  const tabs = [csharp && 'LINQ', sql && 'SQL'].filter(Boolean) as string[]
-  const [tab, setTab] = useState(0)
-  const current = tabs[tab]
+  const examples: Record<string, string> = {}
+  if (csharp) examples['C#'] = csharp.trim()
+  if (sql) examples.SQL = sql.trim()
+  const languages = Object.keys(examples)
+  const [lang, setLang] = useState(languages[0])
+  if (!languages.length) return <Note title={title ?? 'Аналогия для разработчика'}>{children}</Note>
+  const selected = examples[lang] ? lang : languages[0]
   return (
-    <div className={styles.analogy}>
-      <div className={styles.analogyHead}>
-        <span className={styles.boxIcon}>
-          <Icon name="braces" size={17} />
-        </span>
-        <span className={styles.boxHeadText}>
-          <span className={styles.analogyKind}>Аналогия для разработчика</span>
-          {title && <span className={styles.boxTitle}>{title}</span>}
-        </span>
-      </div>
-      {children && <div className={styles.analogyText}>{children}</div>}
-      {tabs.length > 0 && (
+    <CodeBlock
+      lang={selected}
+      languages={languages}
+      onLanguage={setLang}
+      title="Аналогия для разработчика"
+      text={examples[selected]}
+    >
+      {title || children ? (
         <>
-          <div className={styles.tabs}>
-            {tabs.map((t, i) => (
-              <button
-                key={t}
-                className={`${styles.tab} ${i === tab ? styles.tabActive : ''} ${t.startsWith('C#') ? styles.tabCs : styles.tabSql}`}
-                onClick={() => setTab(i)}
-              >
-                {t}
-              </button>
-            ))}
-          </div>
-          {current === 'LINQ' && csharp && (
-            <CodeBlock
-              lang="C#"
-              filename="example.cs"
-              title={title ?? 'Пример LINQ'}
-              text={csharp.trim()}
-            />
-          )}
-          {current === 'SQL' && sql && (
-            <CodeBlock
-              lang="SQL"
-              filename="example.sql"
-              title={title ?? 'Пример запроса'}
-              text={sql.trim()}
-            />
-          )}
+          {title && <strong>{title}</strong>}
+          {children}
         </>
-      )}
-    </div>
+      ) : null}
+    </CodeBlock>
   )
 }
 

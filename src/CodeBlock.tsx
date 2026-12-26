@@ -1,12 +1,27 @@
-import { useRef, useState, type ReactNode } from 'react'
-import { Check, Copy, Download, Maximize2, Minimize2 } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Icon } from '@reon-iam/ui-kit/Icon'
+import { Select } from '@reon-iam/ui-kit/controls'
 import s from './CodeBlock.module.css'
 
-type Props = { lang: string; title: ReactNode; filename: string; text: string; start?: number }
+// Шапка и обратная связь при копировании адаптированы из CodeBlock консоли REON.
+type Props = {
+  lang: string
+  title: ReactNode
+  text: string
+  start?: number
+  languages?: string[]
+  onLanguage?: (lang: string) => void
+  children?: ReactNode
+}
+const copyFeedback = {
+  idle: { icon: 'copy', message: '' },
+  copied: { icon: 'check', message: 'Код скопирован' },
+  failed: { icon: 'alert', message: 'Не удалось скопировать код' },
+} as const
 
 function Source({ text, start = 1 }: Pick<Props, 'text' | 'start'>) {
   return (
-    <pre tabIndex={0}>
+    <pre className={s.code} tabIndex={0}>
       <code>
         {text
           .trimEnd()
@@ -15,7 +30,7 @@ function Source({ text, start = 1 }: Pick<Props, 'text' | 'start'>) {
             <span key={i} data-line={start + i}>
               {line
                 .split(
-                  /(\/\/.*|-- .*|'[^']*'|"[^"]*"|\b(?:export|import|from|type|const|let|if|else|for|while|return|function|throw|new|break|continue|number|boolean|true|false|SELECT|WHERE|FROM|JOIN|WITH|AS|IN|GROUP BY|var|int|double)\b|\b\d+(?:\.\d+)?(?:e-?\d+)?\b)/g,
+                  /(\/\/.*|-- .*|'[^']*'|"[^"]*"|\b(?:export|import|from|type|const|let|if|else|for|while|return|function|throw|new|break|continue|bool|string|void|public|static|number|boolean|true|false|SELECT|WHERE|FROM|JOIN|WITH|AS|IN|GROUP BY|var|int|double)\b|\b\d+(?:\.\d+)?(?:e-?\d+)?\b)/g,
                 )
                 .map((token, j) =>
                   j % 2 ? (
@@ -45,90 +60,71 @@ function Source({ text, start = 1 }: Pick<Props, 'text' | 'start'>) {
   )
 }
 
-export function CodeBlock(props: Props) {
-  const { text, lang, filename, title } = props
-  const dialog = useRef<HTMLDialogElement>(null)
-  const [big, setBig] = useState(false)
-  const [message, setMessage] = useState('')
-  const [copied, setCopied] = useState('')
+export function CodeBlock({ lang, title, text, start, languages, onLanguage, children }: Props) {
+  const [copyState, setCopyState] = useState<keyof typeof copyFeedback>('idle')
+  const feedbackTimer = useRef<number | undefined>(undefined)
+  const copyRequest = useRef(0)
+  const feedback = copyFeedback[copyState]
+  useEffect(() => {
+    setCopyState('idle')
+    return () => {
+      copyRequest.current++
+      window.clearTimeout(feedbackTimer.current)
+    }
+  }, [text])
   async function copy() {
+    const request = ++copyRequest.current
+    let result: 'copied' | 'failed'
     try {
       await navigator.clipboard.writeText(text)
-      setCopied(text)
-      setMessage('Скопировано')
+      result = 'copied'
     } catch {
-      const selection = window.getSelection()
-      const element = dialog.current?.parentElement?.querySelector(big ? 'dialog pre' : 'pre')
-      if (element && selection) {
-        selection.removeAllRanges()
-        selection.selectAllChildren(element)
-        setMessage('Нажмите Ctrl+C')
-      } else setMessage('Копирование недоступно')
+      result = 'failed'
     }
-    window.setTimeout(() => {
-      setMessage('')
-      setCopied('')
-    }, 2100)
+    if (request !== copyRequest.current) return
+    window.clearTimeout(feedbackTimer.current)
+    setCopyState(result)
+    feedbackTimer.current = window.setTimeout(() => setCopyState('idle'), 2000)
   }
-  const header = (expanded: boolean) => (
-    <div className={s.head}>
-      <span className={s.lang}>{lang}</span>
-      <strong>{title}</strong>
-      <div className={s.tools}>
-        <button type="button" onClick={copy} title="Копировать целиком" aria-label="Копировать целиком">
-          {copied === text ? <Check /> : <Copy />}
-        </button>
-        <a
-          title="Скачать"
-          aria-label="Скачать"
-          href={
-            'data:' +
-            (lang === 'JSON' ? 'application/json' : 'text/plain') +
-            ';charset=utf-8,' +
-            encodeURIComponent(text)
-          }
-          download={filename}
-        >
-          <Download />
-        </a>
-        {expanded ? (
-          <button
-            type="button"
-            onClick={() => dialog.current?.close()}
-            title="Свернуть"
-            aria-label="Свернуть"
-          >
-            <Minimize2 />
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={() => {
-              setBig(true)
-              dialog.current?.showModal()
-            }}
-            title="На весь экран"
-            aria-label="На весь экран"
-          >
-            <Maximize2 />
-          </button>
-        )}
-        <span role="status">{message}</span>
-      </div>
-    </div>
-  )
+
   return (
-    <div className={s.block}>
-      {header(false)}
-      <Source {...props} />
-      <dialog ref={dialog} onClose={() => setBig(false)} className={s.full} aria-label={filename}>
-        {big && (
-          <>
-            {header(true)}
-            <Source {...props} />
-          </>
+    <figure className={s.block}>
+      <figcaption className={s.header}>
+        {languages && languages.length > 1 ? (
+          <Select
+            aria-label="Язык примера"
+            className={s.language}
+            value={lang}
+            onChange={(e) => onLanguage?.(e.currentTarget.value)}
+          >
+            {languages.map((value) => (
+              <option key={value} value={value}>
+                {value}
+              </option>
+            ))}
+          </Select>
+        ) : (
+          <span className={s.format}>{lang}</span>
         )}
-      </dialog>
-    </div>
+        <span className={s.title}>{title}</span>
+        <span className={s.actions}>
+          <button
+            type="button"
+            className={s.action}
+            aria-label="Копировать целиком"
+            title={feedback.message || 'Копировать код'}
+            data-state={copyState}
+            onClick={copy}
+          >
+            <Icon name={feedback.icon} size={16} />
+          </button>
+        </span>
+        <span className={s.status} role="status">
+          {feedback.message}
+        </span>
+      </figcaption>
+      {children && <div className={s.description}>{children}</div>}
+      <Source key={lang} text={text} start={start} />
+    </figure>
   )
 }

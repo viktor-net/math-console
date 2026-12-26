@@ -14,3 +14,11 @@
   font-size: 13px;
   line-height: 1.55;
 }
+
+.save {
+  display: inline-block;
+  font-size: 13px;
+  color: var(--blue-deep);
+  margin-bottom: 8px;
+  font-weight: 700;
+}

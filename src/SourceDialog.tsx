@@ -87,11 +87,17 @@ export function Code({ file, close }: { file: ModuleName; close: () => void }) {
       <CodeBlock
         key={title}
         lang={json ? 'JSON' : 'TS'}
-        filename={fragment ? selected.name.slice(0, -2) + '.ts' : filename}
         title={title}
         text={selected.text}
         start={selected.start}
       />
+      <a
+        className={s.save}
+        href={'data:text/plain;charset=utf-8,' + encodeURIComponent(parts[0].text)}
+        download={filename}
+      >
+        Скачать {filename}
+      </a>
       <p className={s.hint}>
         {json
           ? 'Контрольный пример с фиксированными параметрами. Настройки на странице его не меняют.'
