@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Icon } from '@reon-iam/ui-kit/Icon'
-import { Select } from '@reon-iam/ui-kit/controls'
+import { SingleChoiceFilter } from '@reon-iam/ui-kit/controls'
 import s from './CodeBlock.module.css'
 
 // Шапка и обратная связь при копировании адаптированы из CodeBlock консоли REON.
@@ -91,18 +91,14 @@ export function CodeBlock({ lang, title, text, start, languages, onLanguage, chi
     <figure className={s.block}>
       <figcaption className={s.header}>
         {languages && languages.length > 1 ? (
-          <Select
-            aria-label="Язык примера"
-            className={s.language}
+          <SingleChoiceFilter
+            groupLabel="Язык примера"
+            triggerLabel={'Язык примера — ' + lang}
+            label={lang}
             value={lang}
-            onChange={(e) => onLanguage?.(e.currentTarget.value)}
-          >
-            {languages.map((value) => (
-              <option key={value} value={value}>
-                {value}
-              </option>
-            ))}
-          </Select>
+            options={languages.map((label) => ({ key: label, label }))}
+            onChange={(value) => onLanguage?.(value)}
+          />
         ) : (
           <span className={s.format}>{lang}</span>
         )}

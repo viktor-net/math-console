@@ -8,6 +8,10 @@
 }
 
 .header {
+  composes: choices from './Reon.module.css';
+  --action-padding-inline: 6px;
+  --action-min-height: 30px;
+  --text-control-color: var(--code-blue);
   position: relative;
   display: grid;
   grid-template-columns: minmax(65px, 1fr) minmax(0, 3fr) minmax(65px, 1fr);
@@ -86,23 +90,6 @@
   overflow-wrap: anywhere;
 }
 
-.header .language {
-  --select-height: 30px;
-  min-height: 30px;
-  height: 30px;
-  width: 64px;
-  min-width: 0;
-  border: 0;
-  border-radius: 6px;
-  box-shadow: none;
-  background-color: transparent;
-  padding-left: 6px;
-  padding-right: 24px;
-  color: var(--code-blue);
-  font: 700 12px var(--mono);
-  cursor: pointer;
-}
-.header .language:hover,
 .action:hover {
   background-color: #e4ecfc;
 }
@@ -171,13 +158,10 @@
   .header {
     gap: 2px;
     padding: 4px;
-    grid-template-columns: 60px minmax(0, 1fr) 60px;
+    grid-template-columns: 65px minmax(0, 1fr) 65px;
   }
   .title {
     font-size: 12px;
-  }
-  .header .language {
-    width: 60px;
   }
   .code {
     font-size: 12px;

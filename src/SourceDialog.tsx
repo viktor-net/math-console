@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Dialog } from '@reon-iam/ui-kit/Dialog/Dialog'
-import { Select } from '@reon-iam/ui-kit/controls'
+import { SingleChoiceFilter } from '@reon-iam/ui-kit/controls'
 import { Tabs } from './Controls'
 import { CodeBlock } from './CodeBlock'
 import { system, eliminate } from './math/linear'
@@ -71,17 +71,15 @@ export function Code({ file, close }: { file: ModuleName; close: () => void }) {
           }}
         />
         {!json && (
-          <Select
-            aria-label="Фрагмент кода"
-            value={fragment}
-            onChange={(e) => setFragment(+e.currentTarget.value)}
-          >
-            {parts.map((p, i) => (
-              <option value={i} key={p.name}>
-                {p.name}
-              </option>
-            ))}
-          </Select>
+          <SingleChoiceFilter
+            groupLabel="Фрагмент кода"
+            triggerLabel={'Фрагмент кода — ' + selected.name}
+            label={selected.name}
+            value={String(fragment)}
+            options={parts.map(({ name }, i) => ({ key: String(i), label: name }))}
+            onChange={(value) => setFragment(Number(value))}
+            align="end"
+          />
         )}
       </div>
       <CodeBlock
