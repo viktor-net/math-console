@@ -1,0 +1,234 @@
+@import 'katex/dist/katex.min.css';
+
+/* ------------------------------------------------------------------
+   Палитра. Тема одна — светлая. Поверхности почти не заливаются
+   цветом: смысл несут линии и текст, а не плашки.
+   ------------------------------------------------------------------ */
+:root {
+  --bg: #f6f8fc;
+  --bg-elev: #ffffff;
+  --bg-card: #ffffff;
+  --bg-soft: #f2f5fa;
+  --bg-code: #f3f6fb;
+  --border: #e4eaf3;
+  --border-strong: #ccd6e3;
+  /* Подсветка строки и столбца таблиц при наведении. Это полупрозрачный
+     серый, а не цвет: тон всегда подстраивается под фон ячейки, а
+     заметность регулируется одной цифрой — альфой в rgba().
+     Меньше альфа → светлее и незаметнее. Колонка нарочно почти не видна. */
+  --hov-row: rgb(90 110 145 / 4%); /* наведённая строка */
+  --hov-col: rgb(90 110 145 / 2.5%); /* наведённый столбец — еле уловимый */
+  --hov-cross: rgb(90 110 145 / 7%); /* их пересечение — чуть темнее */
+  /* Текст — только мягкие серые: насыщенный чёрный не используем нигде. */
+  --text: #40536a;
+  --text-strong: #223b52; /* заголовки: чуть глубже, но всё ещё серый */
+  --text-dim: #74839a;
+  --text-mute: #8a97a9;
+
+  --accent: #09766d;
+  --accent-light: #6693df; /* мягче: знак дисциплины, наведение и фокус в меню */
+  --accent-soft: #e7f4f2;
+  /* Виды блоков различаются смыслом и подписью, а не цветом: держим всю
+     семью в мягком синем и сером — ни тёмных, ни «радужных» оттенков. */
+  --def: #4a80d8;
+  --thm: #6693df;
+  --thesis: #7d8ca3;
+  --example: #5b8ad6;
+  --warn: #8b93a3;
+  --erratum: #8a94a6;
+  --extra: #6f8199;
+  --csharp: #5b7fc4;
+  --sql: #4a80d8;
+
+  /* Тона для графиков и карточек: от синего к серому. */
+  --s1: #3f7bd6;
+  --s2: #5b8ad6;
+  --s3: #6693df;
+  --s4: #8290a3;
+
+  /* Статусы «Программы экзамена» — единственное место со «светофором»:
+     кружок должен читаться сразу, поэтому цвета различимые, но мягкие. */
+  --mark-yes: #2e9e60;
+  --mark-part: #d8a11c;
+  --mark-no: #d0554c;
+  /* Темы, которых в курсе не будет вовсе (спец. часть без лекций). */
+  --mark-none: #97a3b4;
+
+  --radius: 16px;
+  --radius-sm: 11px;
+  /* Мера строки для блоков (Аналогия, Пример, Тезис, Определение, Теорема
+     и т. п.): блок не растягивается на всю ширину экрана. Блоки, внутри
+     которых таблица или код, ограничение снимают. */
+  --meas: 74ch;
+  --nav-w: 320px;
+  --shadow-sm: 0 1px 2px rgba(75, 88, 108, 0.05);
+  --shadow-md: 0 10px 24px -12px rgba(75, 88, 108, 0.18);
+  --mono:
+    'JetBrains Mono Variable', 'JetBrains Mono', 'Cascadia Code', ui-monospace, Consolas, monospace;
+  --sans: 'Inter Variable', 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+
+  color-scheme: light;
+}
+
+[data-reading] {
+  font: 400 16px/1.64 var(--sans);
+  color: var(--text);
+  min-width: 0;
+  overflow-wrap: break-word;
+  a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+
+  a:hover {
+    text-decoration: underline;
+  }
+
+  :focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--accent-light) 85%, transparent);
+    outline-offset: 2px;
+    border-radius: 10px;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    color: var(--text-strong);
+    line-height: 1.25;
+    margin: 0 0 0.6em;
+  }
+
+  p {
+    margin: 0 0 0.8em;
+  }
+
+  ul,
+  ol {
+    margin: 0 0 0.8em;
+    padding-left: 1.4em;
+  }
+
+  li {
+    margin: 0.2em 0;
+  }
+
+  b,
+  strong {
+    font-weight: 650;
+  }
+
+  code {
+    font-family: var(--mono);
+    font-size: 0.87em;
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.05em 0.35em;
+    overflow-wrap: break-word;
+  }
+
+  /* Широкая таблица прокручивается внутри себя, а не растягивает страницу.
+   Таблица — цельный блок с одним контуром: углы прямые, внешние границы
+   ячеек сняты, остаётся внутренняя сетка.
+   Ширина по содержимому: таблица не занимает всю доступную ширину, если
+   в этом нет нужды. Растянуть её можно классом-модификатором. */
+  table {
+    border-collapse: collapse;
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    overflow-x: auto;
+    margin: 0.6em 0 1.1em;
+    font-size: 0.95em;
+    background: var(--bg-card);
+    border: 1px solid var(--border-strong);
+    border-radius: 0;
+  }
+
+  /* Таблица, которой нужна вся ширина (много колонок, длинный текст). */
+  table.wide {
+    width: 100%;
+  }
+
+  th,
+  td {
+    border: 1px solid var(--border);
+    padding: 0.45em 0.7em;
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  /* Внешние границы снимаем: их роль берёт рамка самой таблицы. */
+  table tr > *:first-child {
+    border-left: none;
+  }
+
+  table tr > *:last-child {
+    border-right: none;
+  }
+
+  table thead tr:first-child > * {
+    border-top: none;
+  }
+
+  table tbody tr:last-child > * {
+    border-bottom: none;
+  }
+
+  th {
+    background: var(--bg-soft);
+    color: var(--text-strong);
+    font-weight: 700;
+    border-bottom: 1px solid var(--border-strong);
+  }
+
+  /* Шапка — плоская полоса без нижних углов и внутренних горизонталей. */
+  table thead th {
+    border-bottom: 1px solid var(--border-strong);
+  }
+
+  .katex {
+    font-size: 1.06em;
+  }
+
+  /* MathML-копия формулы нужна только машинам: на экране всегда показываем HTML-версию KaTeX */
+  .katex .katex-mathml {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip: rect(1px, 1px, 1px, 1px);
+    white-space: nowrap;
+  }
+
+  .katex-display {
+    margin: 0.6em 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 2px 0;
+  }
+}
+[data-reading] :is(p, li) {
+  max-width: var(--meas);
+}
+[data-reading] :is(section, article, div) {
+  min-width: 0;
+}
+[data-reading] :is(pre, svg, table) {
+  max-width: 100%;
+}
+[data-reading] pre {
+  overflow: auto;
+}
+[data-reading] .katex {
+  overflow-wrap: normal;
+}
+[data-reading] h2 {
+  scroll-margin-top: 1rem;
+}
+[data-reading] a:hover {
+  color: var(--blue-deep);
+}
