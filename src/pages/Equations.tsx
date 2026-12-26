@@ -1,0 +1,449 @@
+import { useMemo, useState } from 'react'
+import { Button } from '@reon-iam/ui-kit/Button/Button'
+import { Shuffle } from 'lucide-react'
+import {
+  Card,
+  Choice,
+  Stats,
+  Tabs,
+  Fold,
+  Table,
+  Steps,
+  Note,
+  Range,
+  fmt,
+  sci,
+  vector,
+} from '../Controls'
+import { Plot, curve, palette, type Curve } from '../Plot'
+import { range } from '../math/common.ts'
+import { C, eliminate, iterate, spectrum, residual } from '../math/linear.ts'
+import {
+  original,
+  taylor,
+  fourier,
+  functions,
+  sineCoefficient,
+  randomNodes,
+  chebyshev,
+  newton,
+  lagrange,
+  errors,
+} from '../math/approx.ts'
+import { root, F } from '../math/roots.ts'
+import s from '../Layout.module.css'
+
+function Gauss() {
+  const [k, set] = useState(0)
+  const { stages, x } = eliminate()
+  return (
+    <>
+      <Card title="Исходная система">
+        <div className={s.formula}>
+          3,1x₁ + 2,8x₂ + 1,9x₃ = 0,2
+          <br />
+          1,9x₁ + 3,1x₂ + 2,1x₃ = 2,1
+          <br />
+          7,5x₁ + 3,8x₂ + 4,8x₃ = 5,6
+        </div>
+      </Card>
+      <div className={s.split}>
+        <Card title="Расширенная матрица">
+          <Table
+            head={['Строка', 'x₁', 'x₂', 'x₃', 'Правая часть']}
+            rows={stages[k].map((r, i) => [i + 1, ...r])}
+          />
+          <p>
+            {
+              [
+                'Умножаем каждое уравнение на 10. Теперь все коэффициенты целые.',
+                'Исключаем x₁ из второй и третьей строк. R₂ ← 31R₂ − 19R₁, R₃ ← 31R₃ − 75R₁.',
+                'Исключаем x₂ из третьей строки. R₃ ← 429R₃ + 922R₂. Затем находим x₃, x₂ и x₁ обратной подстановкой.',
+              ][k]
+            }
+          </p>
+        </Card>
+        <Card title="Метод Гаусса">
+          <Stats
+            items={[
+              ['Решение', vector(x, 5)],
+              ['Невязка ‖Ax − b‖∞', sci(residual(x))],
+            ]}
+          />
+          <Steps step={k} max={2} set={set} />
+        </Card>
+      </div>
+      <Note title="Точный ответ.">
+        x = (−11738, −13591, 40180)ᵀ / 9497. По условию все вычисления № 5 проводят в Mathcad. Здесь
+        можно независимо проверить результат.
+      </Note>
+    </>
+  )
+}
+function Iterations() {
+  const [k, set] = useState(1),
+    [p, precision] = useState(2)
+  const eps = 10 ** (-4 - 2 * p),
+    logs = [iterate(false, eps), iterate(true, eps)],
+    names = ['Якоби', 'Гаусс — Зейдель']
+  const lines = logs.map((log, i): Curve => ({
+    name: names[i],
+    points: log.map((r, j) => [j, Math.log10(Math.max(1e-16, r.res))]),
+    dots: true,
+  }))
+  return (
+    <>
+      <div className={s.split}>
+        <Card title="Убывание невязки" extra={<span>log₁₀ ‖Ax − b‖∞ по шагам</span>}>
+          <Plot
+            label="Сходимость итерационных методов"
+            lines={lines}
+            domain={[0, logs[0].length - 1]}
+            xLabel="k"
+            yLabel="log₁₀"
+          />
+        </Card>
+        <Card title="Параметры">
+          <Choice
+            label="Точность ε"
+            items={['10⁻⁴', '10⁻⁶', '10⁻⁸', '10⁻¹⁰']}
+            index={p}
+            set={precision}
+          />
+          <Choice label="Таблица шагов" items={names} index={k} set={set} />
+          <Stats items={logs.map((l, i) => [names[i], l.length - 1 + ' шаг.'])} />
+        </Card>
+      </div>
+      <Card title={names[k]}>
+        <p>
+          Чтобы обеспечить сходимость, преобразуем строки системы. В полученной матрице диагональ
+          преобладает. Начинаем с x⁽⁰⁾ = D⁻¹u, останавливаемся при Eₖ = (5/7)‖x⁽ᵏ⁾ − x⁽ᵏ⁻¹⁾‖∞ ≤ ε.
+        </p>
+        <Table
+          head={['k', 'x₁', 'x₂', 'x₃', 'Оценка Eₖ', 'Невязка']}
+          rows={logs[k].map((r, j) => [
+            j,
+            ...r.x.map((v) => fmt(v, 10)),
+            j ? sci(r.bound) : '—',
+            sci(r.res),
+          ])}
+          active={logs[k].length - 1}
+        />
+        <p>
+          Метод Зейделя сразу подставляет обновлённые координаты. При выбранном допуске он экономит{' '}
+          {logs[0].length - logs[1].length} шагов.
+        </p>
+      </Card>
+      <Fold title="Переход к системе Cx = u">
+        <p>
+          Для исходной матрицы спектральный радиус итерации Якоби около 1,6724. Умножаем расширенную
+          матрицу на 10 и берём линейные комбинации строк с определителем преобразования 3. После
+          преобразования в обоих методах q = 5/12.
+        </p>
+        <Table
+          head={['Комбинация', 'x₁', 'x₂', 'x₃', 'u']}
+          rows={C.map((row, i) => [['R₁ − R₂', '2R₁ + R₂ − R₃', '−7R₁ + 4R₂ + 2R₃'][i], ...row])}
+        />
+      </Fold>
+    </>
+  )
+}
+function Eigen() {
+  function complex([r, i]: number[]) {
+    return fmt(r, 8) + (i ? ' ' + (i < 0 ? '−' : '+') + ' ' + fmt(Math.abs(i), 8) + 'i' : '')
+  }
+  return (
+    <Card title="Собственные значения и векторы">
+      <p>
+        Берём исходную матрицу A. Раскладываем определитель det(λI − A) и решаем полученное уравнение.
+      </p>
+      <p className={s.formula}>λ³ − 11λ² + 11,82λ − 9,497 = 0</p>
+      <Table
+        head={['λ', 'v₁', 'v₂', 'v₃', '‖Av − λv‖∞']}
+        rows={spectrum().map((r) => [complex(r.lambda), ...r.vector.map(complex), sci(r.error)])}
+      />
+      <p>
+        У матрицы есть одно действительное значение и два комплексно-сопряжённых. Каждый вектор
+        нормирован по последней координате. Сумма значений равна следу матрицы 11, произведение равно
+        определителю 9,497.
+      </p>
+    </Card>
+  )
+}
+export function Linear() {
+  const [tab, set] = useState(0)
+  return (
+    <>
+      <Tabs labels={['Метод Гаусса', 'Итерационные методы', 'Спектр матрицы']} index={tab} set={set} />
+      {[<Gauss />, <Iterations />, <Eigen />][tab]}
+    </>
+  )
+}
+
+const polynomials = [
+  '3',
+  '3 + 4x',
+  '3 + 4x',
+  '3 + 4x − 9x³/2',
+  '3 + 4x − 9x³/2',
+  '3 + 4x − 9x³/2 + 81x⁵/40',
+]
+const indices = ['₀', '₁', '₂', '₃', '₄', '₅']
+function Series({ trig }: { trig: boolean }) {
+  const [wide, set] = useState(trig ? 1 : 0),
+    [choice, select] = useState(0)
+  const b = wide ? Math.PI : 1
+  const family = useMemo(
+    () =>
+      range(6).map((i) => {
+        const f = trig ? fourier(i) : taylor(i)
+        return { name: (trig ? 'S' : 'P') + indices[i], f, ...errors(original, f, -b, b) }
+      }),
+    [trig, b],
+  )
+  const lines = [curve('F(x)', original, -b, b)]
+  family.forEach((v, i) => {
+    if (choice ? i !== choice - 1 : !trig && (i === 2 || i === 4)) return
+    const name = !choice && !trig && (i === 1 || i === 3) ? v.name + ' = ' + family[i + 1].name : v.name
+    lines.push({ ...curve(name, v.f, -b, b, palette[i + 1]), dash: true })
+  })
+  const item = family[choice ? choice - 1 : 5]
+  return (
+    <>
+      <div className={s.split}>
+        <Card
+          title={<span className={s.formula}>F(x) = 3 + x + sin(3x)</span>}
+          extra={<span>{wide ? '[−π, π]' : '[−1, 1]'}</span>}
+        >
+          <Plot label="Функция и приближения" lines={lines} domain={[-b, b]} />
+        </Card>
+        <Card title={trig ? 'Ряд Фурье' : 'Ряд Тейлора'}>
+          <Choice
+            label="Графики"
+            items={['Все приближения', ...family.map((v) => v.name)]}
+            index={choice}
+            set={select}
+          />
+          {!trig && <Choice label="Отрезок" items={['[−1, 1]', '[−π, π]']} index={wide} set={set} />}
+          <Stats
+            items={[
+              [item.name + ' · макс. ошибка', fmt(item.max)],
+              ['Среднеквадратичная', fmt(item.rms)],
+            ]}
+          />
+        </Card>
+      </div>
+      <Card title="Оценка погрешности" extra={<span>Сетка из 20 001 точки</span>}>
+        <Table
+          head={[
+            trig ? 'Сумма' : 'Степень',
+            trig ? 'aₖ' : 'Многочлен',
+            ...(trig ? ['bₖ'] : []),
+            'Макс. ошибка',
+            'Среднеквадратичная',
+          ]}
+          active={choice - 1}
+          rows={family.map((v, i) => [
+            v.name,
+            ...(trig ? [i ? 0 : 6, i ? fmt(sineCoefficient(i)) : '—'] : [polynomials[i]]),
+            fmt(v.max),
+            fmt(v.rms),
+          ])}
+        />
+        <p>
+          {trig
+            ? 'Постоянная часть равна 3, все aₖ при k ≥ 1 равны нулю. Интегрирование x sin(kx) даёт bₖ = 2(−1)ᵏ⁺¹/k. При k = 3 добавляем 1. Sₙ = 3 + Σ bₖ sin(kx). На концах отрезка каждая сумма равна 3, среднему односторонних пределов периодического продолжения.'
+            : 'У синуса в нуле чётные производные равны нулю, поэтому P₁ совпадает с P₂, а P₃ с P₄. Ряд хорошо приближает функцию возле нуля. На широком отрезке аргумент синуса достигает 3π, и пятой степени недостаточно.'}
+        </p>
+      </Card>
+    </>
+  )
+}
+function Interpolation({ useNewton }: { useNewton: boolean }) {
+  const [i, choose] = useState(0),
+    [nodes, set] = useState(randomNodes)
+  const f = functions[i]
+  const models = useMemo(
+    () =>
+      (useNewton ? [newton(f, nodes), newton(f, chebyshev)] : [lagrange(f, 3), lagrange(f, 4)]).map(
+        (m, k) => ({
+          ...m,
+          name: (useNewton ? ['Случайные узлы', 'Чебышёв'] : ['L₃', 'L₄'])[k],
+          ...errors(f, m.evaluate, 0, 2),
+        }),
+      ),
+    [useNewton, f, nodes],
+  )
+  function shuffle() {
+    let xs: number[]
+    do {
+      xs = range(5)
+        .map(() => Math.random() * 2)
+        .sort((a, b) => a - b)
+    } while (xs.some((x, j) => j > 0 && x - xs[j - 1] < 0.02))
+    set(xs)
+  }
+  return (
+    <>
+      <div className={s.split}>
+        <Card
+          title={
+            <span className={s.formula}>{i ? 'g(x) = (3x⁵ + 1)/(2x + 3)' : 'f(x) = x sin(x²)'}</span>
+          }
+          extra={<span>[0, 2]</span>}
+        >
+          <Plot
+            label="Интерполяция на отрезке от 0 до 2"
+            lines={[
+              curve(i ? 'g(x)' : 'f(x)', f, 0, 2),
+              ...models.map((m) => ({ ...curve(m.name, m.evaluate, 0, 2), dash: true })),
+            ]}
+            domain={[0, 2]}
+          />
+        </Card>
+        <Card title={useNewton ? 'Метод Ньютона' : 'Метод Лагранжа'}>
+          <Choice
+            label="Функция"
+            items={['f(x) = x sin(x²)', 'g(x) = (3x⁵ + 1)/(2x + 3)']}
+            index={i}
+            set={choose}
+          />
+          <p className={s.hint}>
+            {useNewton
+              ? 'Пять случайных узлов сравниваем с корнями T₅, перенесёнными на [0, 2].'
+              : 'Четыре и пять равноотстоящих узлов с включёнными концами отрезка.'}
+          </p>
+          {useNewton && (
+            <>
+              <Button className={s.solid} onClick={shuffle}>
+                <Shuffle />
+                Новые узлы
+              </Button>
+              <Button onClick={() => set(randomNodes)}>Исходные узлы</Button>
+            </>
+          )}
+        </Card>
+      </div>
+      <Card title="Погрешность на сетке">
+        <Table
+          head={['Модель', 'Макс. ошибка', 'При x', 'Среднеквадратичная']}
+          rows={models.map((v) => [v.name, fmt(v.max), fmt(v.at), fmt(v.rms)])}
+        />
+        <p>
+          На сетке из 20 001 точки меньшую максимальную ошибку даёт вариант «
+          {models[0].max < models[1].max ? models[0].name : models[1].name}».
+        </p>
+      </Card>
+      <Card title={useNewton ? 'Коэффициенты Ньютона' : 'Многочлены Лагранжа'}>
+        <p className={s.formula}>
+          {useNewton
+            ? 'P(x) = c₀ + c₁(x − x₀) + … + c₄(x − x₀)⋯(x − x₃)'
+            : 'Lₙ(x) = Σⱼ yⱼ ∏ₖ≠ⱼ (x − xₖ)/(xⱼ − xₖ)'}
+        </p>
+        {models.map((m) => (
+          <div key={m.name}>
+            <h3>{m.name}</h3>
+            <Table
+              head={['j', 'xⱼ', useNewton ? 'cⱼ' : 'yⱼ']}
+              rows={m.nodes.map((x, j) => [j, fmt(x, 9), fmt(m.values[j], 9)])}
+            />
+          </div>
+        ))}
+      </Card>
+    </>
+  )
+}
+export function Approx() {
+  const [tab, set] = useState(0)
+  return (
+    <>
+      <Tabs labels={['Тейлор', 'Фурье', 'Лагранж', 'Ньютон']} index={tab} set={set} />
+      {tab < 2 ? (
+        <Series key={tab} trig={tab === 1} />
+      ) : (
+        <Interpolation key={tab} useNewton={tab === 3} />
+      )}
+    </>
+  )
+}
+
+export function Roots() {
+  const [index, select] = useState(0),
+    [mode, choose] = useState(0),
+    [detail, zoom] = useState(0)
+  const roots = range(6).map((i) => root(i))
+  const { a, b, reference, results } = roots[index]
+  const edge = Math.ceil(reference) + 0.5
+  const [lo, hi] = detail ? [a, b] : [-edge, edge]
+  const r = results[mode]
+  return (
+    <>
+      <div className={s.split}>
+        <Card
+          title={<span className={s.formula}>F(x) = x² cos(2x) + 1</span>}
+          extra={<span>ε = 10⁻⁴</span>}
+        >
+          <Plot
+            label="Корни уравнения"
+            lines={[curve('F(x)', F, lo, hi)]}
+            domain={[lo, hi]}
+            band={[a, b]}
+            marker={[reference, 0]}
+            caption={'x ≈ ' + fmt(reference)}
+          />
+        </Card>
+        <Card title="Отделение корней">
+          <Range min={1} max={6} label="Пара корней" value={index + 1} set={(i) => select(i - 1)} />
+          <Tabs labels={['Общий вид', 'Вблизи корня']} index={detail} set={zoom} label="Масштаб" />
+          <Stats
+            items={[
+              [<span>Отрезок [a, b]</span>, '[' + fmt(a, 5) + ' ; ' + fmt(b, 5) + ']'],
+              ['Контрольные корни', '±' + fmt(reference, 9)],
+            ]}
+          />
+        </Card>
+      </div>
+      <Card title="Четыре метода" extra={<span>Положительный корень № {index + 1}</span>}>
+        <Table
+          head={['Метод', 'Шаги', 'Приближение', '|F(x)|', 'Ошибка по x']}
+          rows={results.map((m) => [
+            m.name,
+            m.history.length - 1,
+            fmt(m.x, 9),
+            fmt(Math.abs(F(m.x)), 8),
+            sci(m.error),
+          ])}
+        />
+        <p>
+          Требуемая точность относится к x. Контрольный корень получен делением пополам непосредственно
+          для F. У Ньютона сходимость здесь быстрее благодаря использованию производной.
+        </p>
+      </Card>
+      <Card title="Последовательные приближения">
+        <Tabs labels={results.map((r) => r.name)} label="Метод" index={mode} set={choose} />
+        <Table
+          head={['k', 'xₖ', 'F(xₖ)', '|xₖ − x*|']}
+          rows={r.history.map((v, j) => [j, fmt(v, 10), fmt(F(v), 9), sci(Math.abs(v - reference))])}
+        />
+      </Card>
+      <Fold title="Все шесть пар и правило для остальных корней">
+        <p>
+          F чётная. На каждом участке отрицательного косинуса от α = π/4 + πn до β = 3π/4 + πn, n ≥ 0,
+          получаем два положительных корня. В левой половине решаем H = x − α − arcsin(1/x²)/2 = 0, в
+          правой H = x − β + arcsin(1/x²)/2 = 0. На выбранных отрезках обе функции возрастают, 0,88 &lt;
+          H′ &lt; 2. Для простой итерации используем x − H(x)/2.
+        </p>
+        <Table
+          head={['Пара', 'a', 'b', '±x*', 'Макс. ошибка']}
+          rows={roots.map((v, i) => [
+            i + 1,
+            fmt(v.a),
+            fmt(v.b),
+            '±' + fmt(v.reference, 9),
+            sci(Math.max(...v.results.map((r) => r.error))),
+          ])}
+        />
+      </Fold>
+    </>
+  )
+}
