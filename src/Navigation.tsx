@@ -60,13 +60,15 @@ function useOutline(path: string, mode: Mode) {
       if (
         records.some((r) =>
           [...r.addedNodes, ...r.removedNodes].some(
-            (el) => el instanceof HTMLElement && (el.matches('h2') || el.querySelector('h2')),
+            (el) =>
+              el instanceof HTMLElement &&
+              (el.matches('h2,[data-section-title]') || el.querySelector('h2,[data-section-title]')),
           ),
         )
       )
         collect()
     })
-    if (mode === 'lab' || path === '#/notation')
+    if (mode === 'lab' || mode === 'sources' || path === '#/notation')
       observer.observe(main, { childList: true, subtree: true })
     window.addEventListener('scroll', update, { passive: true })
     return () => {

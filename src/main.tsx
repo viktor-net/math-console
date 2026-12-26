@@ -1,11 +1,13 @@
 import { createRoot } from 'react-dom/client'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Button } from '@reon-iam/ui-kit/Button/Button'
+import { SegmentedControl } from '@reon-iam/ui-kit/controls'
 import { ArrowLeft, ArrowRight, CodeXml, Download, ExternalLink, Printer, RotateCcw } from 'lucide-react'
 import '@fontsource-variable/inter'
 import '../vendor/ui-kit/src/uiTheme.css'
 import './course/index.css'
 import { ReadingMode } from './course/components/Blocks'
+import { TeacherMaterials } from './course/TeacherMaterials'
 import { Navigation, references } from './Navigation'
 import { sheetPages, pageImage } from './sheets'
 import { Code } from './SourceDialog'
@@ -60,6 +62,31 @@ function PageHeading({ title, children }: { title: string; children?: ReactNode 
   )
 }
 
+function ChapterTabs({ chapter, mode }: { chapter: Chapter; mode: Mode }) {
+  const nav = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    const el = nav.current
+    if (el && el.scrollWidth > el.clientWidth) {
+      el.querySelector('input:checked')?.closest('label')?.scrollIntoView({
+        block: 'nearest',
+        inline: 'nearest',
+      })
+    }
+  }, [mode])
+  return (
+    <nav ref={nav} className={chapter.lab ? a.labModes : a.modes} aria-label="Материалы главы">
+      <SegmentedControl
+        ariaLabel="Материалы главы"
+        value={mode}
+        options={available(chapter).map((key) => ({ key, label: modes[key] }))}
+        onChange={(key) => {
+          location.hash = link(chapter.n, key)
+        }}
+      />
+    </nav>
+  )
+}
+
 function ChapterPage({ chapter: c, mode }: { chapter: Chapter; mode: Mode }) {
   const [code, showCode] = useState(false)
   const [reset, restart] = useState(0)
@@ -67,14 +94,15 @@ function ChapterPage({ chapter: c, mode }: { chapter: Chapter; mode: Mode }) {
   const next = chapters[n]
   return (
     <>
-      <header className={a.head}>
-        <h1>{c.title}</h1>
-        {mode !== 'theory' && (
-          <div className={a.meta}>
-            Практическая работа № {n} {n > 1 && <span>Вариант 2</span>}
-          </div>
-        )}
+      <PageHeading title={c.title}>
+        <ChapterTabs chapter={c} mode={mode} />
         <div className={a.actions}>
+          {lab && (
+            <Button onClick={() => showCode(true)} aria-label="Исходный код" title="Исходный код">
+              <CodeXml />
+              <span>Код</span>
+            </Button>
+          )}
           {mode === 'lab' && (
             <Button
               aria-label="Сбросить параметры"
@@ -84,36 +112,28 @@ function ChapterPage({ chapter: c, mode }: { chapter: Chapter; mode: Mode }) {
               <RotateCcw />
             </Button>
           )}
-          {mode !== 'pdf' && (
+          {mode !== 'pdf' && mode !== 'sources' && (
             <Button aria-label="Печать" title="Печать текущего раздела" onClick={() => window.print()}>
               <Printer />
             </Button>
           )}
         </div>
-      </header>
-      {n !== 12 && (
-        <nav aria-label="Материалы главы" className={a.modes}>
-          {available(c).map((k) => (
-            <a href={link(n, k)} key={k} aria-current={k === mode ? 'page' : undefined}>
-              {modes[k]}
-            </a>
-          ))}
-          {lab && (
-            <button type="button" onClick={() => showCode(true)} aria-label="Исходный код">
-              <CodeXml size={17} />
-              Код
-            </button>
-          )}
-        </nav>
-      )}
-      {mode === 'pdf' ? (
+        {n > 1 && mode !== 'theory' && mode !== 'sources' && (
+          <div className={a.meta}>
+            Практическая работа № {n} <span>Вариант 2</span>
+          </div>
+        )}
+      </PageHeading>
+      {mode === 'sources' ? (
+        <TeacherMaterials n={n} />
+      ) : mode === 'pdf' ? (
         <Sheet n={n} />
       ) : mode === 'lab' && lab ? (
         <div className={s.page}>
           <lab.Page key={reset} />
         </div>
       ) : (
-        <article data-reading="" className={a.reading}>
+        <article data-reading="" className={a.reading} key={mode}>
           {mode === 'solution' && c.note && <div className={a.note}>{c.note}</div>}
           <ReadingMode.Provider value={mode === 'solution' ? 'solution' : 'theory'}>
             <Read solution={mode === 'solution'} />
@@ -160,7 +180,7 @@ function App() {
       <Navigation path={path} mode={mode} />
       <main className={path === '#/map' ? `${a.main} ${a.mapMain}` : a.main}>
         {chapter ? (
-          <ChapterPage key={hash} chapter={chapter} mode={mode} />
+          <ChapterPage key={chapter.n} chapter={chapter} mode={mode} />
         ) : path === '#/map' ? (
           <article data-reading="">
             <Roadmap />

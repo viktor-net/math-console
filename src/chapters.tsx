@@ -124,14 +124,20 @@ export const chapters: Chapter[] = [
     Read: lesson(L12),
   },
 ]
-export const modes = { theory: 'Теория', solution: 'Решение', lab: 'Расчёт', pdf: 'Листы PDF' }
+export const modes = {
+  theory: 'Теория',
+  sources: 'Материалы',
+  solution: 'Решение',
+  lab: 'Расчёт',
+  pdf: 'Листы PDF',
+}
 export type Mode = keyof typeof modes
 export function available(c: Chapter): Mode[] {
   return c.n === 12
-    ? ['theory']
+    ? ['theory', 'sources']
     : c.lab
-      ? ['theory', 'solution', 'lab', 'pdf']
-      : ['theory', 'solution', 'pdf']
+      ? ['theory', 'sources', 'solution', 'lab', 'pdf']
+      : ['theory', 'sources', 'solution', 'pdf']
 }
 export function link(n: number, mode: Mode = 'theory') {
   return '#/l' + n + (mode === 'theory' ? '' : '/' + mode)
