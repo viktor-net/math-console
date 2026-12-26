@@ -1,0 +1,259 @@
+.tableWrap {
+  overflow-x: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: 0;
+  /* Обёртка по содержимому: рамка не тянется дальше самой таблицы. */
+  width: fit-content;
+  max-width: 100%;
+}
+
+/* Таблица словаря — настоящая таблица (display: table), а не block,
+   как остальные: тогда table-layout: fixed и ширины колонок работают,
+   а узкий экран прокручивает обёртка. */
+/* В обёртке рамку несёт сама обёртка — у таблицы внутри её быть не должно. */
+.tableWrap > table {
+  border: none;
+}
+
+.table {
+  display: table;
+  /* Таблица занимает столько места, сколько нужно содержимому, и не
+     растягивается на всю ширину: так её можно ставить рядом с другой. */
+  width: auto;
+  max-width: 100%;
+  margin: 0;
+  /* Свободная раскладка: ширины колонок определяет содержимое. */
+  table-layout: auto;
+}
+
+/* Шапка словаря — по центру, как и содержимое колонок. */
+.table th {
+  text-align: center;
+  vertical-align: middle;
+}
+
+/* Колонка обозначений — узкая, по содержимому (формула не переносится). */
+.colSym {
+  width: 1%;
+}
+
+/* Потолки колонок задаются на ячейках: браузеры игнорируют max-width
+   у <col>, поэтому ограничиваем сам th/td. Короткие значения берут
+   по себе, длинные переносятся, но колонка не разрастается. */
+.table th:nth-child(1),
+.table td:nth-child(1) {
+  width: 1%;
+}
+
+.table th:nth-child(2),
+.table td:nth-child(2) {
+  max-width: 15rem;
+}
+
+.table th:nth-child(3),
+.table td:nth-child(3) {
+  max-width: 17rem;
+}
+
+.table th:nth-child(4),
+.table td:nth-child(4) {
+  max-width: 30rem;
+}
+
+/* --- таблица сокращений: три недлинных столбца — ширина по содержимому.
+   `width: auto` здесь не работает: для display: table это растяжение на
+   всю ширину родителя. Нужен именно fit-content, но и его мало: длинный
+   текст последней колонки упирается в max-width: 100% и таблица снова
+   занимает всю ширину. Поэтому третьей колонке задаём предел, а текст
+   в ней переносится — тогда таблица сжимается до реальной длины строк. --- */
+.tableAbbr {
+  min-width: 0;
+  width: fit-content;
+  max-width: 100%;
+  table-layout: auto;
+}
+
+/* Ширины колонок — только подсказка: при fit-content решает содержимое. */
+.colAbbr {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.colAbbrName {
+  width: 1%;
+}
+
+.colAbbrWhat {
+  width: auto;
+  max-width: 34rem;
+  white-space: normal;
+}
+
+/* В таблице сокращений третий столбец — длинный текст, поэтому он
+   остаётся по левому краю; остальное центрируется как в словаре. */
+.tableAbbr th,
+.tableAbbr td {
+  text-align: center;
+}
+
+.tableAbbr td:last-child,
+.tableAbbr .colAbbrWhat {
+  text-align: left;
+}
+
+/* Подсветка: строка и столбец — почти незаметный серый, пересечение чуть
+   плотнее. Значения — в :root (app/src/index.css), переменные --hov-*:
+   альфа в rgba() и есть «регулятор светлоты». data-hov проставляет useEffect. */
+.table tbody td[data-hov='row'] {
+  background: var(--hov-row);
+}
+
+.table tbody td[data-hov='col'] {
+  background: var(--hov-col);
+}
+
+.table tbody td[data-hov='cross'] {
+  background: var(--hov-cross);
+}
+
+.sym {
+  white-space: nowrap;
+  font-size: 1.05em;
+  text-align: center;
+  vertical-align: middle;
+}
+
+/* Произношение: светлее и курсивом — это подсказка, а не основной текст.
+   Здесь перенос строк разрешён и приветствуется: колонка узкая. */
+.read {
+  color: var(--text-mute);
+  font-style: italic;
+  text-align: center;
+  vertical-align: middle;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+.dim {
+  color: var(--text-dim);
+  text-align: center;
+  /* Вертикальное выравнивание — как у обычной ячейки: содержимое от верха,
+     а не по центру высоты строки. */
+  vertical-align: top;
+}
+
+/* --- .NET · SQL: две независимые записи в одной колонке --- */
+.net {
+  /* Без container-type: table-layout: fixed уже даёт ячейке фиксированную
+     ширину, а container-контекст ломает одноуровневые записи на две колонки. */
+  min-width: 0;
+  vertical-align: top;
+}
+
+/* Записи .NET и SQL: по умолчанию друг под другом, но если две короткие
+   влезают в одну строку — разрешаем встать рядом, а не заставляем
+   обязательно спускаться вниз. */
+.netList {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.3rem;
+}
+
+.netList code {
+  max-width: 100%;
+  font-size: 0.8rem;
+  background: var(--bg-code);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.1rem 0.4rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: var(--csharp);
+}
+
+.netList code.sql {
+  color: var(--sql);
+  /* Метка языка: цветом одним тут не обойтись — записи соседствуют. */
+  border-color: color-mix(in srgb, var(--sql) 30%, var(--border));
+}
+
+.netList code.cs {
+  border-color: color-mix(in srgb, var(--csharp) 30%, var(--border));
+}
+
+/* Код в ячейках переносится: длинные конструкции не должны выходить
+   за границу столбца. */
+.table code {
+  white-space: normal;
+}
+
+.filters {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin: 0 0 25px;
+}
+.filters > div:first-child {
+  flex: 1 1 270px;
+  min-width: 0;
+}
+.filters > * {
+  max-width: 100%;
+}
+@media print {
+  .filters {
+    display: none;
+  }
+}
+
+@container (max-width:620px) {
+  .tableWrap {
+    width: 100%;
+    border-radius: 8px;
+  }
+  .tableWrap .table,
+  .tableWrap .table tbody {
+    display: block;
+    width: 100%;
+  }
+  .tableWrap .table colgroup {
+    display: none;
+  }
+  .tableWrap .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .tableWrap .table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .tableWrap .table tbody tr:last-child {
+    border-bottom: none;
+  }
+  .tableWrap .table tbody tr td:nth-child(n) {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    text-align: left;
+    border: none;
+    padding: 3px 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .tableWrap .table tbody tr td.sym {
+    overflow: auto;
+    color: var(--text-strong);
+  }
+  .tableWrap .table tbody tr td.net:has([aria-label]) {
+    display: none;
+  }
+}
