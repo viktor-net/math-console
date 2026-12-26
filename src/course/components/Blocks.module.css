@@ -1,0 +1,647 @@
+/* ------------------------------ заголовки ------------------------------ */
+.pageHeader {
+  padding: 0.6rem 0 1.2rem;
+}
+
+.kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--hc) 88%, var(--text));
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+
+.pageTitle {
+  font-size: 2rem;
+  font-weight: 650;
+  letter-spacing: -0.5px;
+  margin: 0 0 0.55rem;
+  color: var(--text-strong);
+}
+
+.lead {
+  color: var(--text-dim);
+  font-size: 1.03rem;
+}
+
+.section {
+  scroll-margin-top: 1rem;
+}
+
+/* Соседние разделы отбиваем друг от друга одинаково: раньше зазор появлялся
+   только там, где снизу оставался собственный отступ последнего абзаца. */
+.section + .section,
+.lead + .section {
+  margin-top: 2.4rem;
+}
+
+.sectionTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-size: 1.4rem;
+  line-height: 1.3;
+  letter-spacing: -0.3px;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--border-strong);
+  margin-bottom: 0.9rem;
+}
+
+/* Дополнение справа от заголовка раздела (например, программа экзамена в PDF):
+   прижато к правому краю подчёркивания и набрано мельче самого заголовка.
+   Сам заголовок не переносится — сжимается врезка. */
+.sectionTitleText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sectionAside {
+  flex: 0 1 auto;
+  margin-left: auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.95rem;
+  letter-spacing: 0;
+}
+
+@media (max-width: 720px) {
+  .sectionAside {
+    flex: 1 0 100%;
+  }
+}
+
+.sectionTitle::before {
+  content: none;
+}
+
+.sub {
+  margin: 1.6rem 0 1rem;
+}
+
+.subTitle {
+  font-size: 1.1rem;
+  color: var(--text-strong);
+}
+
+/* ------------------------------- блоки -------------------------------- */
+/* Блоки угловатые: прямые углы вместо скруглений — тот же строгий контур,
+   что и у таблиц. Ширина ограничена мерой строки: короткий блок не
+   растягивается на всю ширину экрана. Если внутри таблица, схема или
+   код — блоку нужна вся ширина, и ограничение снимается. */
+.box {
+  --bc: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--bc) 26%, var(--border));
+  background: var(--bg-card);
+  border-radius: 0;
+  padding: 0.85rem 1.05rem 0.5rem;
+  margin: 1rem 0;
+  width: fit-content;
+  max-width: min(100%, var(--meas, 74ch));
+}
+
+.box:has(table),
+.box:has(pre),
+.box:has([class*='_tableWrap_']) {
+  width: 100%;
+  max-width: 100%;
+}
+
+.def {
+  --bc: var(--def);
+}
+.thm {
+  --bc: var(--thm);
+}
+.thesis {
+  --bc: var(--thesis);
+}
+.example {
+  --bc: var(--example);
+}
+.warn {
+  --bc: var(--warn);
+}
+.erratum {
+  --bc: var(--erratum);
+}
+.note {
+  --bc: var(--text-mute);
+}
+.extra {
+  --bc: var(--extra);
+}
+
+.boxHead,
+.analogyHead {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  margin-bottom: 0.55rem;
+}
+
+.boxIcon {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  color: var(--bc);
+}
+
+.boxHeadText {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding-top: 1px;
+  min-width: 0;
+}
+
+.boxKind {
+  font-size: 0.67rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-weight: 650;
+  color: var(--bc);
+}
+
+.boxTitle {
+  font-weight: 600;
+  font-size: 0.99rem;
+  line-height: 1.35;
+}
+
+.boxBody {
+  color: var(--text);
+}
+
+/* --------------------- список материалов (PDF) ------------------------ */
+.materials {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 0.4rem 1.4rem;
+}
+
+.materialGroup {
+  margin-bottom: 0.5rem;
+}
+
+.materialGroupTitle {
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--text-mute);
+  padding-bottom: 0.3rem;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 0.35rem;
+}
+
+.material {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.3rem 0.4rem;
+  border-radius: var(--radius-sm);
+}
+
+.material:hover {
+  background: var(--bg-soft);
+}
+
+/* Тот же материал, но прямо в заголовке раздела: без плашки-подсветки,
+   плотнее и с метаданными сразу за названием. */
+.materialInline {
+  padding: 0.15rem 0.3rem;
+  gap: 0.45rem;
+}
+
+.materialInline:hover {
+  background: transparent;
+}
+
+.materialInline .materialName {
+  flex-direction: row;
+  align-items: baseline;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  gap: 0.5rem;
+}
+
+.materialInline .materialTitle {
+  font-size: 0.95rem;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* В заголовке места мало: длинную подпись обрезаем, а не переносим. */
+.materialInline .materialMeta {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* Когда места мало, вид документа уступает место названию и размеру.
+   Порог с запасом на боковое меню (--nav-w), которое занимает часть экрана. */
+@media (max-width: 1240px) {
+  .materialInline .materialKind {
+    display: none;
+  }
+}
+
+.materialTag {
+  flex: none;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  padding: 0.1rem 0.3rem;
+}
+
+.materialName {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Название файла под курсором не подчёркиваем: меняется только цвет. */
+.materialName:hover {
+  text-decoration: none;
+}
+
+.materialTitle {
+  font-size: 0.95rem;
+  color: var(--text-strong);
+}
+
+.material:hover .materialTitle {
+  color: var(--accent);
+}
+
+.materialMeta {
+  font-size: 0.78rem;
+  color: var(--text-mute);
+}
+
+.materialDot {
+  padding: 0 0.3rem;
+  color: var(--border-strong);
+}
+
+.materialAct {
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0.35rem;
+  border-radius: var(--radius-sm);
+  color: var(--text-mute);
+  text-decoration: none;
+}
+
+.materialAct:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+  text-decoration: none;
+}
+
+/* ----------------------------- аналогия ------------------------------- */
+.analogy {
+  --bc: var(--csharp);
+  border: 1px solid color-mix(in srgb, var(--csharp) 24%, var(--border));
+  background: var(--bg-card);
+  border-radius: 0;
+  padding: 0.55rem 0.8rem 0.25rem;
+  margin: 0.7rem 0;
+  width: fit-content;
+  max-width: min(100%, var(--meas, 74ch));
+  box-sizing: border-box;
+  align-self: flex-start;
+  justify-self: start;
+  margin-right: auto;
+}
+
+/* Внутри есть код — блок занимает всю ширину, как и .box. */
+.analogy:has(pre),
+.analogy:has(.tabs) {
+  align-self: stretch;
+  justify-self: stretch;
+  margin-right: 0;
+}
+
+.analogyKind {
+  font-size: 0.67rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-weight: 650;
+  color: var(--csharp);
+}
+
+.analogyText {
+  margin-bottom: 0.25rem;
+}
+
+.analogyText p:last-child {
+  margin-bottom: 0;
+}
+
+.tabs {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0.2rem 0 0.5rem;
+}
+
+.tab {
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 650;
+  padding: 0.25rem 0.7rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: none;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+
+.tab:hover {
+  color: var(--text);
+}
+
+.tabCs.tabActive {
+  border-color: color-mix(in srgb, var(--csharp) 55%, var(--border));
+  color: var(--csharp);
+}
+
+.tabSql.tabActive {
+  border-color: color-mix(in srgb, var(--sql) 55%, var(--border));
+  color: var(--sql);
+}
+
+/* ----------------------------- сравнение ------------------------------ */
+.compare {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 0.8rem;
+  align-items: stretch;
+  margin: 1rem 0;
+}
+
+.compareCol {
+  --cc: var(--accent);
+  min-width: 0;
+  background: var(--bg-card);
+  border: 1px solid color-mix(in srgb, var(--cc) 22%, var(--border));
+  border-radius: var(--radius);
+  padding: 0.8rem 1rem 0.4rem;
+}
+
+.compareCol:last-child {
+  --cc: var(--thm);
+}
+
+.compareTitle {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 700;
+  color: color-mix(in srgb, var(--cc) 55%, var(--text));
+  margin-bottom: 0.5rem;
+}
+
+.compareTitle::before {
+  content: '';
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--cc);
+}
+
+.compareVs {
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+  background: var(--bg);
+  color: var(--text);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+@media (max-width: 760px) {
+  .compare {
+    grid-template-columns: 1fr;
+  }
+  .compareVs {
+    justify-self: center;
+  }
+}
+
+/* ------------------------------- задача ------------------------------- */
+.task {
+  border: 1px solid var(--border);
+  border-radius: 0;
+  background: var(--bg-card);
+  margin: 1.2rem 0;
+  overflow: hidden;
+  width: fit-content;
+  max-width: min(100%, var(--meas, 74ch));
+}
+
+.task:has(table),
+.task:has(pre) {
+  width: 100%;
+  max-width: 100%;
+}
+
+.taskHead {
+  display: flex;
+  gap: 0.85rem;
+  align-items: flex-start;
+  padding: 0.85rem 1.05rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.taskN {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex: none;
+  padding: 0 0.5rem;
+  height: 1.85rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--border));
+  font-size: 0.82rem;
+  font-weight: 650;
+  color: var(--accent);
+}
+
+.taskTitle {
+  padding-top: 0.15rem;
+  font-weight: 600;
+}
+
+.taskBody {
+  padding: 0.85rem 1.05rem 0.4rem;
+}
+
+/* ------------------------------- шаги --------------------------------- */
+.steps {
+  counter-reset: step;
+  list-style: none;
+  padding-left: 0;
+}
+
+.steps > li {
+  counter-increment: step;
+  position: relative;
+  padding-left: 2.2rem;
+  margin: 0.6rem 0;
+}
+
+.steps > li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 0.1rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.76rem;
+  font-weight: 700;
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+}
+
+/* ------------------------------- ответ -------------------------------- */
+.answer {
+  display: flex;
+  gap: 0.7rem;
+  align-items: baseline;
+  background: var(--bg-card);
+  border: 1px solid color-mix(in srgb, var(--example) 30%, var(--border));
+  border-radius: var(--radius-sm);
+  padding: 0.55rem 0.95rem 0.25rem;
+  margin: 0.8rem 0 1rem;
+}
+
+.answerLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex: none;
+  font-size: 0.68rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  font-weight: 650;
+  color: var(--example);
+}
+
+/* ------------------------------ спойлер ------------------------------- */
+.spoiler {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  margin: 0.8rem 0;
+  background: var(--bg-card);
+}
+
+.spoiler summary {
+  cursor: pointer;
+  padding: 0.6rem 1rem;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+
+.spoiler summary:hover {
+  color: var(--text);
+}
+
+.spoilerBody {
+  padding: 0.2rem 1rem 0.4rem;
+  border-top: 1px solid var(--border);
+}
+
+/* -------------------------------- плашки ------------------------------- */
+.pill {
+  display: inline-block;
+  font-size: 0.74rem;
+  font-weight: 650;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--pc) 36%, var(--border));
+  color: color-mix(in srgb, var(--pc) 88%, var(--text));
+  margin: 0.1rem 0.2rem 0.1rem 0;
+  white-space: nowrap;
+}
+
+/* -------------------------------- карточки ----------------------------- */
+.grid {
+  display: grid;
+  gap: 0.9rem;
+  margin: 1rem 0;
+}
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.9rem 1rem 0.4rem;
+}
+
+.cardTitle {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 680;
+  color: color-mix(in srgb, var(--cc) 82%, var(--text));
+  margin-bottom: 0.45rem;
+}
+
+.cardTitle::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+  background: var(--cc);
+}
+
+.cardBody {
+  color: var(--text-dim);
+  font-size: 0.95rem;
+}
+
+.cardBody p:last-child {
+  margin-bottom: 0;
+}
+
+@container (max-width:620px) {
+  .pageHeader {
+    padding: 0 0 12px;
+  }
+  .pageHeader .pageTitle {
+    font-size: 25px;
+    margin-bottom: 8px;
+  }
+  .section .sectionTitle {
+    font-size: 19px;
+  }
+  .lead {
+    font-size: 14px;
+  }
+}
