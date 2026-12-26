@@ -1,0 +1,145 @@
+import { createRoot } from 'react-dom/client'
+import { useEffect, useState } from 'react'
+import { Button } from '@reon-iam/ui-kit/Button/Button'
+import { ArrowLeft, ArrowRight, CodeXml, Download, ExternalLink, Printer, RotateCcw } from 'lucide-react'
+import '@fontsource-variable/inter'
+import '../vendor/ui-kit/src/uiTheme.css'
+import './course/index.css'
+import { ReadingMode } from './course/components/Blocks'
+import { Navigation, references } from './Navigation'
+import { Code } from './SourceDialog'
+import { available, chapters, link, modes, parse, type Chapter, type Mode } from './chapters'
+import Roadmap from './course/pages/Roadmap'
+import Notation from './course/pages/Notation'
+import ExamRest from './course/pages/ExamRest'
+import s from './Layout.module.css'
+import a from './App.module.css'
+
+function Sheet({ n }: { n: number }) {
+  const url = './sheets/' + n + '.pdf'
+  const title = 'Практическая работа № ' + n + ' · А4'
+  return (
+    <section className={a.sheet}>
+      <div className={a.sheetBar}>
+        <strong>Чистовой вариант · A4</strong>
+        <a href={url} target="_blank" rel="noopener">
+          <ExternalLink size={16} />
+          Открыть отдельно
+        </a>
+        <a download={'Работа № ' + n + '.pdf'} href={url}>
+          <Download size={16} />
+          Скачать PDF
+        </a>
+      </div>
+      <iframe key={n} title={title} src={url + '#view=FitH&navpanes=0'} />
+    </section>
+  )
+}
+
+function ChapterPage({ chapter: c, mode }: { chapter: Chapter; mode: Mode }) {
+  const [code, showCode] = useState(false)
+  const [reset, restart] = useState(0)
+  const { n, lab, Read } = c
+  const next = chapters[n]
+  return (
+    <>
+      <header className={a.head}>
+        <h1>{c.title}</h1>
+        {mode !== 'theory' && (
+          <div className={a.meta}>
+            Практическая работа № {n} {n > 1 && <span>Вариант 2</span>}
+          </div>
+        )}
+        <div className={a.actions}>
+          {mode === 'lab' && (
+            <Button
+              aria-label="Сбросить параметры"
+              title="Сбросить параметры"
+              onClick={() => restart(reset + 1)}
+            >
+              <RotateCcw />
+            </Button>
+          )}
+          {mode !== 'pdf' && (
+            <Button aria-label="Печать" title="Печать текущего раздела" onClick={() => window.print()}>
+              <Printer />
+            </Button>
+          )}
+        </div>
+      </header>
+      {n !== 12 && (
+        <nav aria-label="Материалы главы" className={a.modes}>
+          {available(c).map((k) => (
+            <a href={link(n, k)} key={k} aria-current={k === mode ? 'page' : undefined}>
+              {modes[k]}
+            </a>
+          ))}
+          {lab && (
+            <button type="button" onClick={() => showCode(true)} aria-label="Исходный код">
+              <CodeXml size={17} />
+              Код
+            </button>
+          )}
+        </nav>
+      )}
+      {mode === 'pdf' ? (
+        <Sheet n={n} />
+      ) : mode === 'lab' && lab ? (
+        <div className={s.page}>
+          <lab.Page key={reset} />
+        </div>
+      ) : (
+        <article data-reading="" className={a.reading}>
+          {mode === 'solution' && c.note && <div className={a.note}>{c.note}</div>}
+          <ReadingMode.Provider value={mode === 'solution' ? 'solution' : 'theory'}>
+            <Read solution={mode === 'solution'} />
+          </ReadingMode.Provider>
+        </article>
+      )}
+      <footer className={a.footer}>
+        <a href={n > 1 ? link(n - 1) : '#/map'}>
+          <ArrowLeft size={16} />
+          {chapters[n - 2]?.short ?? 'Карта кандидатского минимума'}
+        </a>
+        <a href={next ? link(n + 1) : '#/map'}>
+          {next?.short ?? 'Программа экзамена'}
+          <ArrowRight size={16} />
+        </a>
+      </footer>
+      {code && lab && <Code file={lab.file} close={() => showCode(false)} />}
+    </>
+  )
+}
+function App() {
+  const [hash, setHash] = useState(location.hash)
+  const { chapter, mode } = parse(hash)
+  const ref = references.find((r) => r.href === hash) ?? references[0]
+  const path = chapter ? link(chapter.n) : ref.href
+  useEffect(() => {
+    function navigate() {
+      setHash(location.hash)
+      window.scrollTo(0, 0)
+    }
+    window.addEventListener('hashchange', navigate)
+    return () => window.removeEventListener('hashchange', navigate)
+  }, [])
+  useEffect(() => {
+    document.title =
+      (chapter ? chapter.title + ' · ' + modes[mode] : ref.label) + ' · Вычислительная консоль'
+  }, [chapter, mode, ref])
+  return (
+    <div className={a.app}>
+      <Navigation path={path} mode={mode} />
+      <main className={a.main}>
+        {chapter ? (
+          <ChapterPage key={hash} chapter={chapter} mode={mode} />
+        ) : (
+          <article data-reading="" className={a.reading}>
+            {path === '#/map' ? <Roadmap /> : path === '#/notation' ? <Notation /> : <ExamRest />}
+          </article>
+        )}
+      </main>
+    </div>
+  )
+}
+createRoot(document.getElementById('root')!).render(<App />)
