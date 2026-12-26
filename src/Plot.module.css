@@ -1,0 +1,45 @@
+.wrap {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+}
+.chart {
+  width: 100%;
+  display: block;
+  overflow: visible;
+  cursor: crosshair;
+}
+.chart text {
+  font: 11.5px var(--mono);
+  fill: #64758a;
+}
+.grid {
+  stroke: #e4eaef;
+  stroke-width: 1;
+}
+.chart .caption {
+  font-size: 13px;
+  font-weight: 600;
+  fill: #a64e14;
+}
+.chart .tip {
+  font-size: 12px;
+  fill: white;
+}
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 21px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
