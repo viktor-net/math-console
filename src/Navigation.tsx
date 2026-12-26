@@ -1,0 +1,266 @@
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { ChevronLeft, ChevronRight, Sigma, Map, NotebookText, Menu, X } from 'lucide-react'
+import { Button } from '@reon-iam/ui-kit/Button/Button'
+import { Select } from '@reon-iam/ui-kit/controls'
+import { chapters, link, type Mode } from './chapters'
+import { Surface } from './Surface'
+import s from './Navigation.module.css'
+
+export const references = [
+  { href: '#/map', label: 'Карта кандидатского минимума', Icon: Map },
+  { href: '#/notation', label: 'Словарь нотации', Icon: Sigma },
+  { href: '#/exam', label: 'Остальное к экзамену', Icon: NotebookText },
+]
+type Item = { el: HTMLElement; label: string }
+function useOutline(path: string, mode: Mode) {
+  const [items, setItems] = useState<Item[]>([])
+  const [active, setActive] = useState(0)
+  useLayoutEffect(() => {
+    const main = document.querySelector('main')!
+    let list: Item[] = []
+    function update() {
+      let i = list.length - 1
+      if (
+        window.scrollY > 0 &&
+        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2
+      ) {
+        setActive(i)
+        return
+      }
+      while (i > 0 && list[i].el.getBoundingClientRect().top > 100) i--
+      setActive(Math.max(0, i))
+    }
+    function collect() {
+      const selector =
+        mode === 'solution' && main.querySelector('[data-task]')
+          ? '[data-task]'
+          : mode === 'solution'
+            ? '[data-section-title],h3'
+            : mode === 'lab'
+              ? 'h2'
+              : '[data-section-title]'
+      list = Array.from(main.querySelectorAll<HTMLElement>(selector), (el) => {
+        const copy = el.cloneNode(true) as HTMLElement
+        if (el.dataset.task) copy.replaceChildren(copy.firstElementChild!.lastElementChild!)
+        copy.querySelectorAll('.katex-mathml').forEach((n) => n.remove())
+        const label =
+          copy.textContent
+            ?.trim()
+            .replace(/^\d+(?:\.\d+)*\.?\s+/, '')
+            .replace(/\s+/g, ' ') || 'Раздел'
+        return { el, label }
+      })
+      setItems(list)
+      update()
+    }
+    collect()
+    const observer = new MutationObserver((records) => {
+      if (
+        records.some((r) =>
+          [...r.addedNodes, ...r.removedNodes].some(
+            (el) => el instanceof HTMLElement && (el.matches('h2') || el.querySelector('h2')),
+          ),
+        )
+      )
+        collect()
+    })
+    if (mode === 'lab' || path === '#/notation')
+      observer.observe(main, { childList: true, subtree: true })
+    window.addEventListener('scroll', update, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', update)
+      observer.disconnect()
+    }
+  }, [path, mode])
+  return { items, active }
+}
+
+const compact = window.matchMedia('(max-width:960px),(max-height:550px)')
+const short = window.matchMedia('(max-height:420px)')
+function subscribe(notify: () => void) {
+  compact.addEventListener('change', notify)
+  short.addEventListener('change', notify)
+  return () => {
+    compact.removeEventListener('change', notify)
+    short.removeEventListener('change', notify)
+  }
+}
+function layout() {
+  return short.matches ? 'low' : compact.matches ? 'mobile' : 'wide'
+}
+export function Navigation({ path, mode }: { path: string; mode: Mode }) {
+  const { items, active } = useOutline(path, mode)
+  const size = useSyncExternalStore(subscribe, layout)
+  const dialog = useRef<HTMLDialogElement>(null)
+  const pane = useRef<HTMLDivElement>(null)
+  const [count, resize] = useState(6)
+  const [page, setPage] = useState(0)
+  useLayoutEffect(() => {
+    const el = pane.current
+    if (!el) return
+    const observer = new ResizeObserver(([entry]) => {
+      const h = parseFloat(getComputedStyle(el).lineHeight)
+      if (h > 0) resize(Math.max(1, Math.floor(entry.contentRect.height / h)))
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [size])
+  useLayoutEffect(() => setPage(Math.max(0, Math.floor(active / count))), [active, count, path, mode])
+  const start = page * count
+  const links: ((typeof references)[number] & { n?: number })[] = [
+    ...references.slice(0, 2),
+    ...chapters.map((c) => ({ href: link(c.n), label: c.short, Icon: c.icon, n: c.n })),
+    references[2],
+  ]
+  function go(i: number) {
+    dialog.current?.close()
+    const el = items[i]?.el
+    if (!el) return
+    window.scrollTo({
+      top: window.scrollY + el.getBoundingClientRect().top - 28,
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    })
+  }
+  const lowMenu = (
+    <div className={s.mobile}>
+      <Select
+        aria-label="Выбрать главу"
+        value={path}
+        onChange={(e) => {
+          dialog.current?.close()
+          location.hash = e.currentTarget.value
+        }}
+      >
+        {links.map(({ href, label, n }) => (
+          <option key={href} value={href}>
+            {label}
+            {n ? ' · ' + n : ''}
+          </option>
+        ))}
+      </Select>
+      {!!items.length && (
+        <Select aria-label="Содержание" value="" onChange={(e) => go(Number(e.currentTarget.value))}>
+          <option value="" disabled>
+            Содержание
+          </option>
+          {items.map(({ label }, i) => (
+            <option key={i} value={i}>
+              {label}
+            </option>
+          ))}
+        </Select>
+      )}
+    </div>
+  )
+  const content = (
+    <aside className={s.sidebar} aria-label="Главы и содержание главы">
+      <a
+        className={s.brand}
+        href="#/map"
+        onClick={() => {
+          dialog.current?.close()
+          window.scrollTo(0, 0)
+        }}
+      >
+        Вычислительная <b>консоль</b>
+      </a>
+      <div className={s.chapters}>
+        <nav aria-label="Главы по учебным материалам">
+          {links.map(({ href, label, Icon, n }) => (
+            <a
+              href={href}
+              key={href}
+              aria-current={path === href ? 'page' : undefined}
+              onClick={() => {
+                dialog.current?.close()
+                if (location.hash === href) window.scrollTo(0, 0)
+              }}
+            >
+              <Icon size={15} strokeWidth={1.7} />
+              <span>{label}</span>
+              {n && (
+                <small
+                  title={n === 12 ? 'Лекция 12 · только теория' : 'Лекция и практическая работа № ' + n}
+                >
+                  {n}
+                </small>
+              )}
+            </a>
+          ))}
+        </nav>
+      </div>
+      <div className={s.sections}>
+        <div className={s.heading}>
+          Содержание
+          {items.length > count && (
+            <div className={s.steps}>
+              <button aria-label="Предыдущие разделы" disabled={!page} onClick={() => setPage(page - 1)}>
+                <ChevronLeft />
+              </button>
+              <button
+                aria-label="Следующие разделы"
+                disabled={start + count >= items.length}
+                onClick={() => setPage(page + 1)}
+              >
+                <ChevronRight />
+              </button>
+            </div>
+          )}
+        </div>
+        <div ref={pane} className={s.toc}>
+          {items.slice(start, start + count).map(({ label }, i) => (
+            <button
+              type="button"
+              key={i + start}
+              title={label}
+              aria-current={active === start + i ? 'location' : undefined}
+              onClick={() => go(start + i)}
+            >
+              <span>{label}</span>
+            </button>
+          ))}
+          {!items.length && (
+            <span className={s.empty}>
+              {mode === 'pdf' ? 'Чистовые листы А4' : 'Нет отдельных разделов'}
+            </span>
+          )}
+        </div>
+      </div>
+      <Surface />
+      <div className={s.subject}>
+        Математическое моделирование
+        <br />
+        Численные методы
+        <br />
+        Комплексы программ
+      </div>
+    </aside>
+  )
+  if (size === 'wide') return content
+  return (
+    <>
+      <div className={s.bar}>
+        <Button aria-label="Меню" onClick={() => dialog.current?.showModal()}>
+          <Menu size={19} />
+          Меню
+        </Button>
+        <a className={s.brand} href="#/map">
+          Вычислительная <b>консоль</b>
+        </a>
+      </div>
+      <dialog
+        ref={dialog}
+        className={s.drawer}
+        aria-label="Навигация по курсу"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) dialog.current?.close()
+        }}
+      >
+        <Button className={s.close} aria-label="Закрыть меню" onClick={() => dialog.current?.close()}>
+          <X size={18} />
+        </Button>
+        {size === 'low' ? lowMenu : content}
+      </dialog>
+    </>
+  )
+}
