@@ -193,14 +193,6 @@
   font-size: 0.86rem;
   font-weight: 500;
 }
-.visuallyHidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  clip-path: inset(50%);
-  overflow: hidden;
-  white-space: nowrap;
-}
 
 /* Длинный код и типы переносятся без уменьшения кегля. */
 .table td.net,
@@ -308,7 +300,6 @@
 }
 .heading,
 .chapterTools {
-  --count-size: 29px;
   --action-font-size: 13px;
 }
 .chapterTools {
@@ -337,24 +328,16 @@
   composes: sectionOption from './Roadmap.module.css';
 }
 .searchGroup {
-  composes: searchGroup from './Roadmap.module.css';
-}
-/* Подпись счётчика доступна при чтении с экрана. */
-.searchGroup .count,
-.searchGroup button {
-  user-select: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
 }
 .search {
-  composes: search from './Roadmap.module.css';
-}
-.count {
-  composes: count from './Roadmap.module.css';
-}
-.heading .searchGroup,
-.chapterTools .searchGroup {
-  --search-field-height: 36px;
-  width: auto;
-  gap: 8px;
+  composes: search from '../../Reon.module.css';
+  /* Высота общей панели вкладок и печати. */
+  --search-field-height: 42px;
 }
 @container page (width < 640px) {
   header.heading {
@@ -372,9 +355,6 @@
   }
   .searchGroup .search {
     flex: 1;
-  }
-  .searchGroup .count {
-    display: grid;
   }
 }
 @container page (width < 365px) {

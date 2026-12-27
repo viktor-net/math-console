@@ -166,16 +166,10 @@ export default function Notation({ chapter }: { chapter?: number }) {
           query={query}
           onQuery={search}
           count={count}
-          showCount={false}
           fluid
+          inlineCount
         />
       </div>
-      <span className={styles.count} role="status" aria-atomic="true">
-        <span className={styles.visuallyHidden}>
-          {filtering ? 'Найдено записей ' : 'Всего записей '}
-        </span>
-        {count}
-      </span>
     </div>
   )
   return (

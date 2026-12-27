@@ -2,10 +2,9 @@
   margin-bottom: 2.4rem;
 }
 .toolbar {
-  --count-size: 21px;
   display: grid;
   /* Пока хватает места по обе стороны, поиск со счётчиком остаётся в центре. */
-  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, max-content) minmax(max-content, 1fr);
   align-items: center;
   gap: 4px 12px;
 }
@@ -20,58 +19,18 @@
   min-width: 0;
   justify-self: end;
 }
-.count {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: var(--count-size);
-  height: var(--count-size);
-  border-radius: 50%;
-  background: #e7ebf0;
-  color: #617186;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
 .sectionOption {
   white-space: normal;
   line-height: 1.35;
   padding-block: 6px;
 }
-.searchGroup {
-  composes: toolbar from '../../Reon.module.css';
-  --search-field-height: 40px;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  justify-self: center;
-  max-width: 100%;
-  min-width: 0;
-}
 .search {
-  min-width: 0;
-  width: min(336px, 100cqi);
-  padding: 3px;
+  composes: search from '../../Reon.module.css';
+  padding-block: 4px;
+  justify-self: center;
 }
-.search input[type='search'] {
-  text-align: start;
-  font-size: 16px;
-}
-.search input[type='search']::placeholder {
-  color: #8e9eb3;
-  opacity: 1;
-}
-@media (forced-colors: none) {
-  .search input[type='search']:focus,
-  .search input[type='search']:focus-visible {
-    outline: none;
-    box-shadow: none;
-    border-radius: 6px;
-  }
-  .search div:has(> input[type='search']:focus-visible)::after {
-    opacity: 0.5;
-  }
+.search input::placeholder {
+  font-size: 0.92em;
 }
 .legend {
   display: flex;
@@ -394,22 +353,16 @@ ul.topics {
     flex-wrap: wrap;
     column-gap: 12px;
   }
-  .searchGroup {
-    width: min(100%, 373px);
-  }
 }
 
 @container (width < 920px) {
   .toolbar {
-    grid-template-columns: 1fr max-content minmax(0, 373px) 1fr;
+    grid-template-columns: 1fr max-content minmax(0, max-content) 1fr;
     column-gap: 0;
   }
   .filters > details {
     grid-column: 2;
     margin-inline-end: 8px;
-  }
-  .toolbar .searchGroup {
-    justify-self: start;
   }
   .materials {
     grid-column: 1 / -1;
@@ -436,15 +389,6 @@ ul.topics {
     --action-padding-inline: 0px;
     --action-font-size: clamp(12px, 4cqi, 13px);
   }
-  .searchGroup {
-    gap: 8px;
-  }
-}
-
-@container (width < 365px) {
-  .count {
-    display: none;
-  }
 }
 
 @container (max-width: 620px) {
@@ -461,7 +405,7 @@ ul.topics {
 }
 
 @media print {
-  .searchGroup,
+  .search,
   .materials,
   .filters > details {
     display: none;

@@ -77,3 +77,18 @@
   --filter-row-height: 42px;
   --filter-font-size: 15px;
 }
+
+.search {
+  composes: choices;
+  --search-inline-count-space: 4rem;
+  width: calc(25rem + var(--search-inline-count-space));
+  max-width: 100%;
+  min-width: 0;
+  font-weight: 400;
+}
+
+@container page (width < 28rem) {
+  .search [data-search-field] {
+    padding-inline: 8px;
+  }
+}

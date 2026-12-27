@@ -1616,8 +1616,8 @@ test('Словарь меняет область поиска во время з
     await openFirstFrame(page, '#/notation')
     const dictionary = page.getByRole('radiogroup', { name: 'Обозначения' })
     const rows = page.locator('article tbody tr')
-    const total = page.locator('header [role="status"]').filter({ hasText: 'Всего записей' })
-    const count = async () => Number((await total.textContent())!.match(/\d+$/)![0])
+    const total = page.locator('header').getByRole('status')
+    const count = async () => Number(await total.locator('strong').innerText())
     const base = await count()
     assert.ok((await rows.count()) > 0 && (await rows.count()) < base)
     const switchTo = (name: string) =>
@@ -1772,6 +1772,45 @@ test('Короткие числовые массивы в JSON занимают 
   }
 })
 
+test('Поиск на карте и в словаре обновляет один счётчик и возвращает фокус после очистки', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' })
+    const main = page.getByRole('main')
+    const search = main.getByRole('searchbox')
+    const status = main.getByRole('status')
+    const glow = () =>
+      search.evaluate((el) => Number(getComputedStyle(el.parentElement!, '::after').opacity))
+    for (const route of ['#/map', '#/notation', '#/l5/notation']) {
+      await page.goto(pathToFileURL('dist/index.html').href + route)
+      await search.waitFor()
+      await page.evaluate(() => document.fonts.ready)
+      const total = await status.innerText()
+      assert.match(total, /Всего \d+/, route)
+      for (const width of [320, 1440]) {
+        await page.setViewportSize({ width, height: 900 })
+        const where = `${route} при ${width} px`
+        await search.blur()
+        const idle = await glow()
+        const field = await search.boundingBox()
+        await search.fill('при')
+        assert.ok((await glow()) > idle, where)
+        assert.match(await status.innerText(), /Найдено [1-9]\d*/, where)
+        const matches = await status.getByText('Найдено', { exact: true }).boundingBox()
+        assert.ok(field && matches && field.x + field.width <= matches.x, where)
+        assert.ok(matches.x + matches.width <= width, where)
+        assert.equal((await search.boundingBox())?.width, field.width, where)
+        await main.getByRole('button', { name: 'Очистить поиск' }).click()
+        assert.equal(await search.inputValue(), '', where)
+        assert.ok(await search.evaluate((el) => el === document.activeElement), where)
+        assert.equal(await status.innerText(), total, where)
+      }
+    }
+  } finally {
+    await browser.close()
+  }
+})
+
 test('Вкладки, поиск и печать словаря помещаются в панели', async () => {
   const browser = await openBrowser()
   try {
@@ -1788,10 +1827,7 @@ test('Вкладки, поиск и печать словаря помещают
         const print = h.querySelector('button[aria-label="Печать словаря"]')!.getBoundingClientRect()
         const filter = h.querySelector('summary')!.getBoundingClientRect()
         const input = h.querySelector('input[type="search"]')!.getBoundingClientRect()
-        // У поля поиска есть отдельный скрытый счётчик для экранных дикторов.
-        const count = [...h.querySelectorAll('[role="status"]')]
-          .find((el) => el.clientWidth > 1)!
-          .getBoundingClientRect()
+        const count = h.querySelector('[role="status"]')!.getBoundingClientRect()
         return {
           fits: h.scrollWidth <= h.clientWidth + 1 && tabs.right <= print.left,
           aligned: tabs.left === box.left && tabs.top === print.top,

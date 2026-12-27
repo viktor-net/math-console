@@ -58,22 +58,17 @@ export default function Roadmap() {
               onChange={select}
             />
           </div>
-          <div className={styles.searchGroup}>
-            <div className={styles.search}>
-              <SearchField
-                label="Поиск по темам и лекциям"
-                query={query}
-                onQuery={search}
-                count={count}
-                showCount={false}
-                placeholder="Поиск по темам и лекциям"
-                shortPlaceholder="Поиск тем"
-                fluid
-              />
-            </div>
-            <span className={styles.count} aria-hidden="true">
-              {count}
-            </span>
+          <div className={styles.search}>
+            <SearchField
+              label="Поиск по темам и лекциям"
+              query={query}
+              onQuery={search}
+              count={count}
+              placeholder="Поиск по темам и лекциям"
+              shortPlaceholder="Поиск"
+              fluid
+              inlineCount
+            />
           </div>
           {!bookMode && (
             <div className={styles.materials}>
