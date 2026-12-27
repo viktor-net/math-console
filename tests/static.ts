@@ -3,6 +3,27 @@ import { chapterFiles, originalPage } from '../src/course/originals.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
+import { pathToFileURL } from 'node:url'
+import { openBrowser } from '../scripts/print.ts'
+import katex from 'katex'
+import type { Locator } from 'playwright-core'
+
+function copySelection(locator: Locator) {
+  return locator.evaluate((el) => {
+    const selection = document.getSelection()!
+    selection.selectAllChildren(el)
+    const before = selection.toString()
+    const data = new DataTransfer()
+    const event = new ClipboardEvent('copy', { clipboardData: data, bubbles: true, cancelable: true })
+    el.dispatchEvent(event)
+    return {
+      handled: event.defaultPrevented,
+      plain: data.getData('text/plain'),
+      html: data.getData('text/html'),
+      unchanged: selection.toString() === before,
+    }
+  })
+}
 
 test('Статика', () => {
   assert.deepEqual(readdirSync('dist'), ['index.html', 'materials', 'sheets'])
@@ -79,4 +100,113 @@ test('Постраничный просмотр покрывает все 30 з�
   }
   assert.equal(total, 30)
   assert.equal(readdirSync('dist/sheets/view').length, total)
+})
+
+test('Текст и формулы материалов', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({
+      reducedMotion: 'reduce',
+      viewport: { width: 390, height: 844 },
+    })
+    const root = pathToFileURL('dist/index.html').href
+    const article = page.getByRole('article', { name: 'Материалы преподавателя' })
+    let checked = 0
+    for (let n = 1; n <= 12; n++) {
+      await page.goto(root + '#/l' + n + '/sources')
+      for (const [i, doc] of chapterFiles(n).entries()) {
+        const name = doc.file.replace(/\.pdf$/, '.json')
+        const blocks = JSON.parse(readFileSync('src/course/sources/' + name, 'utf8'))
+        const titles = blocks.flatMap((b: { heading?: string }) => (b.heading ? [b.heading] : []))
+        assert.ok(titles.length > 1, name)
+        assert.equal(new Set(titles).size, titles.length, name)
+        assert.doesNotMatch(titles.join(' '), /Страница \d+/i, name)
+        if (i)
+          await page
+            .locator('header input[value="' + i + '"]')
+            .evaluate((el) => (el as HTMLInputElement).click())
+        await article.getByRole('heading', { name: titles[0], exact: true }).waitFor()
+        await page.evaluate(() => document.fonts.ready)
+        assert.deepEqual(await article.locator('h2[data-section-title]').allTextContents(), titles, name)
+        assert.equal(
+          await article
+            .locator('.katex-error, iframe, canvas, object, embed, img:not([src*="/figures/"])')
+            .count(),
+          0,
+          name,
+        )
+        assert.ok(await article.locator('p').count(), name)
+        assert.ok(await article.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), name)
+        assert.ok(
+          await article
+            .locator('p')
+            .first()
+            .evaluate((el) => {
+              const s = getSelection()!
+              s.selectAllChildren(el)
+              return s.toString().length > 0 && getComputedStyle(el).userSelect !== 'none'
+            }),
+          name,
+        )
+        if (n === 1 && i === 0) {
+          const symbol = article.locator('.katex-html .mrel').filter({ hasText: '∈' }).first()
+          assert.equal(await symbol.evaluate((el) => getComputedStyle(el).userSelect), 'text')
+          assert.equal((await copySelection(symbol)).plain, '∈')
+          const expression = await copySelection(
+            symbol.locator('xpath=ancestor::span[@class="katex-html"]'),
+          )
+          assert.equal(expression.plain.replace(/\s/g, ''), 'x∈A')
+          assert.ok(expression.unchanged)
+        }
+        if (doc.title === 'Задачник') {
+          const headings = await article.locator('h3').allTextContents()
+          assert.deepEqual(
+            headings.map((title) => Number(/^Задача (\d+)\./.exec(title)?.[1])),
+            Array.from({ length: 51 }, (_, k) => k + 1),
+          )
+        }
+        checked++
+      }
+    }
+    assert.equal(checked, 24)
+  } finally {
+    await browser.close()
+  }
+})
+
+test('Оглавление по темам', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({
+      reducedMotion: 'reduce',
+      viewport: { width: 1366, height: 590 },
+    })
+    await page.goto(pathToFileURL('dist/index.html').href + '#/l1/sources')
+    const toc = page.locator('aside')
+    const section = toc.locator('button[title="Метрические пространства"]')
+    await section.click()
+    await toc.locator('button[aria-current="location"][title="Метрические пространства"]').waitFor()
+    const heading = page.getByRole('heading', { name: 'Метрические пространства', exact: true })
+    assert.ok(Math.abs((await heading.boundingBox())!.y - 28) < 2)
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await toc.locator('button[aria-current="location"][title="Элементы теории множеств"]').waitFor()
+    await toc.getByRole('button', { name: 'Следующие разделы' }).click()
+    await page.locator('header input[value="1"]').evaluate((el) => (el as HTMLInputElement).click())
+    await toc.locator('button[title="1. Неравенство для нормы"]').waitFor()
+    assert.deepEqual(
+      await toc
+        .locator('button[title]')
+        .evaluateAll((items) => items.map((el) => el.getAttribute('title'))),
+      ['1. Неравенство для нормы', '2. Выбор нормы функции', '3. Расстояние до множества'],
+    )
+    await page.locator('header input[value="2"]').evaluate((el) => (el as HTMLInputElement).click())
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.getByRole('button', { name: 'Меню', exact: true }).click()
+    await toc.locator('button[title="20–23. Обратные операторы"]').click()
+    assert.equal(await page.locator('dialog[open]').count(), 0)
+    const target = page.getByRole('heading', { name: '20–23. Обратные операторы' })
+    assert.ok(Math.abs((await target.boundingBox())!.y - 28) < 2)
+  } finally {
+    await browser.close()
+  }
 })

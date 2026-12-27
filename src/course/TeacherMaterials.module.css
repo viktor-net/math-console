@@ -1,0 +1,79 @@
+.document {
+  max-width: 84ch;
+  margin-inline: auto;
+  text-wrap: pretty;
+}
+.label {
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  margin-bottom: 0.65rem;
+}
+.document h2 {
+  font-size: clamp(1.2rem, 3cqi, 1.45rem);
+  margin: 1.8em 0 0.8em;
+  padding-bottom: 0.42em;
+  border-bottom: 1px solid var(--border-strong);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.label + h2 {
+  margin-top: 0;
+}
+.document h3 {
+  margin: 1.45em 0 0.55em;
+  font-size: 1.08rem;
+}
+.document figure {
+  text-align: center;
+  margin: 1.4rem 0;
+}
+.document img {
+  max-width: min(100%, 38rem);
+  height: auto;
+}
+.document figcaption {
+  font-size: 0.88em;
+  color: var(--muted);
+  margin-top: 0.4em;
+}
+.document td > div + div {
+  margin-top: 0.3em;
+}
+.document table {
+  text-wrap: wrap;
+  white-space: normal;
+}
+.document :global(.katex) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+.document :global(.katex-mathml) {
+  -webkit-user-select: none;
+  user-select: none;
+}
+.document :is(p, h3) > span:has(> :global(.katex)) {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: middle;
+  white-space: normal;
+  padding-block: 0.08em;
+}
+.document :is(p, h3) > span:has(:global(.katex-html)[style]),
+.document :global(.katex-display):has(:global(.katex-html)[style]) {
+  padding-block: 0.28em;
+}
+.document :is(h2, h3) {
+  break-after: avoid;
+}
+@media print {
+  .document {
+    max-width: none;
+    font-size: 11pt;
+  }
+  .document :is(tr, figure) {
+    break-inside: avoid;
+  }
+}

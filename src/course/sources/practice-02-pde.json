@@ -1,0 +1,15 @@
+[
+  {"heading": "Тип уравнения и вид задачи"},
+  "Определить тип уравнения (гиперболический, параболический или эллиптический) и вид задачи (краевая, начальная или смешанная).",
+  "Найти аналитическое решение.",
+  {"heading": "Вариант 1. Ишмуратов"},
+  {"formula": "\\frac{\\partial y}{\\partial t}-\\frac{\\partial^2 y}{\\partial x^2}=2t+2\\exp(t)\\sin x,"},
+  {"formula": "x\\in[0,\\pi],\\quad t\\in(0,1]."},
+  {"formula": "y(x,0)=\\sin x,\\quad x\\in[0,\\pi]."},
+  {"formula": "y(0,t)=t^2,\\quad y(\\pi,t)=t^2."},
+  {"heading": "Вариант 2. Комлев"},
+  {"formula": "\\frac{\\partial y}{\\partial t}-2\\frac{\\partial^2 y}{\\partial x^2}=2t+2\\exp(t)\\sin x,"},
+  {"formula": "x\\in[0,\\pi],\\quad t\\in(0,1]."},
+  {"formula": "y(x,0)=\\sin x,\\quad x\\in[0,\\pi]."},
+  {"formula": "y(0,t)=t^2,\\quad y(\\pi,t)=t^2."}
+]
