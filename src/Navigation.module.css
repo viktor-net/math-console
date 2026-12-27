@@ -51,12 +51,17 @@
 .sidebar nav svg {
   flex: none;
 }
-.sidebar nav a span,
-.toc span {
+.label {
   display: block;
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+}
+.label > span {
+  display: inline-block;
+}
+.label[data-overflow] {
+  mask-image: linear-gradient(to right, #000 calc(100% - min(20px, 35%)), transparent);
 }
 .sidebar nav a:hover,
 .toc button:hover {
@@ -118,6 +123,7 @@
   height: 15px;
 }
 .empty {
+  composes: label;
   font-size: 13px;
   color: var(--text-mute);
 }
@@ -133,9 +139,9 @@
 .sidebar canvas {
   color: var(--accent-light);
   display: block;
-  min-height: 0;
   width: calc(100% + 34px);
-  height: clamp(68px, 23dvh - 65px, 184px);
+  min-height: 72px;
+  height: clamp(72px, 23dvh - 65px, 184px);
   margin: 0 -15px 0 -19px;
   opacity: 0.78;
 }
@@ -147,13 +153,13 @@
   flex: none;
   padding: 2px 0 min(7cqh, clamp(10px, 2dvh, 24px));
 }
-/* Минимум для трёх строк с отступами и сетки высотой 36 px. */
-@container (height < 85px) {
+/* Сначала убираем подпись (три строки с отступами), затем саму сетку. */
+@container (height < 125px) {
   .subject {
     display: none;
   }
 }
-@container (height < 36px) {
+@container (height < 72px) {
   .sidebar canvas {
     display: none;
   }
@@ -189,12 +195,6 @@
   color: inherit;
   font-weight: 750;
   font-size: 14px;
-}
-.bar span {
-  margin-left: auto;
-  text-overflow: ellipsis;
-  overflow: hidden;
-  white-space: nowrap;
 }
 .mobile {
   composes: choices from './Reon.module.css';
@@ -301,9 +301,6 @@
   .sidebar {
     --row: 20px;
   }
-  .sidebar canvas {
-    height: 56px;
-  }
   .drawer .brand {
     margin-bottom: 6px;
   }
@@ -327,9 +324,6 @@
   }
   .drawer .brand {
     margin-bottom: 6px;
-  }
-  .drawer .sidebar canvas {
-    height: clamp(36px, 30dvh - 92px, 66px);
   }
   .drawer .sidebar .heading {
     height: 18px;

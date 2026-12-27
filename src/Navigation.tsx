@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { ChevronLeft, ChevronRight, Sigma, Map, NotebookText, Menu, X } from 'lucide-react'
 import { Button } from '@reon-iam/ui-kit/Button/Button'
+import { DialogLabel } from '@reon-iam/ui-kit/Dialog/DialogLabel'
 import { SingleChoiceFilter } from '@reon-iam/ui-kit/controls'
 import { chapters, link, type Mode } from './chapters'
 import { Surface } from './Surface'
@@ -42,7 +43,7 @@ function useOutline(path: string, mode: Mode) {
               ? 'h2'
               : '[data-section-title]'
       list = Array.from(main.querySelectorAll<HTMLElement>(selector), (el) => {
-        const section = el.getAttribute('aria-label')
+        const section = el.dataset.tocLabel || el.getAttribute('aria-label')
         if (section) return { el, label: section }
         const copy = el.cloneNode(true) as HTMLElement
         if (el.dataset.task) copy.replaceChildren(copy.firstElementChild!.lastElementChild!)
@@ -112,7 +113,7 @@ export function Navigation({ path, mode }: { path: string; mode: Mode }) {
     observer.observe(el)
     return () => observer.disconnect()
   }, [size])
-  useLayoutEffect(() => setPage(Math.max(0, Math.floor(active / count))), [active, count, path, mode])
+  useLayoutEffect(() => setPage(Math.max(0, Math.floor(active / count))), [active, count, items])
   const start = page * count
   const links: ((typeof references)[number] & { n?: number })[] = [
     ...references.slice(0, 2),
@@ -175,6 +176,7 @@ export function Navigation({ path, mode }: { path: string; mode: Mode }) {
             <a
               href={href}
               key={href}
+              title={label}
               aria-current={path === href ? 'page' : undefined}
               onClick={() => {
                 dialog.current?.close()
@@ -182,7 +184,7 @@ export function Navigation({ path, mode }: { path: string; mode: Mode }) {
               }}
             >
               <Icon size={15} strokeWidth={1.7} />
-              <span>{label}</span>
+              <DialogLabel className={s.label} text={label} />
               {n && (
                 <small title={n === 12 ? 'Только теория' : 'Лекция и практическая работа № ' + n}>
                   {n}
@@ -223,10 +225,10 @@ export function Navigation({ path, mode }: { path: string; mode: Mode }) {
               aria-current={active === start + i ? 'location' : undefined}
               onClick={() => go(start + i)}
             >
-              <span>{label}</span>
+              <DialogLabel className={s.label} text={label} />
             </button>
           ))}
-          {!items.length && <span className={s.empty}>Нет отдельных разделов</span>}
+          {!items.length && <DialogLabel className={s.empty} text="Нет отдельных разделов" />}
         </div>
         <div className={s.footer}>
           <Surface />
