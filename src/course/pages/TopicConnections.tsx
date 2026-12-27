@@ -138,7 +138,7 @@ export function TopicConnections() {
           tone="blue"
           size="section"
           className={styles.help}
-          aria-label="Справка по разделу «Связи между темами»"
+          aria-label="Как читать связи между темами"
           title="Как читать связи между темами"
           aria-haspopup="dialog"
           onClick={() => setDialog('guide')}
@@ -178,7 +178,7 @@ export function TopicConnections() {
       {dialog &&
         createPortal(
           <Dialog
-            title={dialog === 'guide' ? dialogTitles.guide : dialog.tabTitle}
+            title={dialog === 'guide' ? dialogTitles.connections : dialog.tabTitle}
             wrapTitle
             size={dialog === 'guide' ? 'information' : { width: '790px', maxHeight: '90dvh' }}
             onClose={() => setDialog(null)}

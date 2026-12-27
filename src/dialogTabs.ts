@@ -1,6 +1,14 @@
 export const dialogTitles = {
   source: 'Исходный код',
-  guide: 'Справка',
+  connections: 'Связи тем',
+}
+
+// Вкладка и окно с её пояснением носят одно название.
+export const modes = {
+  theory: 'Теория',
+  sources: 'Материалы',
+  solution: 'Решение',
+  lab: 'Расчёт',
 }
 
 export function sourceTabs(file: string) {

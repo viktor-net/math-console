@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { connections } from '../src/course/connections.ts'
-import { dialogTitles, sourceTabs } from '../src/dialogTabs.ts'
+import { chapterFiles } from '../src/course/originals.ts'
+import { dialogTitles, modes, sourceTabs } from '../src/dialogTabs.ts'
 
 test('Короткие подписи вкладок модальных окон', () => {
   const labels = [
     ...Object.values(dialogTitles),
+    ...Object.values(modes),
+    ...chapterFiles(1).map((file) => file.title),
     ...sourceTabs('constraints').map((tab) => tab.label),
     ...connections.map((topic) => topic.tabTitle),
   ]

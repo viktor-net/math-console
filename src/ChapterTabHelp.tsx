@@ -2,41 +2,111 @@ import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Dialog } from '@reon-iam/ui-kit/Dialog/Dialog'
 import { HelpButton } from '@reon-iam/ui-kit/HelpButton/HelpButton'
-import { modes, type Chapter, type Mode } from './chapters'
-import type { Original } from './course/originals'
-import { dialogTitles } from './dialogTabs'
+import type { Chapter, Mode } from './chapters'
+import { Text } from './course/Lesson'
+import { chapterGuides } from './course/chapterGuides'
+import { chapterFiles, type Original } from './course/originals'
+import { modes } from './dialogTabs'
 import styles from './App.module.css'
 
-function description(chapter: Chapter, tab: Mode | Original) {
-  if (typeof tab !== 'string') {
-    const text =
-      tab.title === 'Лекция'
-        ? 'Текст лекции преподавателя можно выделять и искать по словам.'
-        : tab.title === 'Задание'
-          ? 'Здесь приведены условия практической работы. Сверьте с ними исходные данные перед решением.'
-          : 'В задачнике собраны примеры по функциональному анализу с решениями.'
-    return `${text} Чтобы свериться с исходным PDF (${tab.pages} стр.), нажмите «Посмотреть оригинал».`
-  }
-  switch (tab) {
-    case 'theory':
-      return 'В конспекте собраны определения, формулы и примеры. Чтобы распечатать только конспект, выберите «Печать теории». В общий PDF по кнопке «Печать всей главы» входят и материалы преподавателя.'
-    case 'sources':
-      return (
-        (chapter.n === 12
-          ? 'Здесь можно прочитать лекцию преподавателя.'
-          : chapter.n === 1
-            ? 'Выберите лекцию, задание или задачник.'
-            : 'Выберите лекцию или практическое задание.') +
-        ' В оглавлении можно перейти к нужной теме. Кнопка «Посмотреть оригинал» открывает выбранный документ в новой вкладке.'
-      )
-    case 'solution':
-      return 'Чтобы распечатать пошаговый разбор практической работы, выберите «Печать решения». Кнопка «Листы» ведёт к чистовым листам в конце разбора. Их можно открыть отдельно или вместе со всей главой.'
-    case 'lab':
-      return 'Меняйте параметры и следите за результатами. «Сброс» вернёт исходные значения, а «Код» покажет алгоритм. «Печать расчёта» выводит результат с выбранными параметрами. В PDF всей главы приведён расчёт с исходными значениями.'
+type Props = { chapter: Chapter; tab: Mode | Original }
+
+function documentHint(n: number, title: string) {
+  const guide = chapterGuides[n]
+  switch (title) {
+    case 'Лекция':
+      return guide.lecture
+    case 'Задание':
+      return guide.assignment!
+    default:
+      return 'В задачнике 51 задача с краткими решениями. В оглавлении выберите группу по номерам. Например, задачи 8–11 посвящены расстоянию и полноте, а 16–19 — операторам и их нормам.'
   }
 }
 
-export function ChapterTabHelp({ chapter, tab }: { chapter: Chapter; tab: Mode | Original }) {
+function Documents({ chapter, file }: { chapter: Chapter; file?: Original }) {
+  const files = file ? [file] : chapterFiles(chapter.n)
+  return (
+    <>
+      <h3>{chapter.title}</h3>
+      {files.map(({ title, pages }) => (
+        <section key={title}>
+          <h4>
+            {title} <span>· {pages} стр.</span>
+          </h4>
+          <p>
+            <Text value={documentHint(chapter.n, title)} />
+          </p>
+        </section>
+      ))}
+      <p>
+        {files.length > 1 && 'Выберите документ в верхней части страницы. '}
+        В «Содержании» можно перейти к разделу, а по Ctrl+F найти слово в тексте. Кнопка
+        «Посмотреть оригинал» откроет PDF выбранного документа в новой вкладке.
+      </p>
+    </>
+  )
+}
+
+function Guide({ chapter, tab }: Props) {
+  if (typeof tab !== 'string') return <Documents chapter={chapter} file={tab} />
+  const guide = chapterGuides[chapter.n]
+  switch (tab) {
+    case 'theory':
+      return (
+        <>
+          <h3>{guide.question}</h3>
+          <p><Text value={guide.explanation} /></p>
+          <h4>Как работать с конспектом</h4>
+          <p>
+            Выберите тему в «Содержании». Чтобы перенести формулу в свои записи, наведите на неё
+            указатель и нажмите значок копирования. Можно также выделить абзац целиком и нажать Ctrl+C.
+          </p>
+          <p>
+            «Печать теории» откроет окно печати конспекта. В PDF по кнопке «Печать всей главы»
+            входит также оригинал лекции преподавателя.
+          </p>
+        </>
+      )
+    case 'sources':
+      return <Documents chapter={chapter} />
+    case 'solution':
+      return (
+        <>
+          <h3>Как проверить решение работы № {chapter.n}</h3>
+          <p><Text value={guide.check!} /></p>
+          {chapter.note && <p>{chapter.note}</p>}
+          <h4>Разбор и чистовые листы</h4>
+          <p>
+            {chapter.n === 1 ? 'Для первой работы задание общее.' : 'В разборе использованы данные варианта 2.'}
+            {' '}Для печати хода решения с пояснениями выберите «Печать решения».
+          </p>
+          <p>
+            «Листы» перенесут к чистовику в конце разбора. Там можно выделить текст или открыть
+            отдельный PDF по кнопке «Посмотреть оригинал».
+          </p>
+        </>
+      )
+    case 'lab':
+      return (
+        <>
+          <h3>{guide.experiment!.title}</h3>
+          <p><Text value={guide.experiment!.text} /></p>
+          <h4>Как повторить расчёт</h4>
+          <p>
+            «Сброс» вернёт исходные параметры. В окне «Код» можно посмотреть алгоритм и выбрать
+            отдельную функцию. Во вкладке «Пример» приведены контрольные данные, которые не зависят
+            от настроек на странице.
+          </p>
+          <p>
+            Чтобы сохранить результат с выбранными параметрами, нажмите «Печать расчёта» и выберите
+            сохранение в PDF. В PDF всей главы приведён расчёт с исходными значениями.
+          </p>
+        </>
+      )
+  }
+}
+
+export function ChapterTabHelp({ chapter, tab }: Props) {
   const [open, setOpen] = useState(false)
   const label = typeof tab === 'string' ? modes[tab] : tab.title
   return (
@@ -45,16 +115,16 @@ export function ChapterTabHelp({ chapter, tab }: { chapter: Chapter; tab: Mode |
         tone="blue"
         size="dialog"
         className={styles.tabHelp}
-        aria-label={`Справка по вкладке «${label}»`}
+        aria-label={`О вкладке «${label}»`}
+        title={`О вкладке «${label}»`}
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       />
       {open &&
         createPortal(
-          <Dialog title={dialogTitles.guide} size="information" onClose={() => setOpen(false)}>
+          <Dialog title={label} size={{ width: '560px', maxHeight: '90dvh' }} onClose={() => setOpen(false)}>
             <div className={styles.tabGuide}>
-              <h3>{label}</h3>
-              <p>{description(chapter, tab)}</p>
+              <Guide chapter={chapter} tab={tab} />
             </div>
           </Dialog>,
           document.body,

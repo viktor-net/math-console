@@ -32,6 +32,7 @@ import { Minimum, Search } from './pages/Optimization'
 import { Constraints } from './pages/Constraints'
 import { Populations } from './pages/Populations'
 import type { ModuleName } from './SourceDialog'
+import { modes } from './dialogTabs'
 
 export type Chapter = {
   n: number
@@ -124,12 +125,7 @@ export const chapters: Chapter[] = [
     Read: lesson(L12),
   },
 ]
-export const modes = {
-  theory: 'Теория',
-  sources: 'Материалы',
-  solution: 'Решение',
-  lab: 'Расчёт',
-}
+export { modes }
 export type Mode = keyof typeof modes
 export function available(c: Chapter): Mode[] {
   return c.n === 12
