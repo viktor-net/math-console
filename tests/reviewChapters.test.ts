@@ -1,12 +1,29 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import katex from 'katex'
-import { reviewChapters } from '../src/course/reviews.ts'
+import { reviewChapters, reviewLink, reviewRoute } from '../src/course/reviews.ts'
 import { questions, reviewGuides } from '../src/course/reviewSources.ts'
 import { exercises, reviewSheets } from '../src/course/reviewTasks.ts'
 import { reviewNotation } from '../src/course/notation/reviews.ts'
 import { findNotation } from '../src/course/notation/search.ts'
 import { reviewParts } from '../src/print/plan.ts'
+
+test('Адреса вкладок и листов', () => {
+  for (const chapter of reviewChapters) {
+    const start = '#/exam/' + chapter.key
+    assert.equal(reviewLink(chapter.key, 'theory'), start)
+    assert.equal(reviewRoute(start)?.chapter, chapter)
+    for (const mode of ['sources', 'solution', 'notation'] as const) {
+      assert.equal(reviewLink(chapter.key, mode), start + '/' + mode)
+      assert.deepEqual(reviewRoute(start + '/' + mode), { chapter, mode })
+    }
+    assert.deepEqual(reviewRoute(start + '/pdf'), { chapter, mode: 'solution', showSheets: true })
+    for (const suffix of ['/lab', '/code', '/unknown', '/solution/', '/pdf/notation']) {
+      assert.equal(reviewRoute(start + suffix), undefined)
+    }
+  }
+  assert.equal(reviewRoute('#/exam/unknown/solution'), undefined)
+})
 
 test('Задачи по 23 темам программы', () => {
   const ids = reviewChapters.flatMap((c) => [...c.topics])

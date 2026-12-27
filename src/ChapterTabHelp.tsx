@@ -8,6 +8,9 @@ import { chapterGuides } from './course/chapterGuides'
 import { M } from './course/components/Tex'
 import { findNotation } from './course/notation/search'
 import { chapterFiles, type Original } from './course/originals'
+import type { ReviewChapter } from './course/reviews'
+import { reviewGuides } from './course/reviewSources'
+import { exercises } from './course/reviewTasks'
 import { modes } from './dialogTabs'
 import { prose } from './prose'
 import styles from './App.module.css'
@@ -170,7 +173,76 @@ function Guide({ chapter, tab }: Props) {
   }
 }
 
-export function ChapterTabHelp({ chapter, tab }: Props) {
+function ReviewGuide({ chapter, tab }: { chapter: ReviewChapter; tab: Props['tab'] }) {
+  const guide = reviewGuides[chapter.key]
+  const first = exercises[chapter.topics[0]]
+  if (typeof tab !== 'string' || tab === 'sources') {
+    return (
+      <>
+        <h3>Материалы к главе «{chapter.title}»</h3>
+        {(typeof tab === 'string' || tab.file === 'program.pdf') && (
+          <p>
+            В «Программе» собраны темы раздела {chapter.section} и ссылки на связанные лекции. Название
+            темы ведёт к её разбору.
+          </p>
+        )}
+        {(typeof tab === 'string' || tab.file === 'questions.pdf') && (
+          <p>Во «Вопросах» приведены номера из экзаменационного перечня и книги из списка литературы.</p>
+        )}
+        <p>«Посмотреть оригинал» открывает выбранный документ целиком в новой вкладке.</p>
+      </>
+    )
+  }
+  if (tab === 'solution')
+    return (
+      <>
+        <h3>Как проверить решение</h3>
+        <p>
+          В главе собраны учебные задачи по программе экзамена. Например, в задаче «{first.title}»
+          результат можно проверить следующим образом.
+        </p>
+        <p>
+          <Text value={first.check} />
+        </p>
+        <p>
+          «Листы» ведут к чистовым страницам А4 в конце разбора. «Печать решения» печатает ход решения с
+          проверками без повторения листов.
+        </p>
+      </>
+    )
+  if (tab === 'notation')
+    return (
+      <>
+        <h3>Обозначения главы «{chapter.title}»</h3>
+        <p>
+          Для поиска введите символ или слово, например «{guide.query}». Словарь показывает чтение
+          записи, её смысл и примеры вычислений.
+        </p>
+        <p>По ссылке «Общие обозначения» можно открыть словарь всего курса.</p>
+      </>
+    )
+  return (
+    <>
+      <h3>{guide.focus}</h3>
+      <p>
+        Выберите тему в содержании слева. Для самопроверки откройте «Решение». Задачи расположены в
+        порядке тем программы на вкладке «Материалы».
+      </p>
+      <p>
+        «Печать теории» печатает конспект. «Печать всей главы» открывает PDF со всеми разделами и листами
+        А4.
+      </p>
+    </>
+  )
+}
+
+export function ChapterTabHelp({
+  chapter,
+  tab,
+}: {
+  chapter: Chapter | ReviewChapter
+  tab: Props['tab']
+}) {
   const [open, setOpen] = useState(false)
   const label = typeof tab === 'string' ? modes[tab] : tab.title
   return (
@@ -192,7 +264,11 @@ export function ChapterTabHelp({ chapter, tab }: Props) {
             onClose={() => setOpen(false)}
           >
             <div className={styles.tabGuide}>
-              <Guide chapter={chapter} tab={tab} />
+              {'n' in chapter ? (
+                <Guide chapter={chapter} tab={tab} />
+              ) : (
+                <ReviewGuide chapter={chapter} tab={tab} />
+              )}
             </div>
           </Dialog>,
           document.body,

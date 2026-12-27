@@ -1,5 +1,6 @@
 import { Button } from '@reon-iam/ui-kit/Button/Button'
 import type { Mode } from './chapters'
+import type { ReviewChapter } from './course/reviews'
 import styles from './App.module.css'
 
 export function PdfLabel({ children }: { children: string }) {
@@ -35,10 +36,14 @@ export function PrintTabButton({ mode }: { mode: Exclude<Mode, 'sources'> }) {
   )
 }
 
-export function PrintButton({ chapter }: { chapter: number | 'notation' }) {
+export function PrintButton({ chapter }: { chapter: number | 'notation' | ReviewChapter }) {
   const dictionary = chapter === 'notation'
   const label = dictionary ? 'Печать словаря' : 'Печать всей главы'
-  const file = dictionary ? 'notation' : `chapter-${chapter}`
+  const file = dictionary
+    ? 'notation'
+    : typeof chapter === 'number'
+      ? 'chapter-' + chapter
+      : 'review-' + chapter.key
   return (
     <Button
       type="button"
@@ -48,7 +53,9 @@ export function PrintButton({ chapter }: { chapter: number | 'notation' }) {
       title={
         dictionary
           ? 'Открыть PDF всего словаря с примерами и типами C# для печати'
-          : `Открыть PDF главы ${chapter} со всеми вкладками и оригиналами материалов`
+          : typeof chapter === 'number'
+            ? `Открыть PDF главы ${chapter} со всеми вкладками и оригиналами материалов`
+            : `Открыть PDF главы «${chapter.title}» с решениями, обозначениями и листами`
       }
       onClick={() => window.open(`./print/${file}.pdf`, '_blank', 'noopener')}
     >

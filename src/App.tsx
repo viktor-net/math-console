@@ -19,9 +19,12 @@ import { ReadingContext, Variant } from './course/components/Blocks'
 import { copyFormulas } from './course/components/copyFormulas'
 import { TeacherMaterials } from './course/TeacherMaterials'
 import { blobUrl } from './course/materials'
-import { chapterFiles } from './course/originals'
+import { chapterFiles, type Original } from './course/originals'
 import { Navigation, references } from './Navigation'
-import { reviewLink, reviewRoute } from './course/reviews'
+import { reviewLink, reviewRoute, reviewModes, type ReviewChapter } from './course/reviews'
+import { reviewFiles } from './course/reviewSources'
+import { reviewSheets } from './course/reviewTasks'
+import { ReviewMaterials, ReviewSolution, ReviewSheet } from './course/ReviewPractice'
 import { Contents } from './Contents'
 import { Progressive } from './Progressive'
 import { prose } from './prose'
@@ -116,8 +119,15 @@ function OriginalLink({ url }: { url: string }) {
   )
 }
 
-function Sheet({ n }: { n: number }) {
-  const url = './sheets/' + n + '.pdf'
+type CourseChapter = Chapter | ReviewChapter
+
+function Sheet({ chapter }: { chapter: CourseChapter }) {
+  const url =
+    'n' in chapter ? './sheets/' + chapter.n + '.pdf' : './print/sheets-' + chapter.key + '.pdf'
+  const titles =
+    'n' in chapter
+      ? sheetTitles[chapter.n - 1]
+      : reviewSheets(chapter).map((_, i) => chapter.title + ' · Лист ' + (i + 1))
   return (
     <section id="sheets" className={`${a.sheet} ${a.solutionSheets}`} aria-labelledby="sheets-title">
       <div className={a.sheetBar}>
@@ -126,17 +136,22 @@ function Sheet({ n }: { n: number }) {
         </h2>
         <OriginalLink url={url} />
       </div>
-      {sheetTitles[n - 1].map((title, i) => (
+      {titles.map((title, i) => (
         <figure className={a.paper} key={i}>
           <figcaption data-section-title>{title}</figcaption>
-          <SheetPage work={n} page={i + 1} />
+          {'n' in chapter ? (
+            <SheetPage work={chapter.n} page={i + 1} />
+          ) : (
+            <ReviewSheet chapter={chapter} index={i} />
+          )}
         </figure>
       ))}
     </section>
   )
 }
 
-function ChapterTabs({ chapter, mode }: { chapter: Chapter; mode: Mode }) {
+function ChapterTabs({ chapter, mode }: { chapter: CourseChapter; mode: Mode }) {
+  const tabs = 'n' in chapter ? available(chapter) : reviewModes
   const nav = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
     const el = nav.current
@@ -152,28 +167,66 @@ function ChapterTabs({ chapter, mode }: { chapter: Chapter; mode: Mode }) {
       <SegmentedControl
         ariaLabel="Материалы главы"
         value={mode}
-        options={available(chapter).map((key) => ({
+        options={tabs.map((key) => ({
           key,
           label: modes[key],
           aside: <ChapterTabHelp chapter={chapter} tab={key} />,
         }))}
         onChange={(key) => {
-          location.hash = link(chapter.n, key)
+          if ('n' in chapter) location.hash = link(chapter.n, key)
+          else if (key !== 'lab' && key !== 'code') location.hash = reviewLink(chapter.key, key)
         }}
       />
     </nav>
   )
 }
 
-function ChapterPage({ chapter: c, mode }: { chapter: Chapter; mode: Mode }) {
+function ChapterContent({
+  chapter,
+  mode,
+  material,
+}: {
+  chapter: CourseChapter
+  mode: Mode
+  material?: Original
+}) {
+  if (mode === 'notation') return <Notation chapter={'n' in chapter ? chapter.n : chapter.key} />
+  if (material)
+    return 'n' in chapter ? (
+      <TeacherMaterials n={chapter.n} material={material} />
+    ) : (
+      <ReviewMaterials chapter={chapter} file={material.file} />
+    )
+  if (mode === 'lab') return null
+  if (mode === 'code' && 'n' in chapter && chapter.lab) return <SourceCode file={chapter.lab.file} />
+  const solution = mode === 'solution'
+  if ('key' in chapter && !solution) return <ExamRest chapter={chapter} />
+  return (
+    <Progressive key={mode}>
+      {'key' in chapter ? (
+        <ReviewSolution chapter={chapter} />
+      ) : (
+        <article data-reading="" className={a.reading}>
+          {solution && chapter.note && <div className={a.note}>{prose(chapter.note)}</div>}
+          <ReadingContext value={{ solution, chapter: chapter.n }}>
+            <chapter.Read solution={solution} />
+          </ReadingContext>
+        </article>
+      )}
+      {solution && <Sheet chapter={chapter} />}
+    </Progressive>
+  )
+}
+
+function ChapterPage({ chapter: c, mode }: { chapter: CourseChapter; mode: Mode }) {
   // Запускаем расчёт при первом открытии. Activity сохраняет ввод и останавливает эффекты скрытой вкладки.
   const [reset, restart] = useState<number | null>(mode === 'lab' ? 0 : null)
   const [index, select] = useState(0)
   const sheetJump = useRef<() => void>(undefined)
   useEffect(() => () => sheetJump.current?.(), [mode])
   if (mode === 'lab' && reset === null) restart(0)
-  const { n, lab, Read } = c
-  const files = mode === 'sources' ? chapterFiles(n) : null
+  const lab = 'n' in c ? c.lab : undefined
+  const files = mode === 'sources' ? ('n' in c ? chapterFiles(c.n) : reviewFiles) : null
   const material = files?.[index]
   const experiment = useMemo(() => lab && <lab.Page />, [lab])
   return (
@@ -235,31 +288,15 @@ function ChapterPage({ chapter: c, mode }: { chapter: Chapter; mode: Mode }) {
             </Button>
           )}
           {mode !== 'sources' && <PrintTabButton mode={mode} />}
-          <PrintButton chapter={n} />
+          <PrintButton chapter={'n' in c ? c.n : c} />
         </div>
       </header>
-      {material ? (
-        <TeacherMaterials n={n} material={material} />
-      ) : mode === 'notation' ? (
-        <Notation chapter={n} />
-      ) : mode === 'code' && lab ? (
-        <SourceCode file={lab.file} />
-      ) : mode === 'lab' ? null : (
-        <Progressive key={mode}>
-          <article data-reading="" className={a.reading}>
-            {mode === 'solution' && c.note && <div className={a.note}>{prose(c.note)}</div>}
-            <ReadingContext value={{ solution: mode === 'solution', chapter: n }}>
-              <Read solution={mode === 'solution'} />
-            </ReadingContext>
-          </article>
-          {mode === 'solution' && <Sheet n={n} />}
-        </Progressive>
-      )}
-      {lab && reset !== null && (
+      <ChapterContent chapter={c} mode={mode} material={material} />
+      {'n' in c && lab && reset !== null && (
         <Activity mode={mode === 'lab' ? 'visible' : 'hidden'}>
           <div className={s.page} data-lab="">
             <h2 className={s.labTitle} data-toc-label="Расчёт">
-              Расчёт <Variant chapter={n} />
+              Расчёт <Variant chapter={c.n} />
             </h2>
             <Progressive key={reset} first={0}>
               {experiment}
@@ -274,14 +311,18 @@ function ChapterPage({ chapter: c, mode }: { chapter: Chapter; mode: Mode }) {
 export default function App() {
   const hash = useSyncExternalStore(subscribeToRoute, currentRoute)
   const anchor = graphAnchor(hash)
-  const { chapter, mode, showSheets } = parse(anchor ? hash.split('?')[0] : hash)
+  const lecture = parse(anchor ? hash.split('?')[0] : hash)
+  const { chapter } = lecture
   const review = reviewRoute(hash)
+  const mode = review?.mode ?? lecture.mode
+  const showSheets = review?.showSheets ?? lecture.showSheets
   const ref = references.find((r) => r.href === hash) ?? references[0]
   const path = chapter ? link(chapter.n) : review ? reviewLink(review.chapter.key) : ref.href
   const graph = graphKey(hash)
   const tabTitle = graph ? '3D-графики' : (chapter?.short ?? review?.chapter.title ?? ref.label)
   const printTitle =
-    (chapter ? chapter.title + ' · ' + modes[mode] : tabTitle) + ' · Вычислительная консоль'
+    (chapter || review ? (chapter?.title ?? tabTitle) + ' · ' + modes[mode] : tabTitle) +
+    ' · Вычислительная консоль'
   useLayoutEffect(() => {
     window.scrollTo(0, 0)
   }, [hash])
@@ -304,7 +345,13 @@ export default function App() {
     <div className={a.app} data-print-title={printTitle} data-print-url={printUrl(location)}>
       <Navigation path={path} />
       {/* Старые закладки на темы экзамена используют общий путь обзора. */}
-      {!graph && <Contents key={review?.chapter.key} path={review ? '#/exam' : path} mode={mode} />}
+      {!graph && (
+        <Contents
+          key={review?.chapter.key}
+          path={review && mode === 'theory' ? '#/exam' : path}
+          mode={mode}
+        />
+      )}
       <main
         className={path === '#/map' && !graph ? `${a.main} ${a.mapMain}` : a.main}
         onPointerOver={highlightColumn}
@@ -318,7 +365,7 @@ export default function App() {
             <ChapterPage key={chapter.n} chapter={chapter} mode={mode} />
           </GraphTarget>
         ) : review ? (
-          <ExamRest chapter={review.chapter} />
+          <ChapterPage key={review.chapter.key} chapter={review.chapter} mode={mode} />
         ) : path === '#/map' ? (
           <article data-reading="">
             <Roadmap />

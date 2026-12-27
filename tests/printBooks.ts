@@ -14,8 +14,9 @@ import {
   ParseSpeeds,
   type PDFPage,
 } from 'pdf-lib'
-import { reviewChapters } from '../src/course/reviews.ts'
-import { reviewSheets } from '../src/course/reviewTasks.ts'
+import { reviewChapters, reviewLink } from '../src/course/reviews.ts'
+import { exercises, reviewSheets } from '../src/course/reviewTasks.ts'
+import { reviewFiles, reviewGuides } from '../src/course/reviewSources.ts'
 import { chapterParts } from '../src/print/plan.ts'
 import { chapterFiles } from '../src/course/originals.ts'
 import { openBrowser } from '../scripts/print.ts'
@@ -304,6 +305,133 @@ test('Ссылки PDF на карте', async () => {
         assert.deepEqual(link.style, row[0].style)
         if (i) assert.ok(row[i - 1].right <= link.left)
       }
+    }
+  } finally {
+    await browser.close()
+  }
+})
+
+test('Вкладки восьми глав', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({
+      reducedMotion: 'reduce',
+      viewport: { width: 1600, height: 900 },
+    })
+    const index = pathToFileURL('dist/index.html')
+    const header = page.locator('main > header')
+    const tabs = header.getByRole('radiogroup', { name: 'Материалы главы' })
+    const article = page.locator('main article')
+    const outline = page.getByRole('navigation', { name: 'Содержание' })
+    const sheet = page.locator('#sheets')
+    await page.addInitScript(() => {
+      window.open = (url) => {
+        document.body.dataset.pdf = new URL(String(url), location.href).href
+        return null
+      }
+      window.print = () => {
+        document.body.dataset.printed = location.hash
+      }
+    })
+    for (const chapter of reviewChapters) {
+      const { key, topics } = chapter
+      await page.goto(index.href + reviewLink(key))
+      await tabs.locator('input[value="theory"]:checked').waitFor({ state: 'attached' })
+      assert.deepEqual(
+        await tabs
+          .locator('input')
+          .evaluateAll((inputs) => inputs.map((el) => (el as HTMLInputElement).value)),
+        ['theory', 'sources', 'solution', 'notation'],
+      )
+      for (const name of ['Теория', 'Материалы', 'Решение', 'Нотация']) {
+        assert.ok(await tabs.getByRole('radio', { name, exact: true }).isVisible())
+        if (key !== 'systems') continue
+        await tabs.getByRole('button', { name: 'О вкладке «' + name + '»' }).click()
+        const dialog = page.getByRole('dialog', { name, exact: true })
+        await dialog.waitFor()
+        assert.equal(await dialog.locator('.katex-error').count(), 0)
+        await page.keyboard.press('Escape')
+        await dialog.waitFor({ state: 'hidden' })
+        assert.ok(await tabs.locator('input[value="theory"]').isChecked())
+      }
+      await tabs.locator('label').filter({ hasText: 'Материалы' }).click()
+      await article.locator('a[href^="#/exam/"]').last().waitFor()
+      await page.getByRole('progressbar').waitFor({ state: 'hidden' })
+      assert.deepEqual(
+        await article
+          .locator('a[href^="#/exam/"]')
+          .evaluateAll((links) => links.map((a) => a.getAttribute('href'))),
+        topics.map((id) => '#/exam/' + id),
+      )
+      for (const [i, file] of reviewFiles.entries()) {
+        if (i) await header.locator('label').filter({ hasText: file.title }).click()
+        const original = header.getByRole('link', { name: 'Посмотреть оригинал' })
+        const size = await original.evaluate(
+          async (el: HTMLAnchorElement) => (await (await fetch(el.href)).blob()).size,
+        )
+        assert.equal(size, readFileSync('public/materials/' + file.file).length)
+      }
+      await article.getByText('Книги из списка литературы').waitFor()
+      assert.deepEqual(
+        await article
+          .locator('li[value]')
+          .evaluateAll((items) => items.map((el) => Number(el.getAttribute('value')))),
+        reviewGuides[key].questions,
+      )
+      await tabs.locator('label').filter({ hasText: 'Решение' }).click()
+      await header.getByRole('button', { name: 'Листы PDF' }).click()
+      await sheet.waitFor()
+      await page.waitForFunction(
+        () =>
+          window.scrollY > 0 &&
+          document.querySelector('#sheets')!.getBoundingClientRect().top < innerHeight,
+      )
+      const tasks = article.locator('[data-task]')
+      assert.deepEqual(
+        await tasks.locator('h3 > span:last-child').allTextContents(),
+        topics.map((id) => exercises[id].title),
+      )
+      assert.equal(await tasks.getByText('Проверка.', { exact: true }).count(), topics.length)
+      assert.equal(await tasks.getByText('Ответ', { exact: true }).count(), topics.length)
+      assert.equal(await sheet.locator('figure').count(), reviewSheets(chapter).length)
+      assert.equal(await sheet.locator('[data-review-sheet] section').count(), topics.length)
+      assert.equal(
+        await outline.locator(':scope > button').count(),
+        topics.length + 1 + reviewSheets(chapter).length,
+      )
+      assert.equal(await sheet.getByRole('link').getAttribute('href'), './print/sheets-' + key + '.pdf')
+      assert.equal(await page.locator('.katex-error').count(), 0)
+      await header.getByRole('button', { name: 'Печать решения', exact: true }).click()
+      assert.equal(await page.locator('body').getAttribute('data-printed'), reviewLink(key, 'solution'))
+      await page.emulateMedia({ media: 'print' })
+      assert.ok(
+        (await sheet.isHidden()) && (await header.isHidden()) && (await tasks.last().isVisible()),
+      )
+      await page.emulateMedia({ media: 'screen' })
+      await header.getByRole('button', { name: 'Печать всей главы', exact: true }).click()
+      assert.equal(
+        await page.locator('body').getAttribute('data-pdf'),
+        new URL('print/review-' + key + '.pdf', index).href,
+      )
+      await tabs.locator('label').filter({ hasText: 'Нотация' }).click()
+      const search = page.getByRole('searchbox', { name: 'Поиск по словарю' })
+      await search.fill('Нет такого обозначения')
+      await page.getByText(/Ничего не найдено/).waitFor()
+      await search.fill(reviewGuides[key].query)
+      await article.locator('table tbody tr').first().waitFor()
+      assert.equal(await article.locator('.katex-error').count(), 0)
+    }
+    for (const width of [1440, 768, 390, 320]) {
+      await page.setViewportSize({ width, height: 800 })
+      await page.goto(index.href + '#/exam/programs/pdf')
+      await sheet.waitFor()
+      await page.waitForFunction(() => window.scrollY > 0)
+      assert.ok(await tabs.getByRole('radio', { name: 'Решение' }).isChecked())
+      assert.ok(await header.evaluate((el) => el.scrollWidth <= el.clientWidth + 1))
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      await article.getByRole('link', { name: 'К теории по этой задаче' }).last().click()
+      await article.locator('#sparse').waitFor()
+      assert.equal(page.url(), index.href + '#/exam/sparse')
     }
   } finally {
     await browser.close()
