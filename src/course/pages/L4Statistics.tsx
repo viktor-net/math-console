@@ -15,6 +15,7 @@ import {
   Thesis,
   Thm,
   Warn,
+  WideTable,
 } from '../components/Blocks'
 import { Plot } from '../components/Plot'
 import { M, MB, tex } from '../components/Tex'
@@ -347,7 +348,7 @@ var stratified = employees
           </Steps>
         </Thesis>
         <Def title="Ошибки I и II рода">
-          <table className={`${s.confusion}`}>
+          <table className={s.confusion}>
             <thead>
               <tr>
                 <th />
@@ -497,42 +498,40 @@ WHERE a.grp = 'A' AND b.grp = 'B';`}
             </p>
           </Sub>
           <Sub title="а) Статистический (дискретный) ряд">
-            <div style={{ overflowX: 'auto' }}>
-              <table className={s.num}>
-                <tbody>
-                  <tr>
-                    <th>
-                      <M>{tex`x_i`}</M>
-                    </th>
-                    {sorted.map((v) => (
-                      <td key={v}>{v}</td>
-                    ))}
-                  </tr>
-                  <tr>
-                    <th>
-                      <M>{tex`n_i`}</M>
-                    </th>
-                    {sorted.map((v) => (
-                      <td key={v}>1</td>
-                    ))}
-                  </tr>
-                  <tr>
-                    <th>
-                      <M>{tex`w_i=n_i/n`}</M>
-                    </th>
-                    {sorted.map((v) => (
-                      <td key={v}>0,1</td>
-                    ))}
-                  </tr>
-                </tbody>
-              </table>
-            </div>
+            <WideTable className={s.labeledNumbers}>
+              <tbody>
+                <tr>
+                  <th>
+                    <M>{tex`x_i`}</M>
+                  </th>
+                  {sorted.map((v) => (
+                    <td key={v}>{v}</td>
+                  ))}
+                </tr>
+                <tr>
+                  <th>
+                    <M>{tex`n_i`}</M>
+                  </th>
+                  {sorted.map((v) => (
+                    <td key={v}>1</td>
+                  ))}
+                </tr>
+                <tr>
+                  <th>
+                    <M>{tex`w_i=n_i/n`}</M>
+                  </th>
+                  {sorted.map((v) => (
+                    <td key={v}>0,1</td>
+                  ))}
+                </tr>
+              </tbody>
+            </WideTable>
             <p>
               Все значения различны, поэтому дискретный ряд неинформативен. Строим <b>интервальный</b> ряд. Число
               интервалов по формуле Стёрджеса: <M>{tex`k=1+3{,}322\lg n=1+3{,}322\approx4{,}3\to4`}</M>; шаг{' '}
               <M>{tex`h=R/k=8{,}75`}</M>, округляем до удобного <M>{tex`h=10`}</M>, начиная с 60:
             </p>
-            <table className={s.num}>
+            <WideTable className={s.labeledNumbers}>
               <thead>
                 <tr>
                   <th>Интервал</th>
@@ -569,7 +568,7 @@ WHERE a.grp = 'A' AND b.grp = 'B';`}
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </WideTable>
           </Sub>
           <div className={s.matrixRow}>
             <Plot
@@ -618,7 +617,7 @@ WHERE a.grp = 'A' AND b.grp = 'B';`}
             <MB>{tex`Mo=x_0+h\frac{n_{Mo}-n_{Mo-1}}{(n_{Mo}-n_{Mo-1})+(n_{Mo}-n_{Mo+1})}=60+10\cdot\frac{4-0}{(4-0)+(4-2)}\approx66{,}67.`}</MB>
           </Sub>
           <Sub title="б) Дисперсия и СКО">
-            <table className={s.num}>
+            <WideTable className={s.labeledNumbers}>
               <thead>
                 <tr>
                   <th>
@@ -650,7 +649,7 @@ WHERE a.grp = 'A' AND b.grp = 'B';`}
                   <td>1557,6</td>
                 </tr>
               </tbody>
-            </table>
+            </WideTable>
             <MB>{tex`D_в=\frac{1557{,}6}{10}=155{,}76,\qquad \sigma_в=\sqrt{155{,}76}\approx12{,}48;`}</MB>
             <MB>{tex`s^2=\frac{1557{,}6}{9}\approx173{,}07,\qquad s\approx13{,}16\quad(\text{исправленные}).`}</MB>
             <p>
@@ -752,7 +751,7 @@ var hist = x.GroupBy(t => (t - 60) / 10)                        // интерв�
             параметра (<M>{tex`\bar x,\ \sigma`}</M>).
           </p>
           <Example title="Иллюстрация на данных задания 1 (α = 0,05)">
-            <table className={s.num}>
+            <WideTable className={s.labeledNumbers}>
               <thead>
                 <tr>
                   <th>Интервал</th>
@@ -817,7 +816,7 @@ var hist = x.GroupBy(t => (t - 60) / 10)                        // интерв�
                   </td>
                 </tr>
               </tbody>
-            </table>
+            </WideTable>
             <p>
               <M>{tex`k=4-3=1`}</M>, <M>{tex`\chi^2_{кр}(0{,}05;1)=3{,}84`}</M>. <M>{tex`1{,}128<3{,}84`}</M> — формально нет
               оснований отвергнуть нормальность. <b>Но</b> при <M>{tex`n=10`}</M> теоретические частоты меньше 5, и

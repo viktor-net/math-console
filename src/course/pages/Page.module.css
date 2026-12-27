@@ -242,24 +242,13 @@
   color: var(--text-mute);
 }
 
-.num td,
-.num th {
+.num :is(td, th),
+.labeledNumbers tr > :not(:first-child),
+.methodSpeed tr > :last-child,
+.methodResults tr > :is(:nth-child(2), :nth-child(3)),
+.iterations tr > :nth-child(3) {
   text-align: right;
   font-variant-numeric: tabular-nums;
-}
-
-.num td:first-child,
-.num th:first-child {
-  text-align: left;
-}
-
-/* Широкие таблицы прокручиваются по горизонтали, а не ломают страницу */
-.num,
-.errTable {
-  display: block;
-  min-width: 100%;
-  max-width: 100%;
-  overflow-x: auto;
 }
 
 .ok {
@@ -274,11 +263,6 @@
 
 .confusion {
   max-width: 640px;
-}
-
-.confusion td {
-  text-align: center;
-  vertical-align: middle;
 }
 
 .cellOk {

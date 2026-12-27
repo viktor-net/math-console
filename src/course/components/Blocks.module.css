@@ -89,11 +89,28 @@
   color: var(--text-strong);
 }
 
+/* Вся сетка занимает ширину колонки. Прокрутка остаётся внутри обёртки. */
+.wideTable {
+  overflow-x: auto;
+  margin: 0.6em 0 1.1em;
+}
+.wideTable > table {
+  display: table;
+  width: 100%;
+  margin: 0;
+  white-space: nowrap;
+}
+@media print {
+  .wideTable > table {
+    font-size: 0.8em;
+    white-space: normal;
+  }
+  .wideTable :is(th, td) {
+    padding-inline: 0.3em;
+  }
+}
+
 /* ------------------------------- блоки -------------------------------- */
-/* Блоки угловатые: прямые углы вместо скруглений — тот же строгий контур,
-   что и у таблиц. Ширина ограничена мерой строки: короткий блок не
-   растягивается на всю ширину экрана. Если внутри таблица, схема или
-   код — блоку нужна вся ширина, и ограничение снимается. */
 .box {
   --bc: var(--accent);
   border: 1px solid color-mix(in srgb, var(--bc) 26%, var(--border));
@@ -101,15 +118,6 @@
   border-radius: 0;
   padding: 0.85rem 1.05rem 0.5rem;
   margin: 1rem 0;
-  width: fit-content;
-  max-width: min(100%, var(--meas, 74ch));
-}
-
-.box:has(table),
-.box:has(pre),
-.box:has([class*='_tableWrap_']) {
-  width: 100%;
-  max-width: 100%;
 }
 
 .def {
@@ -309,14 +317,6 @@
   background: var(--bg-card);
   margin: 1.2rem 0;
   overflow: hidden;
-  width: fit-content;
-  max-width: min(100%, var(--meas, 74ch));
-}
-
-.task:has(table),
-.task:has(pre) {
-  width: 100%;
-  max-width: 100%;
 }
 
 .taskHead {
@@ -351,7 +351,7 @@
 }
 
 /* ------------------------------- шаги --------------------------------- */
-.steps {
+[data-reading] .steps {
   counter-reset: step;
   list-style: none;
   padding-left: 0;
@@ -403,30 +403,6 @@
   text-transform: uppercase;
   font-weight: 650;
   color: var(--example);
-}
-
-/* ------------------------------ спойлер ------------------------------- */
-.spoiler {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  margin: 0.8rem 0;
-  background: var(--bg-card);
-}
-
-.spoiler summary {
-  cursor: pointer;
-  padding: 0.6rem 1rem;
-  font-weight: 600;
-  color: var(--text-dim);
-}
-
-.spoiler summary:hover {
-  color: var(--text);
-}
-
-.spoilerBody {
-  padding: 0.2rem 1rem 0.4rem;
-  border-top: 1px solid var(--border);
 }
 
 /* -------------------------------- плашки ------------------------------- */
@@ -483,6 +459,10 @@
 }
 
 @container (max-width:620px) {
+  .answer {
+    flex-wrap: wrap;
+    row-gap: 0.25rem;
+  }
   .pageHeader {
     padding: 0 0 12px;
   }

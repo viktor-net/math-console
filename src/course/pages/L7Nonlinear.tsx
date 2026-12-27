@@ -16,6 +16,7 @@ import {
   Thesis,
   Thm,
   Warn,
+  WideTable,
 } from '../components/Blocks'
 import { Plot } from '../components/Plot'
 import { M, MB, tex } from '../components/Tex'
@@ -311,7 +312,7 @@ export default function L7Nonlinear() {
       </Section>
 
       <Section title="6 Сравнение методов">
-        <table className={s.num}>
+        <table className={s.methodSpeed}>
           <thead>
             <tr>
               <th>Метод</th>
@@ -399,7 +400,7 @@ export default function L7Nonlinear() {
           <p>
             Корни в положительной полуоси (и симметричные им отрицательные): каждая пара лежит на участке отрицательных значений <M>{tex`\cos 2x`}</M>, поэтому корней бесконечно много:
           </p>
-          <table className={s.num}>
+          <WideTable className={s.labeledNumbers}>
             <thead>
               <tr>
                 <th>Корень</th>
@@ -424,7 +425,7 @@ export default function L7Nonlinear() {
                 ))}
               </tr>
             </tbody>
-          </table>
+          </WideTable>
           <p>
             Уточняем первый корень: <M>{tex`x^*=1{,}1832071966\ldots`}</M> на отрезке{' '}
             <M>{tex`[1;\,1{,}2]`}</M>.
@@ -599,7 +600,7 @@ export default function L7Nonlinear() {
               height={300}
             />
           </div>
-          <table className={s.num}>
+          <table className={s.methodResults}>
             <thead>
               <tr>
                 <th>Метод</th>

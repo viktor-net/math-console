@@ -49,10 +49,6 @@
 
   --radius: 16px;
   --radius-sm: 11px;
-  /* Мера строки для блоков (Аналогия, Пример, Тезис, Определение, Теорема
-     и т. п.): блок не растягивается на всю ширину экрана. Блоки, внутри
-     которых таблица или код, ограничение снимают. */
-  --meas: 74ch;
   --nav-w: 320px;
   --shadow-sm: 0 1px 2px rgba(75, 88, 108, 0.05);
   --shadow-md: 0 10px 24px -12px rgba(75, 88, 108, 0.18);
@@ -122,27 +118,18 @@
     overflow-wrap: break-word;
   }
 
-  /* Широкая таблица прокручивается внутри себя, а не растягивает страницу.
-   Таблица — цельный блок с одним контуром: углы прямые, внешние границы
-   ячеек сняты, остаётся внутренняя сетка.
-   Ширина по содержимому: таблица не занимает всю доступную ширину, если
-   в этом нет нужды. Растянуть её можно классом-модификатором. */
+  /* Узкие таблицы занимают ширину сетки. Если места мало, прокручивается сама таблица. */
   table {
     border-collapse: collapse;
     display: block;
     width: fit-content;
     max-width: 100%;
     overflow-x: auto;
-    margin: 0.6em 0 1.1em;
+    margin: 0.6em auto 1.1em;
     font-size: 0.95em;
     background: var(--bg-card);
     border: 1px solid var(--border-strong);
     border-radius: 0;
-  }
-
-  /* Таблица, которой нужна вся ширина (много колонок, длинный текст). */
-  table.wide {
-    width: 100%;
   }
 
   th,
@@ -204,9 +191,6 @@
     overflow-y: hidden;
     padding: 2px 0;
   }
-}
-[data-reading] :is(p, li) {
-  max-width: var(--meas);
 }
 [data-reading] :is(section, article, div) {
   min-width: 0;

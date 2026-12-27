@@ -45,7 +45,7 @@ function MarkovDemo() {
         <p>
           <b>Матрица переходов</b> <M>{tex`P=(p_{ij})`}</M>, строка — «откуда», столбец — «куда»:
         </p>
-        <table className={s.num}>
+        <table className={s.labeledNumbers}>
           <thead>
             <tr>
               <th />
@@ -322,7 +322,7 @@ SELECT sum(p_h * p_a_given_h) FROM hypotheses;`}
           </p>
         </Def>
         <Def title="Закон распределения дискретной СВ">
-          <table className={s.num}>
+          <table className={s.labeledNumbers}>
             <tbody>
               <tr>
                 <th>

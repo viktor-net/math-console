@@ -73,6 +73,14 @@ export function Sub({ id, title, children }: { id?: string; title: string } & Ch
   )
 }
 
+export function WideTable({ className, children }: { className: string } & Children) {
+  return (
+    <div className={styles.wideTable}>
+      <table className={className}>{children}</table>
+    </div>
+  )
+}
+
 export function MaterialRow({ items }: { items: Material[] }) {
   return (
     <span className={styles.materialRow}>
@@ -261,15 +269,6 @@ export function Answer({ children }: Children) {
   )
 }
 
-export function Spoiler({ title, children }: { title: string } & Children) {
-  return (
-    <details className={styles.spoiler}>
-      <summary>{title}</summary>
-      <div className={styles.spoilerBody}>{children}</div>
-    </details>
-  )
-}
-
 export function Pill({ children, color }: { color?: string } & Children) {
   return (
     <span className={styles.pill} style={{ ['--pc' as string]: color ?? 'var(--accent)' }}>
@@ -282,7 +281,7 @@ export function Grid({ children, min = 260 }: { min?: number } & Children) {
   return (
     <div
       className={styles.grid}
-      style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${min}px, 1fr))` }}
+      style={{ gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, ${min}px), 1fr))` }}
     >
       {children}
     </div>

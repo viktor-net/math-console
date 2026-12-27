@@ -2,7 +2,7 @@
   white-space: nowrap;
 }
 
-@container (max-width: 380px) {
+@container (max-width: 620px) {
   .inline {
     white-space: normal;
   }

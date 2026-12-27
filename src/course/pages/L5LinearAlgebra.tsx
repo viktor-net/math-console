@@ -15,6 +15,7 @@ import {
   Thesis,
   Thm,
   Warn,
+  WideTable,
 } from '../components/Blocks'
 import { Plot } from '../components/Plot'
 import { M, MB, tex } from '../components/Tex'
@@ -48,39 +49,37 @@ const conv = [
 
 function IterTable({ rows }: { rows: typeof jacobi }) {
   return (
-    <div style={{ overflowX: 'auto' }}>
-      <table className={s.num}>
-        <thead>
-          <tr>
-            <th>k</th>
-            <th>
-              <M>{tex`x_1^{(k)}`}</M>
-            </th>
-            <th>
-              <M>{tex`x_2^{(k)}`}</M>
-            </th>
-            <th>
-              <M>{tex`x_3^{(k)}`}</M>
-            </th>
-            <th>
-              <M>{tex`\|x^{(k)}-x^{(k-1)}\|_c`}</M>
-            </th>
-            <th>
-              <M>{tex`\varepsilon^{(k)}`}</M>
-            </th>
+    <WideTable className={s.num}>
+      <thead>
+        <tr>
+          <th>k</th>
+          <th>
+            <M>{tex`x_1^{(k)}`}</M>
+          </th>
+          <th>
+            <M>{tex`x_2^{(k)}`}</M>
+          </th>
+          <th>
+            <M>{tex`x_3^{(k)}`}</M>
+          </th>
+          <th>
+            <M>{tex`\|x^{(k)}-x^{(k-1)}\|_c`}</M>
+          </th>
+          <th>
+            <M>{tex`\varepsilon^{(k)}`}</M>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr key={r[0]}>
+            {r.map((c, i) => (
+              <td key={i}>{c}</td>
+            ))}
           </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r[0]}>
-              {r.map((c, i) => (
-                <td key={i}>{c}</td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+        ))}
+      </tbody>
+    </WideTable>
   )
 }
 
@@ -388,7 +387,7 @@ x_1&=\frac{0{,}2-2{,}8\,x_2-1{,}9\,x_3}{3{,}1}=\frac{-11738}{9497}\approx-1{,}23
             </p>
           </Sub>
           <Answer>
-            <M>{tex`x^{(6)}\approx(-1{,}235956;\ -1{,}431097;\ 4{,}230796)^T`}</M>, фактическая погрешность{' '}
+            <M>{tex`x^{(6)}\approx(-1{,}235956;\ \allowbreak -1{,}431097;\ \allowbreak 4{,}230796)^T`}</M>, фактическая погрешность{' '}
             <M>{tex`\|x^{(6)}-x^*\|_c\approx1{,}4\cdot10^{-5}`}</M>.
           </Answer>
         </Task>
@@ -403,7 +402,7 @@ x_3^{(1)}&=4{,}102041+0{,}061224\,\mathbf{(-1{,}201352)}-0{,}142857\,\mathbf{(-1
           <p>(жирным — уже обновлённые значения текущей итерации). Таблица:</p>
           <IterTable rows={seidel} />
           <Answer>
-            <M>{tex`x^{(4)}\approx(-1{,}235969;\ -1{,}431084;\ 4{,}230810)^T`}</M> — совпадает с точным решением до 6
+            <M>{tex`x^{(4)}\approx(-1{,}235969;\ \allowbreak -1{,}431084;\ \allowbreak 4{,}230810)^T`}</M> — совпадает с точным решением до 6
             знаков за 4 итерации.
           </Answer>
           <Note>
@@ -425,7 +424,7 @@ x_3^{(1)}&=4{,}102041+0{,}061224\,\mathbf{(-1{,}201352)}-0{,}142857\,\mathbf{(-1
             yTicks={[-6, -5, -4, -3, -2, -1, 0]}
             height={260}
           />
-          <table>
+          <table className={s.iterations}>
             <thead>
               <tr>
                 <th>Метод</th>
