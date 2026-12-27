@@ -46,6 +46,28 @@ test('Статика', () => {
   }
 })
 
+test('Словарь показывает примеры и типы без переключателей', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' })
+    await page.addInitScript(() => {
+      localStorage.setItem('math-console.notation.v1', JSON.stringify({ code: false, types: false }))
+    })
+    await page.goto(pathToFileURL('dist/index.html').href + '#/notation')
+    const row = page.locator('tbody tr').filter({ hasText: 'A.IsProperSubsetOf(B)' }).first()
+    await row.waitFor()
+    assert.equal(await page.getByRole('switch').count(), 0)
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 900 })
+      assert.ok(await row.locator('code[data-lang="cs"]').isVisible())
+      assert.ok(await row.locator('code[data-lang="sql"]').isVisible())
+      assert.ok(await row.locator('dl').getByText('bool', { exact: true }).isVisible())
+    }
+  } finally {
+    await browser.close()
+  }
+})
+
 test('Материалы преподавателя включают 12 лекций, 11 заданий и задачник первой главы', () => {
   const files = ['program.pdf', 'questions.pdf']
   for (let n = 1; n <= 12; n++) {

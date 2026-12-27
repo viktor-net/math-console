@@ -7,6 +7,39 @@
   width: fit-content;
   max-width: 100%;
 }
+[data-book] .tableWrap {
+  overflow: visible;
+  width: 100%;
+}
+[data-book] .tableWrap .table {
+  width: 100%;
+  table-layout: fixed;
+  font-size: 8.5pt;
+}
+[data-book] .tableWrap .table th:first-child {
+  width: 19%;
+}
+[data-book] .table[data-columns='5'] th:nth-child(2) {
+  width: 16%;
+}
+[data-book] .table[data-columns='5'] th:nth-child(4) {
+  width: 24%;
+}
+[data-book] .table[data-columns='4'] th:nth-child(4) {
+  width: 34%;
+}
+[data-book] .table :is(code, .hint, .types) {
+  font-size: 8pt;
+}
+[data-book] .table :is(.read, .dim, .line, .hint, .types) {
+  line-height: 1.3;
+}
+[data-book] .types dd + dt {
+  margin-top: 2px;
+}
+[data-book] .table th {
+  white-space: normal;
+}
 
 /* Рамка и внешние отступы остаются на обёртке. */
 .tableWrap > .table {
@@ -61,14 +94,97 @@
   font-style: italic;
   vertical-align: middle;
   white-space: normal;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 .table td.dim {
   color: var(--text);
+  font-size: 1.125em;
   text-align: left;
   line-height: 1.48;
   overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+/* Не отдаём ширину всего столбца самой длинной формуле в разделе. */
+.table td.sym > span {
+  display: block;
+  white-space: normal;
+  text-wrap: balance;
+  padding-block: 0.2em;
+}
+@container (width > 760px) {
+  .tableWrap:has(th:nth-child(4)),
+  .tableWrap > .table:has(th:nth-child(4)) {
+    width: 100%;
+    table-layout: fixed;
+  }
+  .table[data-columns='4'] th:first-child {
+    width: 18%;
+  }
+  .table[data-columns='4'] th:nth-child(2) {
+    width: 18%;
+  }
+  .table[data-columns='4'] th:nth-child(4) {
+    width: 35%;
+  }
+  .table[data-columns='5'] th:nth-child(1) {
+    width: 16%;
+  }
+  .table[data-columns='5'] th:nth-child(2) {
+    width: 15%;
+  }
+  .table[data-columns='5'] th:nth-child(4) {
+    width: 25%;
+  }
+  .table[data-columns='5'] th:nth-child(5) {
+    width: 21%;
+  }
+  .tableWrap .table[data-columns='5'] :is(th, td) {
+    padding-inline: 0.53em;
+  }
+  .tableWrap .table[data-columns='5'] {
+    font-size: 0.9rem;
+  }
+}
+@container (760px < width < 960px) {
+  .tableWrap > .table {
+    font-size: 0.89rem;
+  }
+  .tableWrap .table :is(th, td) {
+    padding-inline: 0.48em;
+  }
+  .table[data-columns='4'] th:first-child {
+    width: 21%;
+  }
+  .table[data-columns='4'] th:nth-child(2) {
+    width: 19%;
+  }
+  .table[data-columns='4'] th:nth-child(4) {
+    width: 33%;
+  }
+  .table[data-columns='5'] th:nth-child(1) {
+    width: 17.5%;
+  }
+  .table[data-columns='5'] td.sym {
+    font-size: 0.97em;
+  }
+  .table[data-columns='5'] th:nth-child(2) {
+    width: 18%;
+  }
+  .table[data-columns='5'] th:nth-child(4) {
+    width: 23%;
+  }
+  .table[data-columns='5'] th:nth-child(5) {
+    width: 22%;
+  }
+  .tableWrap .table[data-columns='5'] :is(th, td) {
+    padding-inline: 0.4em;
+  }
+  .tableWrap .table[data-columns='5'] {
+    font-size: 0.865rem;
+  }
 }
 .references {
   display: inline-flex;
@@ -76,18 +192,6 @@
   gap: 6px 14px;
   font-size: 0.86rem;
   font-weight: 500;
-}
-.guideLink {
-  border: none;
-  padding: 0;
-  background: none;
-  font: inherit;
-  color: var(--accent);
-  text-align: left;
-  cursor: pointer;
-}
-.guideLink:hover {
-  text-decoration: underline;
 }
 .visuallyHidden {
   position: absolute;
@@ -97,59 +201,99 @@
   overflow: hidden;
   white-space: nowrap;
 }
-/* --- .NET · SQL: две независимые записи в одной колонке --- */
-.net {
+
+/* Длинный код и типы переносятся без уменьшения кегля. */
+.table td.net,
+.table td.signature {
   min-width: 0;
-  vertical-align: top;
-}
-
-/* Записи .NET и SQL: по умолчанию друг под другом, но если две короткие
-   влезают в одну строку — разрешаем встать рядом, а не заставляем
-   обязательно спускаться вниз. */
-.netList {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 0.3rem;
-}
-
-.netList code {
-  max-width: 100%;
-  font-size: 0.8rem;
-  background: var(--bg-code);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 0.1rem 0.4rem;
-  white-space: normal;
+  vertical-align: middle;
+  line-height: 1.45;
   overflow-wrap: anywhere;
-  color: var(--csharp);
 }
-
-.netList code.sql {
-  color: var(--sql);
-  /* Метка языка: цветом одним тут не обойтись — записи соседствуют. */
-  border-color: color-mix(in srgb, var(--sql) 30%, var(--border));
+.sample {
+  display: grid;
+  gap: 5px;
+  padding: 3px 0;
 }
-
-.netList code.cs {
-  border-color: color-mix(in srgb, var(--csharp) 30%, var(--border));
+.line {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  column-gap: 4px;
+  align-items: baseline;
 }
-
-/* Код в ячейках переносится: длинные конструкции не должны выходить
-   за границу столбца. */
-.table code {
+.language {
+  font-size: 0.71rem;
+  font-weight: 700;
+  letter-spacing: 0.025em;
+  color: #536888;
+}
+.net code,
+.signature code {
+  border: none;
+  background: none;
+  font-size: 0.82rem;
+  color: #274c89;
   white-space: normal;
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+.net code[data-lang='sql'] {
+  color: #3c6174;
+}
+.types {
+  margin: 0;
+  font-size: 0.795rem;
+  line-height: 1.4;
+}
+.types dt {
+  color: #546882;
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+.types dd + dt {
+  margin-top: 5px;
+}
+.types dd {
+  margin: 0;
+  min-width: 0;
+}
+.types code {
+  color: var(--text-strong);
+  font-size: inherit;
+}
+.table[data-columns='5'] .line {
+  display: block;
+}
+.table[data-columns='5'] .language {
+  margin-right: 7px;
+}
+.table[data-columns='5'] .net code {
+  font-size: 0.795rem;
+}
+.table [data-column-offset] td:first-child {
+  border-left: 1px solid var(--border);
+}
+.hint {
+  font-size: 0.81rem;
+  line-height: 1.45;
+  color: #576c84;
+}
+.kind {
+  font-weight: 600;
+}
+.dim > .hint {
+  margin-top: 5px;
 }
 
 header.heading {
   --count-size: 29px;
-  --search-width: clamp(170px, 55cqi - 150px, 336px);
-  grid-template-columns: minmax(0, 1fr) var(--search-width) minmax(0, 1fr);
+  --action-font-size: 13px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
 }
 .sectionFilter {
   composes: filters from './Roadmap.module.css';
-  min-width: 0;
-  padding-left: 38px;
+  flex: none;
+  max-width: 42%;
 }
 .sectionOption {
   composes: sectionOption from './Roadmap.module.css';
@@ -169,32 +313,32 @@ header.heading {
   composes: count from './Roadmap.module.css';
 }
 .heading .searchGroup {
-  width: 100%;
-  gap: 12px;
+  justify-self: stretch;
+  justify-content: center;
+  gap: 8px;
 }
-.heading .search {
-  width: 100%;
-}
-@container (width < 620px) {
+@container (width < 790px) {
   header.heading {
-    grid-template-columns: minmax(0, 1fr) minmax(132px, 40%);
-  }
-  .heading h1 {
-    grid-column: 1 / -1;
-  }
-  .heading .sectionFilter {
-    padding-left: 35px;
+    grid-template-columns: minmax(0, 1fr) auto;
   }
   .heading .searchGroup {
-    gap: 8px;
+    grid-area: 2 / 1 / 3 / -1;
   }
   .heading .count {
     display: grid;
   }
 }
+@container (width < 370px) {
+  .heading > button {
+    font-size: 12px;
+  }
+}
+@container (width < 318px) {
+  .heading h1 {
+    font-size: 19px;
+  }
+}
 @media print {
-  .guideLink,
-  .heading .sectionFilter,
   .heading .searchGroup {
     display: none;
   }
@@ -203,7 +347,7 @@ header.heading {
   }
 }
 
-@container (max-width:620px) {
+@container (max-width:760px) {
   .tableWrap {
     width: 100%;
     border-radius: 8px;
@@ -252,10 +396,47 @@ header.heading {
     overflow-wrap: anywhere;
   }
   .tableWrap .table tbody tr td.sym {
-    overflow: auto;
     color: var(--text-strong);
   }
-  .tableWrap .table tbody tr td.net:has([aria-label]) {
+  .tableWrap .table tbody tr td.net {
+    border-top: 1px solid var(--border);
+    padding-top: 7px;
+    margin-top: 5px;
+  }
+  .tableWrap .table tbody tr td.signature {
+    border-radius: 6px;
+    background-color: var(--bg-code);
+    padding: 8px 10px;
+    margin: 5px 0;
+  }
+  .tableWrap .table tbody tr td:has(.empty) {
     display: none;
+  }
+  .tableWrap .table tbody tr:has(+ [data-column-offset]) {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+  .tableWrap .table tbody tr[data-column-offset] {
+    padding-top: 0;
+  }
+  .tableWrap .table tbody tr[data-column-offset] td:first-child {
+    border-left: none;
+  }
+  .types {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    align-items: baseline;
+    gap: 5px;
+  }
+  .types dd + dt {
+    margin-top: 0;
+  }
+}
+@container (width < 400px) {
+  .types {
+    display: block;
+  }
+  .types dd + dt {
+    margin-top: 5px;
   }
 }

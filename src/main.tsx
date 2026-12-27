@@ -32,13 +32,14 @@ function highlightColumn({ target, relatedTarget, pointerType, type }: PointerEv
   if (!table) return
 
   // В строке итогов перед числом может быть объединённая подпись.
-  let column = 0
+  // Варианты одной формулы делят первые ячейки через rowSpan.
+  let column = Number(cell.parentElement?.dataset.columnOffset ?? 0)
   for (const item of (cell.parentElement as HTMLTableRowElement).cells) {
     if (item === cell) break
     column += item.colSpan
   }
   for (const row of table.rows) {
-    let index = 0
+    let index = Number(row.dataset.columnOffset ?? 0)
     for (const item of row.cells) {
       if (index === column && item.colSpan === 1) {
         item.toggleAttribute('data-hover-column', type === 'pointerover')
