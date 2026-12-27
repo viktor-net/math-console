@@ -468,22 +468,3 @@
     font-size: 1em;
   }
 }
-
-.pill {
-  display: inline-block;
-  font-size: 0.74rem;
-  font-weight: 650;
-  padding: 0.1rem 0.55rem;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--pc) 36%, var(--border));
-  color: color-mix(in srgb, var(--pc) 88%, var(--text));
-  margin: 0.1rem 0.2rem 0.1rem 0;
-  white-space: nowrap;
-}
-
-/* -------------------------------- карточки ----------------------------- */
-.grid {
-  display: grid;
-  gap: 0.9rem;
-  margin: 1rem 0;
-}

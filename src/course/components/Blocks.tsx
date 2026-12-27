@@ -247,25 +247,6 @@ export function Answer({ children }: Children) {
   )
 }
 
-export function Pill({ children, color }: { color?: string } & Children) {
-  return (
-    <span className={styles.pill} style={{ ['--pc' as string]: color ?? 'var(--accent)' }}>
-      {children}
-    </span>
-  )
-}
-
-export function Grid({ children, min = 260 }: { min?: number } & Children) {
-  return (
-    <div
-      className={styles.grid}
-      style={{ gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, ${min}px), 1fr))` }}
-    >
-      {children}
-    </div>
-  )
-}
-
 export function Card({ title, children, color }: { title: ReactNode; color?: string } & Children) {
   return (
     <div className={styles.card} style={{ ['--cc' as string]: color ?? 'var(--accent)' }}>
