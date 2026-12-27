@@ -407,13 +407,59 @@
     gap: 1px;
   }
 }
+/* Нулевые поля сверху и снизу скрывают дату, время и URL браузера.
+   Место для своих колонтитулов оставляем на каждой странице через padding. */
+@page {
+  margin: 0 10mm;
+  @bottom-right {
+    margin-top: -12mm;
+    content: counter(page) ' / ' counter(pages);
+    font: 8pt Arial, sans-serif;
+    color: #56687d;
+  }
+}
 @media print {
   aside,
-  .actions {
+  .chapterNav .modes,
+  .actions,
+  .printBook {
     display: none;
+  }
+  .chapterHead {
+    display: flex;
+  }
+  .chapterHead h1 {
+    font-size: 24px;
+  }
+  .chapterNav,
+  .chapterTools {
+    display: contents;
   }
   .app {
     display: block;
+    box-decoration-break: clone;
+    padding: 10mm 0 12mm;
+  }
+  .app::before,
+  .app::after {
+    position: fixed;
+    left: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font: 8pt/12mm Arial, sans-serif;
+    color: var(--muted);
+  }
+  .app::before {
+    content: attr(data-print-title);
+    top: 0;
+    right: 0;
+    text-align: center;
+  }
+  .app::after {
+    content: attr(data-print-url);
+    bottom: 0;
+    max-width: 90%;
   }
   .main {
     width: 100%;
@@ -436,6 +482,17 @@
 @media (max-width: 700px) {
   .main {
     padding: 16px 13px;
+  }
+}
+@media screen {
+  .main:has(> .chapterHead) {
+    padding-top: clamp(12px, 1.15vw, 19px);
+    width: min(100%, 1460px);
+  }
+  /* Даём место обеим группам вкладок, сохраняя ширину текста и расчётов. */
+  .chapterHead ~ :is(article, section, div) {
+    max-width: calc(var(--page-width) - 2 * var(--page-inset));
+    margin-inline: auto;
   }
 }
 .reading {

@@ -13,6 +13,7 @@ import { TeacherMaterials } from './course/TeacherMaterials'
 import { blobUrl } from './course/materials'
 import { chapterFiles } from './course/originals'
 import { Navigation, references } from './Navigation'
+import { printUrl } from './printUrl'
 import { PdfLabel, PrintButton, PrintTabButton } from './PrintButton'
 import { sheetTitles } from './sheets'
 import { SheetPage } from './SheetPage'
@@ -238,6 +239,7 @@ function App() {
   const review = /^#\/exam\/([a-z-]+)$/.exec(hash)?.[1]
   const ref = references.find((r) => r.href === (review ? '#/exam' : hash)) ?? references[0]
   const path = chapter ? link(chapter.n) : ref.href
+  const title = (chapter ? chapter.title + ' · ' + modes[mode] : ref.label) + ' · Вычислительная консоль'
   useEffect(() => {
     function navigate() {
       setHash(location.hash)
@@ -257,11 +259,10 @@ function App() {
     if (review) document.getElementById(review)?.scrollIntoView()
   }, [review])
   useEffect(() => {
-    document.title =
-      (chapter ? chapter.title + ' · ' + modes[mode] : ref.label) + ' · Вычислительная консоль'
-  }, [chapter, mode, ref])
+    document.title = title
+  }, [title])
   return (
-    <div className={a.app}>
+    <div className={a.app} data-print-title={title} data-print-url={printUrl(location)}>
       <Navigation path={path} mode={mode} />
       <main
         className={path === '#/map' ? `${a.main} ${a.mapMain}` : a.main}
