@@ -74,12 +74,20 @@ export function buildMesh(section: boolean) {
       points.push({ x, y, z, light, phase, u: 0, v: 0, depth: 0 })
     }
   }
-  return { section, stretch, points }
+  return { section, stretch, points, floor: floorZ, normalized: false }
 }
 export type Mesh = ReturnType<typeof buildMesh>
 
-export function camera(mesh: Mesh, w: number, h: number, yaw: number, pitch: number, stride = 1) {
-  const { section, stretch, points } = mesh
+export function camera(
+  mesh: Mesh,
+  w: number,
+  h: number,
+  yaw: number,
+  pitch: number,
+  stride = 1,
+  zoom = 1,
+) {
+  const { section, stretch, points, floor } = mesh
   const ax = Math.cos(yaw),
     ay = Math.sin(yaw),
     up = Math.cos(pitch),
@@ -97,7 +105,7 @@ export function camera(mesh: Mesh, w: number, h: number, yaw: number, pitch: num
       l = Math.min(l, u)
       r = Math.max(r, u)
       t = Math.min(t, v)
-      b = Math.max(b, section ? v : -d * forward - stretch * floorZ * up)
+      b = Math.max(b, section ? v : -d * forward - stretch * floor * up)
     }
   if (section) {
     for (const [x, y] of corners) {
@@ -109,7 +117,7 @@ export function camera(mesh: Mesh, w: number, h: number, yaw: number, pitch: num
       b = Math.max(b, v + 1.25 * stretch * up)
     }
   }
-  const scale = Math.min((w - (w < 450 ? 32 : 60)) / (r - l), (h - 58) / (b - t))
+  const scale = zoom * Math.min((w - (w < 450 ? 32 : 60)) / (r - l), (h - 58) / (b - t))
   const ox = (w - scale * (l + r)) / 2,
     oy = (h - scale * (b + t)) / 2 + (section ? -5 : 2)
   const project = (x: number, y: number, z = objective([x, y])): Point => [
