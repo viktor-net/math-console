@@ -27,13 +27,15 @@ function useOutline(path: string, mode: Mode) {
         setActive(i)
         return
       }
-      while (i > 0 && list[i].el.getBoundingClientRect().top > 100) i--
+      // В решении заголовок листов и подпись первой страницы стоят близко.
+      const threshold = mode === 'solution' ? 48 : 100
+      while (i > 0 && list[i].el.getBoundingClientRect().top > threshold) i--
       setActive(Math.max(0, i))
     }
     function collect() {
       const selector =
         mode === 'solution' && main.querySelector('[data-task]')
-          ? '[data-task]'
+          ? '[data-task], #sheets [data-section-title]'
           : mode === 'solution'
             ? '[data-section-title],h3'
             : mode === 'lab'
@@ -104,7 +106,8 @@ export function Navigation({ path, mode }: { path: string; mode: Mode }) {
     if (!el) return
     const observer = new ResizeObserver(([entry]) => {
       const h = parseFloat(getComputedStyle(el).lineHeight)
-      if (h > 0) resize(Math.max(1, Math.floor(entry.contentRect.height / h)))
+      // Высота блока с дробным шагом строк может округлиться вниз на долю пикселя.
+      if (h > 0) resize(Math.max(1, Math.floor((entry.contentRect.height + 0.1) / h)))
     })
     observer.observe(el)
     return () => observer.disconnect()
@@ -181,9 +184,7 @@ export function Navigation({ path, mode }: { path: string; mode: Mode }) {
               <Icon size={15} strokeWidth={1.7} />
               <span>{label}</span>
               {n && (
-                <small
-                  title={n === 12 ? 'Лекция 12 · только теория' : 'Лекция и практическая работа № ' + n}
-                >
+                <small title={n === 12 ? 'Только теория' : 'Лекция и практическая работа № ' + n}>
                   {n}
                 </small>
               )}
@@ -209,7 +210,11 @@ export function Navigation({ path, mode }: { path: string; mode: Mode }) {
             </div>
           )}
         </div>
-        <div ref={pane} className={s.toc}>
+        <div
+          ref={pane}
+          className={s.toc}
+          style={{ flexBasis: `calc(${Math.max(1, items.length)} * var(--section-row))` }}
+        >
           {items.slice(start, start + count).map(({ label }, i) => (
             <button
               type="button"
@@ -221,20 +226,18 @@ export function Navigation({ path, mode }: { path: string; mode: Mode }) {
               <span>{label}</span>
             </button>
           ))}
-          {!items.length && (
-            <span className={s.empty}>
-              {mode === 'pdf' ? 'Чистовые листы А4' : 'Нет отдельных разделов'}
-            </span>
-          )}
+          {!items.length && <span className={s.empty}>Нет отдельных разделов</span>}
         </div>
-      </div>
-      <Surface />
-      <div className={s.subject}>
-        Математическое моделирование
-        <br />
-        Численные методы
-        <br />
-        Комплексы программ
+        <div className={s.footer}>
+          <Surface />
+          <div className={s.subject}>
+            Математическое моделирование
+            <br />
+            Численные методы
+            <br />
+            Комплексы программ
+          </div>
+        </div>
       </div>
     </aside>
   )

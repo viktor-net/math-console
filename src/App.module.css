@@ -63,7 +63,7 @@
   min-height: 100dvh;
 }
 .main {
-  container-type: inline-size;
+  container: page / inline-size;
   min-width: 0;
   width: min(100%, 1260px);
   padding: 34px clamp(24px, 3.15vw, 58px) 32px;
@@ -100,24 +100,19 @@
   grid-template-rows: minmax(50px, auto);
   margin-bottom: 20px;
 }
-.meta,
+.chapterModes,
 .actions,
-.actions button,
-.footer,
-.footer a {
+.actions button {
   display: flex;
   align-items: center;
   gap: 8px;
 }
-.meta {
-  grid-column: 1 / -1;
-  white-space: nowrap;
-  font-size: 14px;
-  color: var(--blue-deep);
-  font-weight: 750;
-  gap: 13px;
+.chapterModes {
+  min-width: 0;
+  gap: clamp(6px, 1.2cqi, 14px);
 }
-.meta span {
+.variant {
+  white-space: nowrap;
   font-size: 12px;
   color: #52647a;
   padding: 3px 10px;
@@ -157,25 +152,12 @@
   min-width: 36px;
   justify-content: center;
 }
-.footer {
-  justify-content: space-between;
-  margin: 24px 0 0;
-  font-size: 13px;
-  color: var(--muted);
-}
-.footer a[href] {
-  padding: 8px 0;
-}
-.footer a:last-child {
-  margin-left: auto;
-}
-.footer a:hover {
-  color: var(--blue);
-}
 @container (max-width: 1120px) {
   .modes label {
     font-size: 13px;
   }
+}
+@container page (max-width: 960px) {
   .actions button span {
     display: none;
   }
@@ -184,7 +166,7 @@
     padding: 0;
   }
 }
-@container (min-width: 650px) and (max-width: 870px) {
+@container page (min-width: 730px) and (max-width: 870px) {
   .head {
     column-gap: 8px;
   }
@@ -201,16 +183,18 @@
     min-width: 28px;
   }
 }
-@container (width < 650px) {
+@container (width < 730px) {
   .head {
     grid-template-columns: minmax(0, 1fr) auto;
     margin-bottom: 16px;
     grid-template-rows: minmax(36px, auto);
   }
-  .modes {
+  .chapterModes {
     grid-column: 1 / -1;
     grid-row: 2;
-    --segmented-padding-inline: clamp(5px, 10cqi - 35px, 16px);
+  }
+  .modes {
+    --segmented-padding-inline: clamp(5px, 10cqi - 34px, 16px);
   }
   .head h1 {
     font-size: clamp(21px, 6.5cqi, 24px);
@@ -225,11 +209,22 @@
   .modes label {
     font-size: 12px;
   }
+  .variant {
+    padding-inline: 6px;
+  }
+}
+@container (max-width: 330px) {
+  .labModes {
+    --segmented-padding-inline: 3px;
+  }
+  .labModes label,
+  .variant {
+    font-size: 11px;
+  }
 }
 @media print {
   aside,
-  .actions,
-  .footer {
+  .actions {
     display: none;
   }
   .app {
@@ -270,6 +265,14 @@
   display: grid;
   gap: 14px;
 }
+.solutionSheets {
+  margin-top: 24px;
+  scroll-margin-top: 24px;
+}
+.solutionSheets h2 {
+  font-size: 20px;
+  color: var(--ink);
+}
 .sheetBar,
 .documentLinks {
   display: flex;
@@ -279,12 +282,106 @@
   font-size: 14px;
   color: var(--muted);
 }
-.sheetBar a {
+.documentLinks a {
   display: inline-flex;
   align-items: center;
   gap: 7px;
   font-weight: 700;
   color: var(--blue-deep);
+}
+.actions .documentLinks {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+.actions .documentLinks a {
+  min-height: 36px;
+}
+.documents {
+  flex: none;
+}
+.documents > details {
+  display: none;
+}
+.documents > div {
+  padding: 2px 0;
+}
+.chapterModes:has(.documents) [role='radiogroup'] {
+  --segmented-padding-inline: clamp(5px, 2cqi - 13px, 10px);
+}
+.chapterModes:has(.documents) label {
+  font-size: 13px;
+}
+/* Подписи действий занимают только место, оставшееся после названия и вкладок. */
+.head:has(.documentLinks) {
+  --actions-width: 72px;
+}
+.head:has(.documentLinks + button) {
+  --actions-width: 112px;
+}
+.head:has(.documentLinks) .actions {
+  container: pdf-actions / inline-size;
+  justify-self: stretch;
+  justify-content: flex-end;
+}
+@container (width >= 730px) {
+  .head:has(.documentLinks) {
+    grid-template-columns: minmax(0, max-content) max-content minmax(var(--actions-width), 1fr);
+  }
+}
+@container (width < 730px) {
+  .head:has(.documentLinks) {
+    grid-template-columns: minmax(0, 1fr) var(--actions-width);
+  }
+  .head:has(.documentLinks) .actions {
+    gap: 0;
+  }
+}
+@container pdf-actions (width < 310px) {
+  .actions button span {
+    display: none;
+  }
+  .actions button {
+    padding: 0;
+  }
+  .actions .documentLinks {
+    font-size: 13px;
+    gap: 10px;
+  }
+}
+@container pdf-actions (width < 260px) {
+  .actions .documentLinks {
+    gap: 0;
+  }
+  .actions .documentLinks a {
+    width: 36px;
+    justify-content: center;
+  }
+  .actions .documentLinks span {
+    display: none;
+  }
+}
+@container (width < 900px) {
+  .chapterModes:has(.documents) label {
+    font-size: 12px;
+  }
+}
+@container (width < 460px) {
+  .documents > div {
+    display: none;
+  }
+  .documents > details {
+    display: block;
+    --action-padding-inline: 3px;
+    --action-font-size: 12px;
+  }
+}
+@container (width < 340px) {
+  .chapterModes:has(.documents) [role='radiogroup'] {
+    --segmented-padding-inline: 3px;
+  }
+  .chapterModes:has(.documents) label {
+    font-size: 11px;
+  }
 }
 .sheetBar > :first-child {
   margin-right: auto;
@@ -357,7 +454,9 @@
   }
 }
 @media print {
+  .documents,
   .modes,
+  .solutionSheets,
   .sheetBar {
     display: none;
   }

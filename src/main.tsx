@@ -1,17 +1,20 @@
 import { createRoot } from 'react-dom/client'
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { Button } from '@reon-iam/ui-kit/Button/Button'
-import { SegmentedControl } from '@reon-iam/ui-kit/controls'
-import { ArrowLeft, ArrowRight, CodeXml, Download, ExternalLink, Printer, RotateCcw } from 'lucide-react'
+import { SegmentedControl, SingleChoiceFilter } from '@reon-iam/ui-kit/controls'
+import { Tabs } from './Controls'
+import { CodeXml, Download, ExternalLink, FileText, Printer, RotateCcw } from 'lucide-react'
 import '@fontsource-variable/inter'
 import '../vendor/ui-kit/src/uiTheme.css'
 import './course/index.css'
 import { ReadingMode } from './course/components/Blocks'
 import { TeacherMaterials } from './course/TeacherMaterials'
+import { blobUrl } from './course/materials'
+import { chapterFiles } from './course/originals'
 import { Navigation, references } from './Navigation'
 import { sheetPages, pageImage } from './sheets'
 import { Code } from './SourceDialog'
-import { available, chapters, link, modes, parse, type Chapter, type Mode } from './chapters'
+import { available, link, modes, parse, type Chapter, type Mode } from './chapters'
 import Roadmap from './course/pages/Roadmap'
 import Notation from './course/pages/Notation'
 import ExamRest from './course/pages/ExamRest'
@@ -44,22 +47,36 @@ function highlightColumn({ target, relatedTarget, pointerType, type }: PointerEv
   }
 }
 
+function scrollToSheets() {
+  document.getElementById('sheets')?.scrollIntoView()
+}
+
+function PdfLinks({ url, file }: { url: string; file: string }) {
+  return (
+    <div className={a.documentLinks}>
+      <a href={url} target="_blank" rel="noopener" aria-label="Открыть PDF" title="Открыть PDF">
+        <ExternalLink size={16} />
+        <span>Открыть PDF</span>
+      </a>
+      <a href={url} download={file} aria-label="Скачать PDF" title="Скачать PDF">
+        <Download size={16} />
+        <span>Скачать PDF</span>
+      </a>
+    </div>
+  )
+}
+
 function Sheet({ n }: { n: number }) {
   const url = './sheets/' + n + '.pdf'
   const length = sheetPages[n - 1]
-  const title = 'Практическая работа № ' + n + ' · А4'
+  const title = 'Листы решения № ' + n + ' · А4'
   return (
-    <section className={a.sheet}>
+    <section id="sheets" className={`${a.sheet} ${a.solutionSheets}`} aria-labelledby="sheets-title">
       <div className={a.sheetBar}>
-        <strong>Чистовой вариант · A4</strong>
-        <a href={url} target="_blank" rel="noopener">
-          <ExternalLink size={16} />
-          Открыть PDF
-        </a>
-        <a download={'Работа № ' + n + '.pdf'} href={url}>
-          <Download size={16} />
-          Скачать PDF
-        </a>
+        <h2 id="sheets-title" data-section-title>
+          Листы PDF
+        </h2>
+        <PdfLinks url={url} file={'Работа № ' + n + '.pdf'} />
       </div>
       {Array.from({ length }, (_, i) => (
         <figure className={a.paper} key={i}>
@@ -71,7 +88,7 @@ function Sheet({ n }: { n: number }) {
             alt={title + ', страница ' + (i + 1)}
             width="1584"
             height="2240"
-            loading={i ? 'lazy' : 'eager'}
+            loading="lazy"
           />
         </figure>
       ))}
@@ -116,13 +133,40 @@ function ChapterTabs({ chapter, mode }: { chapter: Chapter; mode: Mode }) {
 function ChapterPage({ chapter: c, mode }: { chapter: Chapter; mode: Mode }) {
   const [code, showCode] = useState(false)
   const [reset, restart] = useState(0)
+  const [index, select] = useState(0)
   const { n, lab, Read } = c
-  const next = chapters[n]
+  const files = mode === 'sources' ? chapterFiles(n) : null
+  const material = files?.[index]
   return (
     <>
       <PageHeading title={c.title}>
-        <ChapterTabs chapter={c} mode={mode} />
+        <div className={a.chapterModes}>
+          <ChapterTabs chapter={c} mode={mode} />
+          {files && files.length > 1 && (
+            <div className={a.documents}>
+              <Tabs label="Документ" labels={files.map((f) => f.title)} index={index} set={select} />
+              <SingleChoiceFilter
+                groupLabel="Документ"
+                triggerLabel={'Документ — ' + files[index].title}
+                label={files[index].title}
+                value={String(index)}
+                options={files.map((f, i) => ({ key: String(i), label: f.title }))}
+                onChange={(value) => select(Number(value))}
+              />
+            </div>
+          )}
+          {n > 1 && (mode === 'solution' || mode === 'lab') && (
+            <span className={a.variant}>Вариант 2</span>
+          )}
+        </div>
         <div className={a.actions}>
+          {material && <PdfLinks url={blobUrl(material.file)} file={material.file} />}
+          {mode === 'solution' && (
+            <Button onClick={scrollToSheets} aria-label="Листы PDF" title="Перейти к листам PDF">
+              <FileText />
+              <span>Листы PDF</span>
+            </Button>
+          )}
           {lab && (
             <Button onClick={() => showCode(true)} aria-label="Исходный код" title="Исходный код">
               <CodeXml />
@@ -138,22 +182,15 @@ function ChapterPage({ chapter: c, mode }: { chapter: Chapter; mode: Mode }) {
               <RotateCcw />
             </Button>
           )}
-          {mode !== 'pdf' && mode !== 'sources' && (
+          {mode !== 'sources' && (
             <Button aria-label="Печать" title="Печать текущего раздела" onClick={() => window.print()}>
               <Printer />
             </Button>
           )}
         </div>
-        {n > 1 && mode !== 'theory' && mode !== 'sources' && (
-          <div className={a.meta}>
-            Практическая работа № {n} <span>Вариант 2</span>
-          </div>
-        )}
       </PageHeading>
-      {mode === 'sources' ? (
-        <TeacherMaterials n={n} />
-      ) : mode === 'pdf' ? (
-        <Sheet n={n} />
+      {material ? (
+        <TeacherMaterials n={n} material={material} />
       ) : mode === 'lab' && lab ? (
         <div className={s.page}>
           <lab.Page key={reset} />
@@ -166,23 +203,14 @@ function ChapterPage({ chapter: c, mode }: { chapter: Chapter; mode: Mode }) {
           </ReadingMode.Provider>
         </article>
       )}
-      <footer className={a.footer}>
-        <a href={n > 1 ? link(n - 1) : '#/map'}>
-          <ArrowLeft size={16} />
-          {chapters[n - 2]?.short ?? 'Карта кандидатского минимума'}
-        </a>
-        <a href={next ? link(n + 1) : '#/map'}>
-          {next?.short ?? 'Программа экзамена'}
-          <ArrowRight size={16} />
-        </a>
-      </footer>
+      {mode === 'solution' && <Sheet n={n} />}
       {code && lab && <Code file={lab.file} close={() => showCode(false)} />}
     </>
   )
 }
 function App() {
   const [hash, setHash] = useState(location.hash)
-  const { chapter, mode } = parse(hash)
+  const { chapter, mode, showSheets } = parse(hash)
   const review = /^#\/exam\/([a-z-]+)$/.exec(hash)?.[1]
   const ref = references.find((r) => r.href === (review ? '#/exam' : hash)) ?? references[0]
   const path = chapter ? link(chapter.n) : ref.href
@@ -194,6 +222,9 @@ function App() {
     window.addEventListener('hashchange', navigate)
     return () => window.removeEventListener('hashchange', navigate)
   }, [])
+  useEffect(() => {
+    if (showSheets) scrollToSheets()
+  }, [chapter, showSheets])
   useEffect(() => {
     if (review) document.getElementById(review)?.scrollIntoView()
   }, [review])

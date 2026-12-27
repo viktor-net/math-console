@@ -7,7 +7,6 @@ function drawGrid(ctx: CanvasRenderingContext2D, width: number, height: number, 
   const swell = 39 + 4 * Math.sin(phase * 2)
   const scaleY = Math.min(width / 220, height / 158)
   ctx.clearRect(0, 0, width, height)
-  ctx.strokeStyle = '#5ca99f'
   ctx.lineWidth = 0.9
   ctx.beginPath()
   for (const flip of [false, true]) {
@@ -46,6 +45,7 @@ export function Surface() {
       canvas.width = Math.round(width * ratio)
       canvas.height = Math.round(height * ratio)
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+      ctx.strokeStyle = getComputedStyle(canvas).color
       drawGrid(ctx, width, height, phase)
       if (reduced.matches) return
 
