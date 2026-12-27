@@ -6,6 +6,8 @@ import { optimization } from './optimization.ts'
 import { models } from './models.ts'
 import { experiment } from './experiment.ts'
 import { kinds, type Entry, type Group, type Source } from './types.ts'
+import { reviewNotation } from './reviews.ts'
+import type { ReviewKey } from '../reviews.ts'
 
 export const groups: Group[] = [
   ...basics,
@@ -292,8 +294,10 @@ export function sourceKey(source: Source) {
   return 'source-' + source
 }
 
-export function findNotation(query: string, topic = '', scope?: Source): Group[] {
+export function findNotation(query: string, topic = '', scope?: Source | ReviewKey): Group[] {
   if (!query.trim() && !topic && scope === undefined) return groups
+  const review =
+    typeof scope === 'string' && scope !== 'exam' && scope !== 'base' ? reviewNotation[scope] : undefined
   const source = /^(?:глава|лекция|работа|практика)\s*№?\s*(1[0-2]|[1-9])(?=\s|$)/i.exec(query.trim())
   const input = query
     .trim()
@@ -304,12 +308,16 @@ export function findNotation(query: string, topic = '', scope?: Source): Group[]
   const filters = input ? (expression ? [input] : input.split(/\s+/)).map(matches) : []
   const complete = input && filters.length > 1 ? matches(input) : null
   return index.flatMap(({ group, entries }) => {
-    const rows = group.rows.filter(([, , , extra], i) => {
+    const selected = review?.[group.title]
+    if (review && !selected) return []
+    const rows = group.rows.filter(([symbol, , , extra], i) => {
       const sources = extra?.sources ?? group.sources
+      if (selected && selected !== true && !selected.includes(symbol)) return false
       // Общие знаки доступны при поиске по всему курсу, в главе показываем её собственные обозначения.
       if (
+        !review &&
         scope !== undefined &&
-        (!sources.includes(scope) || (scope !== 'base' && sources.includes('base')))
+        (!sources.some((s) => s === scope) || (scope !== 'base' && sources.includes('base')))
       )
         return false
       if (source && !sources.includes(Number(source[1]))) return false

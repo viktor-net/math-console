@@ -14,6 +14,7 @@ import { Symbols } from '../Lesson'
 import a from '../../App.module.css'
 import styles from './Notation.module.css'
 import { chapters, link } from '../../chapters'
+import type { ReviewKey } from '../reviews'
 import { findNotation, groups, sourceKey } from '../notation/search'
 import { kinds, type CodeExample, type Entry, type Group, type Source } from '../notation/types'
 import { exampleColumns } from '../notation/display'
@@ -127,7 +128,7 @@ function Signature({ example }: { example: CodeExample }) {
   )
 }
 
-export default function Notation({ chapter }: { chapter?: number }) {
+export default function Notation({ chapter }: { chapter?: number | ReviewKey }) {
   const [query, search] = useState('')
   const [topic, select] = useState('')
   const [tab, setTab] = useState(bookMode ? 'all' : 'base')

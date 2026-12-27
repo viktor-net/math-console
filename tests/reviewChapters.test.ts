@@ -4,6 +4,8 @@ import katex from 'katex'
 import { reviewChapters } from '../src/course/reviews.ts'
 import { questions, reviewGuides } from '../src/course/reviewSources.ts'
 import { exercises, reviewSheets } from '../src/course/reviewTasks.ts'
+import { reviewNotation } from '../src/course/notation/reviews.ts'
+import { findNotation } from '../src/course/notation/search.ts'
 
 test('Задачи по 23 темам программы', () => {
   const ids = reviewChapters.flatMap((c) => [...c.topics])
@@ -29,4 +31,25 @@ test('Задачи по 23 темам программы', () => {
       }
     }
   }
+})
+
+test('Нотация по темам разборов', () => {
+  for (const { key } of reviewChapters) {
+    const scope = findNotation('', '', key)
+    const selection = reviewNotation[key]
+    assert.deepEqual(scope.map((g) => g.title).sort(), Object.keys(selection).sort())
+    for (const group of scope) {
+      const expected = selection[group.title]
+      if (expected !== true)
+        assert.deepEqual(group.rows.map((row) => row[0]).sort(), [...expected].sort())
+      else assert.deepEqual(group.rows, findNotation('', group.title)[0].rows)
+      assert.deepEqual(findNotation('', group.title, key), [group])
+    }
+    assert.ok(findNotation(reviewGuides[key].query, '', key).length, key)
+    assert.deepEqual(findNotation('Нет такого обозначения', '', key), [])
+  }
+  assert.ok(findNotation('MPI', '', 'programs').length)
+  assert.deepEqual(findNotation('MPI', '', 'models'), [])
+  assert.ok(findNotation('число Рейнольдса', '', 'models').length)
+  assert.deepEqual(findNotation('число Рейнольдса', '', 'programs'), [])
 })

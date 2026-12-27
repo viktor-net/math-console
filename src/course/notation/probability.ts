@@ -918,6 +918,43 @@ export const probability: Group[] = [
     sources: [3, 4, 'exam'],
     rows: [
       [
+        '\\hat p',
+        'пэ с крышкой',
+        'Оценка вероятности успеха по доле единиц в непустой выборке из нулей и единиц.',
+        {
+          ...implementation('trials.Average()', 'int[] trials', 'double', 'AVG(trial)'),
+          sources: ['exam'],
+        },
+      ],
+      [
+        'L(p)',
+        'эль от пэ',
+        'Правдоподобие заданной последовательности независимых испытаний Бернулли. При k успехах из n перемножают k множителей p и n − k множителей 1 − p.',
+        {
+          ...implementation(
+            'Math.Pow(p, k) * Math.Pow(1-p, n-k)',
+            'double p, int k, int n',
+            'double',
+            'POWER(p, k) * POWER(1-p, n-k)',
+          ),
+          sources: ['exam'],
+        },
+      ],
+      [
+        '\\ell(p)',
+        'строчная эль от пэ',
+        'Логарифм правдоподобия. Для 0 < p < 1 в схеме Бернулли произведение заменяют суммой логарифмов.',
+        {
+          ...implementation(
+            'k*Math.Log(p) + (n-k)*Math.Log(1-p)',
+            'double p, int k, int n',
+            'double',
+            'k*LN(p) + (n-k)*LN(1-p)',
+          ),
+          sources: ['exam'],
+        },
+      ],
+      [
         '\\theta',
         'тета',
         'Параметр распределения — постоянная величина, значение которой требуется определить по выборке.',
