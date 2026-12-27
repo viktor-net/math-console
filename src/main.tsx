@@ -8,6 +8,7 @@ import '@fontsource-variable/inter'
 import '../vendor/ui-kit/src/uiTheme.css'
 import './course/index.css'
 import { ReadingMode } from './course/components/Blocks'
+import { copyFormulas } from './course/components/copyFormulas'
 import { TeacherMaterials } from './course/TeacherMaterials'
 import { blobUrl } from './course/materials'
 import { chapterFiles } from './course/originals'
@@ -221,6 +222,10 @@ function App() {
     }
     window.addEventListener('hashchange', navigate)
     return () => window.removeEventListener('hashchange', navigate)
+  }, [])
+  useEffect(() => {
+    document.addEventListener('copy', copyFormulas)
+    return () => document.removeEventListener('copy', copyFormulas)
   }, [])
   useEffect(() => {
     if (showSheets) scrollToSheets()
