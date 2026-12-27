@@ -1,4 +1,5 @@
 import { sheetPages, pageImage } from '../src/sheets.ts'
+import { graphUrl, sections } from '../src/surface/catalog.ts'
 import { topics } from '../src/course/exam.ts'
 import { reviewChapters, reviewLink } from '../src/course/reviews.ts'
 import { chapterFiles, originalPage } from '../src/course/originals.ts'
@@ -495,6 +496,140 @@ test('Пояснение сохраняет вкладку, печать отк�
       await print.getByText('PDF', { exact: true }).waitFor()
       await print.click()
       assert.equal(await page.locator('body').getAttribute('data-printed'), '#/l5' + part)
+    }
+  } finally {
+    await browser.close()
+  }
+})
+
+// Сравниваем ориентацию осей на самом холсте. Перелив выключен, поэтому
+// после обратного движения рисунок осей должен в точности восстановиться.
+async function compass(canvas: Locator) {
+  return canvas.evaluate(async (el: HTMLCanvasElement) => {
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    const icon = document.createElement('canvas')
+    icon.width = icon.height = Math.round((70 * el.width) / el.clientWidth)
+    icon.getContext('2d')!.drawImage(el, 0, 0)
+    return icon.toDataURL()
+  })
+}
+
+test('Поворот не зависит от места захвата', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 960 }, reducedMotion: 'reduce' })
+    for (const id of sections.flatMap((group) => group.models)) {
+      await page.goto(pathToFileURL('dist/index.html').href + graphUrl(id))
+      const figure = page.locator(`[data-surface="${id}"]`)
+      const canvas = figure.locator('canvas')
+      await canvas.scrollIntoViewIfNeeded()
+      await page.evaluate(() => document.fonts.ready)
+      const box = (await canvas.boundingBox())!
+      async function drag(x: number, y: number, dx: number, dy: number) {
+        const a = Math.round(box.x + x * box.width)
+        const b = Math.round(box.y + y * box.height)
+        await page.mouse.move(a, b)
+        await page.mouse.down()
+        await page.mouse.move(a + dx, b + dy)
+        await page.mouse.up()
+        return compass(canvas)
+      }
+      async function reverse(dx: number, dy: number) {
+        const before = await compass(canvas)
+        const rotated = await drag(0.5, 0.75, dx, dy)
+        assert.ok(rotated !== before, id + ' — нет поворота')
+        const after = await drag(0.55, 0.35, -dx, -dy)
+        assert.ok(after === before, id + ' — обратное движение не восстановило ракурс')
+      }
+      await reverse(24, 0)
+      await reverse(0, 18)
+      if (id === 'search') {
+        await figure.getByRole('button', { name: 'Сечение', exact: true }).click()
+        await reverse(24, 18)
+      }
+      if (id === 'heat') {
+        await figure.getByRole('button', { name: 'Вид сверху' }).click()
+        await reverse(24, 0)
+      }
+    }
+  } finally {
+    await browser.close()
+  }
+})
+
+test('Цветовая шкала управляет временем и сечением', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 900 }, reducedMotion: 'reduce' })
+    const root = pathToFileURL('dist/index.html').href
+    await page.goto(root + graphUrl('heat'))
+    const main = page.locator('main')
+    const bar = main.getByRole('slider', { name: /^Цветовая шкала/ })
+    const time = main.getByRole('slider', { name: 'Время t' })
+    const play = main.getByRole('button', { name: 'Двигать сечение' })
+    await play.click()
+    await main.getByRole('button', { name: 'Остановить движение' }).waitFor()
+    const box = (await bar.boundingBox())!
+    const move = (offset: number) => page.mouse.move(box.x + offset * box.width, box.y + box.height / 2)
+    await move(0.5)
+    await page.mouse.down()
+    await move(1.05)
+    assert.ok(await play.isVisible())
+    assert.equal(await time.inputValue(), '1')
+    assert.match(await main.locator('output').innerText(), /y = 2,8573/)
+    await move(-0.05)
+    assert.equal(await time.inputValue(), '0')
+    assert.match((await main.locator('canvas').getAttribute('aria-label'))!, /t = 0, y = 1/)
+    await page.mouse.up()
+    await time.fill('0.5')
+    assert.ok(Math.abs(Number(await bar.inputValue()) - 1.471774 / 3) < 1e-6)
+    await bar.press('ArrowRight')
+    assert.equal(await time.inputValue(), '0.51')
+    await main.getByRole('button', { name: 'Исходное значение' }).click()
+    assert.equal(await time.inputValue(), '0.5')
+
+    await page.goto(root + graphUrl('wave'))
+    const wave = main.locator('[data-surface="wave"]')
+    const cycle = wave.getByRole('slider', { name: /Время/ })
+    for (const [from, to] of [['0.25', '0.5'], ['1.75', '1.5']]) {
+      await cycle.fill(from)
+      const bounds = (await bar.boundingBox())!
+      const y = bounds.y + bounds.height / 2
+      await page.mouse.move(bounds.x + bounds.width * 0.85, y)
+      await page.mouse.down()
+      await page.mouse.move(bounds.x, y)
+      assert.equal(await cycle.inputValue(), '1')
+      await page.mouse.move(bounds.x + bounds.width / 2, y)
+      await page.mouse.up()
+      assert.equal(await cycle.inputValue(), to)
+    }
+  } finally {
+    await browser.close()
+  }
+})
+
+test('Шкала высоты меняет шаг и плоскость сечения', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' })
+    for (const route of [graphUrl('search'), '#/l9/lab']) {
+      await page.goto(pathToFileURL('dist/index.html').href + route)
+      const main = page.locator('main')
+      const bar = main.getByRole('slider', { name: /^Цветовая шкала/ })
+      const step = main.getByRole('slider', { name: 'Шаг', exact: true })
+      await bar.press('End')
+      assert.equal(await step.inputValue(), '0')
+      await bar.press('Home')
+      assert.equal(await step.inputValue(), '3')
+      await main.getByRole('button', { name: 'Сечение', exact: true }).click()
+      const level = main.getByRole('slider', { name: 'Высота сечения' })
+      await bar.click()
+      assert.equal(await level.inputValue(), '0')
+      assert.match(await main.getByRole('status').innerText(), /седловой точке/)
+      await bar.press('ArrowUp')
+      assert.equal(await level.inputValue(), '0.05')
+      assert.equal(await main.getByRole('status').innerText(), 'Одна замкнутая линия')
+      assert.equal(await step.inputValue(), '3')
     }
   } finally {
     await browser.close()
