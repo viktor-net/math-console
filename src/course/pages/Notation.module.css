@@ -128,17 +128,18 @@
   .table[data-columns='4'] th:nth-child(4) {
     width: 35%;
   }
+  /* Оставляем 30% для пояснения и примечания. */
   .table[data-columns='5'] th:nth-child(1) {
-    width: 16%;
-  }
-  .table[data-columns='5'] th:nth-child(2) {
     width: 15%;
   }
+  .table[data-columns='5'] th:nth-child(2) {
+    width: 13%;
+  }
   .table[data-columns='5'] th:nth-child(4) {
-    width: 25%;
+    width: 23%;
   }
   .table[data-columns='5'] th:nth-child(5) {
-    width: 21%;
+    width: 19%;
   }
   .tableWrap .table[data-columns='5'] :is(th, td) {
     padding-inline: 0.53em;
@@ -164,19 +165,19 @@
     width: 33%;
   }
   .table[data-columns='5'] th:nth-child(1) {
-    width: 17.5%;
+    width: 16%;
   }
   .table[data-columns='5'] td.sym {
     font-size: 0.97em;
   }
   .table[data-columns='5'] th:nth-child(2) {
-    width: 18%;
+    width: 16%;
   }
   .table[data-columns='5'] th:nth-child(4) {
-    width: 23%;
+    width: 22%;
   }
   .table[data-columns='5'] th:nth-child(5) {
-    width: 22%;
+    width: 20%;
   }
   .tableWrap .table[data-columns='5'] :is(th, td) {
     padding-inline: 0.4em;
@@ -282,6 +283,19 @@
 }
 .dim > .hint {
   margin-top: 5px;
+}
+@media screen {
+  .dim > div,
+  .hint {
+    padding-inline-end: var(--line-inset, 0);
+  }
+  .table [data-lines='justify'] {
+    text-align: justify;
+  }
+  .table [data-lines='compact'] {
+    letter-spacing: -0.018em;
+    word-spacing: -0.015em;
+  }
 }
 
 .heading {

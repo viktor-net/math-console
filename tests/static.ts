@@ -822,6 +822,72 @@ test('Переносы при чтении и копировании', async () 
   }
 })
 
+test('Строки словаря заполняют колонку без коротких окончаний', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 1920, height: 900 },
+      deviceScaleFactor: 1.5,
+      reducedMotion: 'reduce',
+    })
+    await page.goto(pathToFileURL('dist/index.html').href + '#/notation')
+    const guide = page.locator('#notation-guide p').filter({ hasText: /^Буквы T/ })
+    await guide.waitFor()
+    await waitForMaterial(page)
+    await page.evaluate(() => document.fonts.ready)
+    assert.equal(await guide.evaluate((el) => getComputedStyle(el).textAlign), 'justify')
+
+    const cells = page.locator('td:nth-child(3)').filter({
+      hasText:
+        /^(Косинус угла x равен|В паре с ± знак|Первое положительное число мало|Правая часть раскрывает|Один порог N|Знак отделяет вывод)/,
+    })
+    assert.equal(await cells.count(), 6)
+    for (const width of [1920, 390, 1920]) {
+      await page.setViewportSize({ width, height: 900 })
+      await page.evaluate(
+        () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+      )
+      const paragraphs = await cells.locator(':scope > div').evaluateAll((blocks) =>
+        blocks.map((block) => {
+          // Измеряем относительно всей ячейки, включая возможный отступ у текста.
+          const box = block.getBoundingClientRect()
+          const range = document.createRange()
+          range.selectNodeContents(block)
+          const ends = new Map<number, number>()
+          for (const rect of range.getClientRects()) {
+            if (rect.width) ends.set(rect.top, Math.max(ends.get(rect.top) ?? 0, rect.right))
+          }
+          return {
+            text: block.textContent,
+            main: !block.previousElementSibling,
+            lines: [...ends.values()].map((right) => (right - box.left) / box.width),
+          }
+        }),
+      )
+      assert.equal(paragraphs.filter((p) => p.main).length, 6)
+      for (const { text, main, lines } of paragraphs) {
+        assert.ok(Math.max(...lines) <= 1.01, text)
+        if (lines.length > 1) assert.ok(lines.at(-1)! > 0.2, text)
+        if (main && width === 1920) {
+          assert.ok(lines.length <= 3, text)
+          assert.ok(Math.min(...lines.slice(0, -1)) >= 0.96, text)
+          assert.ok(lines.at(-1)! > 0.45, text)
+        }
+      }
+    }
+    const signs = cells
+      .filter({ hasText: /^В паре с ± знак/ })
+      .locator('div')
+      .first()
+    const copy = await copySelection(signs)
+    assert.equal(copy.plain, await signs.textContent())
+    assert.equal(copy.html, copy.plain)
+    assert.match(copy.plain, /либо оба нижних знака\.$/)
+  } finally {
+    await browser.close()
+  }
+})
+
 test('Ширина текста в консоли', async () => {
   const browser = await openBrowser()
   try {

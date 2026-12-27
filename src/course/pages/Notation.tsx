@@ -17,6 +17,7 @@ import { chapters, link } from '../../chapters'
 import { findNotation, groups, sourceKey } from '../notation/search'
 import { kinds, type CodeExample, type Entry, type Group, type Source } from '../notation/types'
 import { exampleColumns } from '../notation/display'
+import { fitExplanation } from '../notation/fitExplanation'
 
 const allTopics = [{ key: '', label: 'Все разделы' }]
 const filters = [
@@ -69,7 +70,7 @@ function References({ sources }: { sources: Source[] }) {
 
 function Hint({ example }: { example: CodeExample }) {
   return (
-    <div className={styles.hint}>
+    <div className={styles.hint} ref={example.note && !bookMode ? fitExplanation : undefined}>
       <span className={styles.kind}>{kinds[example.kind]}</span>
       {example.note && <> · {prose(example.note)}</>}
     </div>
@@ -413,7 +414,7 @@ function NotationEntry({ row, code, types }: { row: Entry; code: boolean; types:
             «{prose(read)}»
           </td>
           <td rowSpan={examples.length} className={styles.dim}>
-            {prose(meaning)}
+            {bookMode ? meaning : <div ref={fitExplanation}>{prose(meaning)}</div>}
             {!multiple && example && <Hint example={example} />}
           </td>
         </>
