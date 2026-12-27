@@ -7,6 +7,7 @@ import {
   Example,
   Extra,
   Note,
+  Lecture,
   PageHeader,
   Section,
   Steps,
@@ -19,6 +20,7 @@ import {
 import { Plot } from '../components/Plot'
 import { M, MB, tex } from '../components/Tex'
 import { Symbols } from '../Lesson'
+import { StudyFigure } from '../../StudyFigure'
 import s from './Page.module.css'
 
 const states = ['☀ Ясно', '☁ Облачно', '🌧 Дождь']
@@ -115,7 +117,7 @@ const normal = Array.from({ length: 121 }, (_, i) => {
 
 export default function L3Probability() {
   return (
-    <>
+    <Lecture>
       <PageHeader
         kicker="Занятие 3 · Раздел 1 программы"
         title="Элементы теории вероятностей и случайные процессы"
@@ -845,6 +847,7 @@ Func<double, double> Fstar(IReadOnlyList<double> sample) =>
             yRange={[0, 0.45]}
             height={240}
           />
+          <StudyFigure models={['gaussian']} />
           <Def title="Функция Лапласа">
             <p>
               <b>Функцией Лапласа</b> в лекции называют интеграл плотности стандартного нормального
@@ -1258,6 +1261,6 @@ SELECT sum( (factorial(5) / (factorial(k) * factorial(5 - k)))::numeric
 FROM generate_series(3, 5) AS k;          -- 0.4719`}
         />
       </Section>
-    </>
+    </Lecture>
   )
 }

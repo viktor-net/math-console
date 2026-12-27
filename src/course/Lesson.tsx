@@ -1,5 +1,8 @@
-import { Section, Sub, Lead, Answer, Thm } from './components/Blocks'
+import { Section, Sub, Lead, Lecture, Answer, Thm } from './components/Blocks'
 import { M, MB } from './components/Tex'
+import { StudyFigure } from '../StudyFigure'
+import { prose } from '../prose'
+import type { StudyKey } from '../surface/catalog.ts'
 import styles from './components/Blocks.module.css'
 
 export type SymbolList = [notation: string, meaning: string][]
@@ -13,6 +16,7 @@ type Part = {
   detail: string
   term?: string
   example?: string
+  graph?: StudyKey
 }
 export type LessonData = {
   lead: string
@@ -23,7 +27,7 @@ export type LessonData = {
 }
 
 export function Text({ value }: { value: string }) {
-  return <>{value.split('$').map((part, i) => (i % 2 ? <M key={i}>{part}</M> : part))}</>
+  return <>{value.split('$').map((part, i) => (i % 2 ? <M key={i}>{part}</M> : prose(part)))}</>
 }
 
 export function Symbols({ items }: { items: SymbolList }) {
@@ -53,7 +57,7 @@ function Content({ part }: { part: Part }) {
       <p className={part.term ? styles.definition : undefined}>
         {part.term && (
           <>
-            <strong>{part.term}.</strong>{' '}
+            <strong>{prose(part.term)}.</strong>{' '}
           </>
         )}
         <Text value={part.text} />
@@ -77,6 +81,7 @@ function Content({ part }: { part: Part }) {
           <strong>Пример.</strong> <Text value={part.example} />
         </p>
       )}
+      {part.graph && <StudyFigure models={[part.graph]} />}
     </>
   )
 }
@@ -101,7 +106,7 @@ export function Lesson({ data, solution }: { data: LessonData; solution: boolean
       </Section>
     )
   return (
-    <>
+    <Lecture>
       <Lead>
         <Text value={data.lead} />
       </Lead>
@@ -110,6 +115,6 @@ export function Lesson({ data, solution }: { data: LessonData; solution: boolean
           <Content part={part} />
         </Section>
       ))}
-    </>
+    </Lecture>
   )
 }

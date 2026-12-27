@@ -2,6 +2,9 @@ import { useState, useMemo } from 'react'
 import { Card, LabSections, Stats, Note, Range, Tabs, Table, Csv, fmt, vector } from '../Controls'
 import { Plot, type Curve } from '../Plot'
 import { competition, generations, predator } from '../math/populations.ts'
+import { StudyFigure } from '../StudyFigure'
+import { growth, invariant } from '../surface/models.ts'
+import { graphAnchor } from '../surface/catalog.ts'
 import s from '../Layout.module.css'
 
 function Discrete({ mode }: { mode: number }) {
@@ -93,6 +96,7 @@ function Discrete({ mode }: { mode: number }) {
           ][mode]
         }
       </Note>
+      {mode === 1 && <StudyFigure lab models={['generations']} parameter={{ value, set }} />}
       <Card title="Сравнение параметров">
         <p>
           При малой численности множитель роста за поколение близок к R. Параметр a измеряется в обратных
@@ -158,6 +162,7 @@ function Competition() {
     [x, X] = useState(200),
     [y, Y] = useState(100)
   const { path, limit } = competition(u, v, x, y)
+  const fields = useMemo(() => ({ first: growth(u, v, false), second: growth(u, v, true) }), [u, v])
   return (
     <>
       <div className={s.split}>
@@ -180,6 +185,7 @@ function Competition() {
           <Range min={100} max={200} label="Начальное N₂" value={y} set={Y} />
         </Card>
       </div>
+      <StudyFigure lab models={['first', 'second']} overrides={fields} />
       <Card title={u < 0.75 ? 'Виды сосуществуют' : 'Первый вид вытесняется'}>
         <p>
           Коэффициент α₁₂ измеряет влияние второго вида на первый. Например, при α₁₂ = 0,5 две особи
@@ -211,6 +217,7 @@ function Predator() {
   const [q, Q] = useState(1.5),
     [f, F] = useState(0.2)
   const r = useMemo(() => predator(q, f), [q, f])
+  const cycles = useMemo(() => invariant(q), [q])
   return (
     <>
       <div className={s.split}>
@@ -230,6 +237,7 @@ function Predator() {
           />
         </Card>
       </div>
+      <StudyFigure lab models={['cycles']} overrides={{ cycles }} />
       <Card title="Периодические колебания">
         <p>
           Численность жертв обозначена через N, хищников — через C. Параметр q задаёт удельную смертность
@@ -262,8 +270,18 @@ function Predator() {
   )
 }
 export function Populations() {
+  const anchor = graphAnchor(location.hash)
   return (
     <LabSections
+      initial={
+        anchor === 'generations'
+          ? 1
+          : anchor === 'first' || anchor === 'second'
+            ? 3
+            : anchor === 'cycles'
+              ? 4
+              : 0
+      }
       sections={[
         ['Параметр a', <Discrete key="a" mode={0} />],
         ['Параметр b', <Discrete key="b" mode={1} />],

@@ -6,6 +6,7 @@ import {
   Erratum,
   Example,
   Note,
+  Lecture,
   PageHeader,
   Section,
   Steps,
@@ -89,7 +90,7 @@ function IterTable({ rows }: { rows: typeof jacobi }) {
 
 export default function L5LinearAlgebra() {
   return (
-    <>
+    <Lecture>
       <PageHeader
         kicker="Занятие 5 · Раздел 2 программы"
         title="Численные методы линейной алгебры"
@@ -1081,6 +1082,6 @@ x_3^{(1)}&=4{,}102041+0{,}061224\,\mathbf{(-1{,}201352)}-0{,}142857\,\mathbf{(-1
           </tbody>
         </table>
       </Section>
-    </>
+    </Lecture>
   )
 }

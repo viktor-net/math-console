@@ -5,6 +5,7 @@ import {
   Erratum,
   Extra,
   Note,
+  Lecture,
   PageHeader,
   Section,
   Steps,
@@ -100,7 +101,7 @@ const err = (v: number) => {
 
 export default function L7Nonlinear() {
   return (
-    <>
+    <Lecture>
       <PageHeader
         kicker="Занятие 7 · Раздел 2 программы"
         title="Приближённые методы решения нелинейных уравнений"
@@ -121,7 +122,7 @@ export default function L7Nonlinear() {
           <M>{tex`f`}</M> не имеет вида <M>{tex`ax+b`}</M> с постоянными коэффициентами. <b>Корень</b>{' '}
           уравнения — значение неизвестной, при котором равенство выполняется. Корень <M>{tex`x^*`}</M>{' '}
           называют простым, если <M>{tex`f'(x^*)\ne0`}</M>. Метод Ньютона для систем описан в{' '}
-          <a href="#/exam/newton">обзоре к экзамену</a>.
+          <a href="#/exam/newton">главе «Системы и оптимизация»</a>.
         </p>
         <p>
           <b>Отделить корни</b> — значит для каждого из них найти отрезок, на котором других корней нет.
@@ -938,6 +939,6 @@ SELECT k, x, dx FROM newton ORDER BY k;                    -- сходится �
           остановки по исчерпании числа итераций.
         </Analogy>
       </Section>
-    </>
+    </Lecture>
   )
 }

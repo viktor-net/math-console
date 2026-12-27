@@ -7,6 +7,7 @@ import {
   Example,
   Extra,
   Note,
+  Lecture,
   PageHeader,
   Section,
   Steps,
@@ -20,6 +21,7 @@ import {
 import { Plot } from '../components/Plot'
 import { M, MB, tex } from '../components/Tex'
 import { Symbols } from '../Lesson'
+import { StudyFigure } from '../../StudyFigure'
 import s from './Page.module.css'
 
 const data = [64, 72, 80, 63, 65, 97, 70, 62, 84, 95]
@@ -33,7 +35,7 @@ const intervals = [
 
 export default function L4Statistics() {
   return (
-    <>
+    <Lecture>
       <PageHeader
         kicker="Занятие 4 · Раздел 1 программы"
         title="Элементы математической статистики"
@@ -691,6 +693,7 @@ var stratified = employees
           В лекции для случая b) условие тоже записано через модуль <M>{tex`|Z_{набл}|`}</M>. Для
           односторонней альтернативы нужно сравнивать само <M>{tex`Z_{набл}`}</M>.
         </Erratum>
+        <StudyFigure models={['statistics']} />
         <Analogy
           title="Z-тест прямо в SQL (A/B-тест)"
           sql={`-- сравнение среднего чека двух групп A/B
@@ -1240,6 +1243,6 @@ var hist = x.GroupBy(t => (t - 60) / 10)                        // интерв�
           доверительной вероятностью <M>{tex`1-\alpha`}</M>.
         </Extra>
       </Section>
-    </>
+    </Lecture>
   )
 }

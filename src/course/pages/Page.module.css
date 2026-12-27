@@ -122,3 +122,49 @@
 .cellBad {
   background: color-mix(in srgb, var(--erratum) 12%, transparent);
 }
+
+[data-reading] table.conditions {
+  display: table;
+  margin-block: 1.25em;
+  border: 0;
+  font-size: clamp(1rem, 2.2cqi, 1.2rem);
+  hyphens: none;
+  break-before: avoid;
+  break-inside: avoid;
+}
+.conditions :is(th, td) {
+  padding: 0.1em 0;
+  border: 0;
+}
+.conditions th,
+.conditions td:last-child {
+  font:
+    1.2em/1.3 KaTeX_Main,
+    math,
+    'Times New Roman',
+    serif;
+  color: inherit;
+  background-color: transparent;
+}
+@container page (width >= 580px) {
+  .conditions th,
+  .conditions :global(.katex) {
+    white-space: nowrap;
+  }
+  .conditions td:first-of-type {
+    padding-inline: 0.5em 1.2em;
+  }
+}
+@container page (width < 580px) {
+  [data-reading] table.conditions,
+  .conditions :is(tbody, tr, th, td) {
+    display: block;
+  }
+  [data-reading] table.conditions {
+    font-size: 1.1rem;
+    text-wrap: balance;
+  }
+  .conditions tr + tr {
+    margin-top: 0.7em;
+  }
+}

@@ -33,6 +33,8 @@ import {
   errors,
 } from '../math/approx.ts'
 import { root, F } from '../math/roots.ts'
+import { StudyFigure } from '../StudyFigure'
+import { taylorStudy } from '../surface/methods.ts'
 import s from '../Layout.module.css'
 
 function Gauss() {
@@ -103,6 +105,7 @@ function Gauss() {
           <Steps step={k} max={2} set={set} />
         </Card>
       </div>
+      <StudyFigure lab models={['residual']} />
       <Note title="Точный ответ.">
         x = (−11738, −13591, 40180)ᵀ / 9497. По условию все вычисления № 5 проводят в Mathcad. Здесь
         можно независимо проверить результат.
@@ -273,6 +276,8 @@ function Series({ trig }: { trig: boolean }) {
     lines.push({ ...curve(name, v.f, -b, b, palette[i + 1]), dash: true })
   })
   const item = family[choice ? choice - 1 : 5]
+  const degree = choice ? choice - 1 : 5
+  const study = useMemo(() => (trig ? undefined : taylorStudy(degree, b)), [trig, degree, b])
   return (
     <>
       <div className={s.split}>
@@ -298,6 +303,7 @@ function Series({ trig }: { trig: boolean }) {
           />
         </Card>
       </div>
+      {study && <StudyFigure lab models={['taylor']} overrides={{ taylor: study }} />}
       <Card title="Оценка погрешности" extra={<span>Сетка из 20 001 точки</span>}>
         <p>
           {trig
@@ -500,6 +506,7 @@ export function Roots() {
           />
         </Card>
       </div>
+      <StudyFigure lab models={['roots']} />
       <Card title="Четыре метода" extra={<span>Положительный корень № {index + 1}</span>}>
         <p>
           Отделить корень — значит найти отрезок, на котором он единственный. На выбранном отрезке четыре
