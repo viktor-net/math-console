@@ -4,6 +4,7 @@
   gap: 20px;
 }
 .tabs {
+  composes: segments from './Reon.module.css';
   max-width: 100%;
   min-width: 0;
   display: flex;
@@ -17,24 +18,18 @@
 .tabs label {
   font-size: 14px;
 }
-.tabs label:has(input:checked) > span {
-  font-weight: 750;
-}
 .split {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(282px, 28%, 326px);
   gap: 20px;
 }
 .card {
+  composes: panel from './Panel.module.css';
   display: flex;
   flex-direction: column;
   gap: 18px;
   min-width: 0;
-  background: #fff;
-  border: 1px solid var(--border);
-  border-radius: 16px;
   padding: 22px 24px;
-  box-shadow: 0 2px 3px #162c4204;
 }
 .cardHead {
   display: flex;
@@ -65,7 +60,7 @@
 .card .formula,
 .formula {
   font:
-    500 21px/1.45 'Cambria Math',
+    500 23px/1.45 'Cambria Math',
     Cambria,
     Georgia,
     serif;
@@ -238,14 +233,16 @@
 .scroll:last-child {
   margin-bottom: -10px;
 }
+.note {
+  composes: panel from './Panel.module.css';
+}
 .note > [role='note'] {
   font:
     500 14px/1.65 Manrope,
     sans-serif;
-  background: var(--bg-soft);
-  border: 1px solid var(--border);
+  background: transparent;
+  border: none;
   color: var(--text);
-  border-radius: 12px;
   padding: 14px 18px;
 }
 .note strong {
@@ -307,13 +304,12 @@
   .split > .card:nth-child(2) {
     padding: 16px;
     gap: 15px;
-    border-radius: 12px;
   }
   .card h2 {
     font-size: 17px;
   }
   .card .formula {
-    font-size: 18px;
+    font-size: 21px;
   }
   .scroll {
     margin-inline: -16px;
@@ -345,7 +341,6 @@
   .card,
   .note {
     break-inside: avoid;
-    box-shadow: none;
   }
   .scroll {
     max-height: none;

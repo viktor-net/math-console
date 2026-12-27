@@ -1,0 +1,12 @@
+/* Одна рамка для учебных блоков на экране и в печати. */
+.panel {
+  background: var(--bg-card);
+  border: 1px solid color-mix(in srgb, var(--accent-light) 22%, var(--border));
+  border-radius: var(--radius);
+}
+
+@media print {
+  .panel {
+    box-decoration-break: clone;
+  }
+}

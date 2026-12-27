@@ -5,6 +5,13 @@
   --subtle-hover-bg: color-mix(in srgb, var(--blue) 8%, transparent);
 }
 
+/* Ширину всех вкладок в группе задаёт самая длинная подпись. */
+.segments > [role='radiogroup'] {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+}
+
 .choices {
   --ink: #323b4b;
   --muted: #697386;

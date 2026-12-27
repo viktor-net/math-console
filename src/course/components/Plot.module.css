@@ -1,9 +1,7 @@
 .figure {
+  composes: panel from '../../Panel.module.css';
   min-width: 0;
   margin: 1rem auto;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
   padding: 0.8rem 0.8rem 0.6rem;
 }
 
