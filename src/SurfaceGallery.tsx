@@ -1,84 +1,56 @@
 import { ArrowLeft, ArrowUpRight, Boxes } from 'lucide-react'
-import { Choice, Steps } from './Controls'
-import { OptimizationSurface, useSearchPath } from './OptimizationSurface'
-import { StudyFigure } from './StudyFigure'
-import { graphUrl, sections, type GraphKey } from './surface/catalog.ts'
+import { chapters, link } from './chapters'
+import { TopicFigure } from './StudyFigure'
+import { graphTitle, graphTopic, graphUrl, sections, type GraphKey } from './surface/catalog.ts'
 import s from './SurfaceGallery.module.css'
 import f from './StudyFigure.module.css'
 
-function SearchFigure() {
-  const { surface, choose, steps } = useSearchPath()
-  return (
-    <section className={f.figure} data-surface="search">
-      <div className={f.caption}>
-        <h2>Два минимума и седловая точка</h2>
-      </div>
-      <div className={f.equation}>f(x, y) = x⁴ + y² − 3xy</div>
-      <OptimizationSurface {...surface} />
-      <div className={s.method}>
-        <Choice
-          label="Метод"
-          items={surface.results.map((r) => r.name)}
-          index={surface.chosen}
-          set={choose}
-        />
-        <Steps {...steps} />
-      </div>
-      <p className={f.note}>
-        Из точки (−1, 3) метод Ньютона приходит в левый минимум, два других метода — в правый. При высоте
-        сечения 0 линии уровня встречаются в седловой точке.
-      </p>
-    </section>
-  )
-}
+const catalog = sections.map((group) => ({
+  ...group,
+  title: chapters.find((c) => c.n === group.chapter)!.title,
+}))
+const total = catalog.reduce((count, group) => count + group.models.length, 0)
 
 export function SurfaceGallery({ current }: { current: GraphKey }) {
-  const chapter = sections.findIndex((s) => s.models.includes(current)) + 1
-  const group = sections[chapter - 1]
-  const mode = current === 'heat' ? '/solution' : chapter >= 5 && chapter <= 11 ? '/lab' : ''
-  const total = sections.reduce((n, section) => n + section.models.length, 0)
+  const { group } = graphTopic(current)
+  const { chapter, title } = catalog.find((item) => item.chapter === group.chapter)!
   return (
     <div className={s.gallery}>
       <header className={s.head}>
         <a className={f.link} href="#/map">
-          <ArrowLeft size={16} />
+          <ArrowLeft size={16} aria-hidden="true" />
           Карта курса
         </a>
-        <a
-          className={f.link}
-          href={'#/l' + chapter + mode + (current === 'search' ? '' : '?graph=' + current)}
-        >
-          Глава № {chapter} · {mode === '/lab' ? 'Расчёт' : mode ? 'Решение' : 'Теория'}
-          <ArrowUpRight size={16} />
+        <a className={f.link} href={link(chapter)}>
+          Глава № {chapter} · {title}
+          <ArrowUpRight size={16} aria-hidden="true" />
         </a>
       </header>
       <div className={s.layout}>
         <nav className={s.list} aria-label="3D-графики по главам">
           <div className={s.title}>
-            <Boxes size={21} />
+            <Boxes size={21} aria-hidden="true" />
             <strong>3D-графики</strong>
-            <span>{total}</span>
+            <span>
+              {total} в {catalog.length} главах
+            </span>
           </div>
-          {sections.map(({ models, name }, i) => (
-            <a
-              key={name}
-              href={graphUrl(i + 1 === chapter ? current : models[0])}
-              aria-current={i + 1 === chapter ? 'page' : undefined}
-            >
-              <span>{i + 1}</span>
-              {name}
-            </a>
+          {catalog.map(({ chapter: n, title, models, name }) => (
+            <div key={n} className={s.group} role="group" aria-label={name}>
+              <a className={s.chapter} href={link(n)}>
+                <span>Глава {n}.</span> {title}
+              </a>
+              <div className={s.models}>
+                {models.map((id) => (
+                  <a key={id} href={graphUrl(id)} aria-current={id === current ? 'page' : undefined}>
+                    {models.length === 1 ? name : graphTitle(id)}
+                  </a>
+                ))}
+              </div>
+            </div>
           ))}
         </nav>
-        {current === 'search' ? (
-          <SearchFigure />
-        ) : (
-          <StudyFigure
-            key={chapter}
-            selected={current}
-            models={group.models.filter((id) => id !== 'search')}
-          />
-        )}
+        <TopicFigure key={chapter} selected={current} models={group.models} />
       </div>
     </div>
   )

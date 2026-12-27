@@ -1613,6 +1613,43 @@ test('Загрузка продолжается только в выбранно
   }
 })
 
+test('Каталог показывает 21 график по главам', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' })
+    const root = pathToFileURL('dist/index.html').href
+    await page.goto(root + '#/graphs')
+    const nav = page.getByRole('navigation', { name: '3D-графики по главам' })
+    await nav.waitFor()
+    assert.equal(await nav.getByRole('group').count(), 12)
+    assert.equal(await nav.locator('a[href^="#/graphs/"]').count(), 21)
+    for (const { chapter, topics, name } of sections) {
+      const group = nav.getByRole('group', { name, exact: true })
+      const heading = group.locator(`a[href="#/l${chapter}"]`)
+      assert.match(await heading.innerText(), new RegExp(`^Глава ${chapter}\\.\\s+\\S`))
+      for (const { models, section, title, practice } of topics) {
+        for (const id of models) {
+          const item = group.locator(`a[href="${graphUrl(id)}"]`)
+          await item.click()
+          const figure = page.locator(`main [data-surface="${id}"]`)
+          await figure.locator('canvas').waitFor()
+          assert.equal(await nav.locator('[aria-current]').getAttribute('href'), graphUrl(id))
+          assert.equal(await figure.locator('p').first().textContent(), graphExamples[id], id)
+          const theory = figure.getByRole('link', { name: 'Теория · ' + section + '. ' + title })
+          assert.equal(await theory.getAttribute('href'), `#/l${chapter}?graph=${id}`)
+          assert.equal(await figure.getByRole('link').count(), practice ? 2 : 1)
+          if (practice) {
+            const extra = figure.getByRole('link', { name: /^(Расчёт|Решение)/ })
+            assert.equal(await extra.getAttribute('href'), `#/l${chapter}/${practice[0]}?graph=${id}`)
+          }
+        }
+      }
+    }
+  } finally {
+    await browser.close()
+  }
+})
+
 test('Графики открываются в нужных разделах теории и практики', async () => {
   const browser = await openBrowser()
   try {
