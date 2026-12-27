@@ -25,6 +25,129 @@ function copySelection(locator: Locator) {
   })
 }
 
+test('Формулы в главе и словаре видны целиком без прокрутки', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' })
+    const root = pathToFileURL('dist/index.html').href
+    for (const [route, expression] of [
+      ['l1', '2n+1'],
+      ['notation', '\\underbrace{x+y}'],
+      ['l5/solution', '\\begin{array}{ccc|c}'],
+      ['l2/sources', '\\partial^{k}u'],
+    ]) {
+      await page.goto(root + '#/' + route)
+      const math = page
+        .locator('main .katex')
+        .filter({
+          has: page.locator('annotation', { hasText: expression }),
+        })
+        .first()
+      await math.waitFor()
+      await page.evaluate(() => document.fonts.ready)
+      for (const width of [1366, 320, 1024]) {
+        await page.setViewportSize({ width, height: 900 })
+        const visible = await math.evaluate(async (el) => {
+          // Изменение ширины вызывает ResizeObserver, затем обновляется кегль.
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+          const box = el.closest('td') ?? el.closest('.katex-display')!.parentElement!.parentElement!
+          const bounds = box.getBoundingClientRect()
+          for (let node: Element | null = el; node; node = node.parentElement) {
+            const css = getComputedStyle(node)
+            if (css.overflowX !== 'visible' || css.overflowY !== 'visible') return false
+            if (node === box) break
+          }
+          const parts = [...el.querySelectorAll('.katex-html > .katex-base')]
+          return (
+            parts.length > 0 &&
+            parts.every((part) => {
+              const r = part.getBoundingClientRect()
+              return (
+                r.width > 0 &&
+                r.left >= bounds.left - 1 &&
+                r.right <= bounds.right + 1 &&
+                r.top >= bounds.top - 1 &&
+                r.bottom <= bounds.bottom + 1 &&
+                r.right <= innerWidth
+              )
+            })
+          )
+        })
+        assert.ok(visible, route + ' ' + width)
+      }
+    }
+  } finally {
+    await browser.close()
+  }
+})
+
+test('Копирование формул в консоли', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' })
+    await page.goto(pathToFileURL('dist/index.html').href + '#/l10')
+    const formula = page.locator('main .katex-display .katex').first()
+    const expected = 'min cᵀx, Ax = b, x ≥ 0.'
+    // В браузере границы выделения могут лежать внутри видимой части KaTeX.
+    const single = await copySelection(formula.locator('.katex-html'))
+    assert.equal(single.plain, expected)
+    assert.equal(single.html, expected)
+    assert.ok(single.handled && single.unchanged)
+    assert.equal((await copySelection(page.locator('main h1'))).handled, false)
+  } finally {
+    await browser.close()
+  }
+})
+
+test('Структура формул в буфере обмена', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage()
+    await page.goto(pathToFileURL('dist/index.html').href + '#/notation')
+    const main = page.locator('main')
+    await main.waitFor()
+    const examples = [
+      [String.raw`x_{i+1}^2\le 10^{-3}`, 'xᵢ₊₁² ≤ 10⁻³'],
+      [String.raw`\frac{a+b}{c-d}=\sqrt{x^2+y^2}`, '(a + b)/(c − d) = √(x² + y²)'],
+      [String.raw`\sum_{i=1}^{n} x_i`, '∑ᵢ₌₁ⁿ xᵢ'],
+      [String.raw`\bar{x}\in\mathbb R,\quad f''(0)\ne0`, 'x̄ ∈ ℝ, f″(0) ≠ 0'],
+      [String.raw`\chi^2_{\text{кр}}\approx 3{,}84`, 'χ_(кр)² ≈ 3,84'],
+      [String.raw`A=\begin{pmatrix}1&2\\3&4\end{pmatrix}`, 'A = (1, 2; 3, 4)'],
+      [String.raw`\tfrac34 x^2\ne\frac{3}{4x^2}`, '(3/4)x² ≠ 3/(4x²)'],
+      [String.raw`{\frac{a}{b}}^2 + \sqrt[3]{\frac{x}{y}}`, '(a/b)² + ∛(x/y)'],
+      [String.raw`\int_0^1 x\,dx=\frac12`, '∫₀¹ x dx = 1/2'],
+      [String.raw`\begin{cases}a,&x<0,\\b,&x\ge0.\end{cases}`, '{a, x < 0; b, x ≥ 0.}'],
+      [String.raw`x=1\\y=2,\\z=3`, 'x = 1; y = 2, z = 3'],
+    ]
+    const inline =
+      '<p><b>Оценка</b> ' +
+      katex.renderToString('c^Tx\\ge y^Tb') +
+      ' при ' +
+      katex.renderToString('A^Ty\\le c') +
+      '.</p>'
+    await main.evaluate(
+      (el, html) => {
+        const fixture = document.createElement('section')
+        fixture.id = 'examples'
+        fixture.innerHTML = html
+        el.append(fixture)
+      },
+      inline + examples.map(([src]) => '<p>' + katex.renderToString(src) + '</p>').join(''),
+    )
+    const block = page.locator('#examples')
+    const result = await copySelection(block)
+    assert.equal(
+      result.plain,
+      'Оценка cᵀx ≥ yᵀb при Aᵀy ≤ c.\n' + examples.map(([, expected]) => expected).join('\n'),
+    )
+    assert.match(result.html, /<b>Оценка<\/b> cᵀx ≥ yᵀb при Aᵀy ≤ c\./)
+    assert.doesNotMatch(result.html, /katex|annotation|<math/)
+    assert.equal(await block.locator('.katex').count(), examples.length + 2)
+  } finally {
+    await browser.close()
+  }
+})
+
 test('Статика', () => {
   assert.deepEqual(readdirSync('dist'), ['index.html', 'materials', 'sheets'])
   const html = readFileSync('dist/index.html', 'utf8')
@@ -62,6 +185,178 @@ test('Словарь показывает примеры и типы без пе
       assert.ok(await row.locator('code[data-lang="cs"]').isVisible())
       assert.ok(await row.locator('code[data-lang="sql"]').isVisible())
       assert.ok(await row.locator('dl').getByText('bool', { exact: true }).isVisible())
+    }
+  } finally {
+    await browser.close()
+  }
+})
+
+test('Для сравнения с SQL доступны запросы LINQ или алгоритмы на C#', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' })
+    const root = pathToFileURL('dist/index.html').href
+    const block = page
+      .locator('main figure')
+      .filter({ has: page.getByRole('radiogroup') })
+      .first()
+    for (const [route, language, snippet] of [
+      ['#/l1', 'LINQ', 'A.Union(B)'],
+      ['#/l5', 'C#', 'Jacobi('],
+      ['#/notation', 'LINQ', 'A.All('],
+    ]) {
+      await page.goto(root + route)
+      const code = block.locator('pre')
+      await code.filter({ hasText: snippet }).waitFor()
+      assert.deepEqual(await block.locator('label').allTextContents(), [language, 'SQL'], route)
+      assert.ok(await block.getByRole('radio', { name: language }).isChecked())
+      const original = await code.innerText()
+      await block.getByText('SQL', { exact: true }).click()
+      assert.match(await code.innerText(), /SELECT/)
+      await block.getByText(language, { exact: true }).click()
+      assert.equal(await code.innerText(), original)
+    }
+  } finally {
+    await browser.close()
+  }
+})
+
+test('В главе 3 перед каждой формулой вероятности есть словесное определение', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' })
+    await page.goto(pathToFileURL('dist/index.html').href + '#/l3')
+    const section = page.locator('article section').filter({ hasText: 'Три определения вероятности' })
+    for (const [title, meaning] of [
+      ['Классическая вероятность', /равновозможн.*отношение числа/],
+      ['Статистическая вероятность', /стабилизируется относительная частота/],
+      ['Геометрическая вероятность', /равномерн.*отношение мер/],
+    ] as const) {
+      const heading = section.getByRole('heading', { name: title, exact: true })
+      const text = await heading.evaluate((h) => {
+        const formula = h.parentElement!.querySelector('.katex-display')!
+        const range = document.createRange()
+        range.setStartAfter(h)
+        range.setEndBefore(formula)
+        const fragment = range.cloneContents()
+        fragment.querySelectorAll('.katex').forEach((el) => el.remove())
+        return fragment.textContent.replace(/\s+/g, ' ')
+      })
+      assert.match(text, meaning, title)
+      const lists = heading.locator('..').locator('dl[aria-label="Обозначения"]')
+      const names = await lists.locator('dt annotation').allTextContents()
+      if (title === 'Классическая вероятность') {
+        assert.deepEqual(names, ['A', 'n', 'm', 'P(A)'])
+        const { plain } = await copySelection(heading.locator('..'))
+        assert.match(plain, /P\(A\) = m\/n\.\nA — событие/)
+        assert.match(plain, /\nn — число всех равновозможных исходов/)
+        assert.match(plain, /\nm — число исходов/)
+        assert.match(plain, /\nP\(A\) — .*без единиц измерения/)
+      } else if (title === 'Статистическая вероятность') {
+        assert.deepEqual(names, ['n^*', 'm^*', 'P^*(A)', 'n^*\\to\\infty', 'P(A)'])
+        assert.match(await lists.first().innerText(), /журнале опыта/)
+      } else {
+        assert.deepEqual(names, ['G', 'A', '\\operatorname{mes}', 'P(A)'])
+        assert.match(await lists.first().innerText(), /см².*см³/)
+      }
+    }
+    for (const width of [1440, 320]) {
+      await page.setViewportSize({ width, height: 900 })
+      await page.evaluate(() => document.fonts.ready)
+      const fits = await section
+        .locator('dl')
+        .evaluateAll((lists) => lists.every((list) => list.scrollWidth <= list.clientWidth + 1))
+      assert.ok(fits, String(width))
+    }
+  } finally {
+    await browser.close()
+  }
+})
+
+test('В главах и решениях знаки не заменяют слова, а формулы отделены от текста', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' })
+    const root = pathToFileURL('dist/index.html').href
+    const reading = page.locator('article[data-reading]')
+    for (let n = 1; n <= 12; n++) {
+      for (const part of n === 12 ? [''] : ['', '/solution']) {
+        const route = `#/l${n}${part}`
+        const previous = await page.$('article[data-reading]')
+        await page.goto(root + route)
+        if (previous) await previous.waitForElementState('hidden')
+        const validSymbols = await reading.evaluate((article) => {
+          const lists = article.querySelectorAll('dl[aria-label="Обозначения"]')
+          return (
+            lists.length > 0 &&
+            Array.from(lists).every((list) => {
+              const names = new Set<string>()
+              return (
+                list.childElementCount > 0 &&
+                Array.from(list.children).every((row) => {
+                  const name = row.querySelector('dt annotation')?.textContent.trim()
+                  if (
+                    !name ||
+                    names.has(name) ||
+                    !row.querySelector('dd')?.textContent.replace('—', '').trim()
+                  )
+                    return false
+                  names.add(name)
+                  return true
+                })
+              )
+            })
+          )
+        })
+        assert.ok(validSymbols, route)
+        const errors = await reading.evaluate((article) => {
+          const copy = article.cloneNode(true) as HTMLElement
+          copy.querySelectorAll('pre, code, svg, .katex-display').forEach((el) => el.replaceWith(' '))
+          // Метка сохраняет границы строчной формулы, не затрагивая её математическую запись.
+          copy.querySelectorAll('.katex').forEach((el) => el.replaceWith('◇'))
+          copy.querySelectorAll('div, p, li, h2, h3, h4, th, td').forEach((el) => {
+            el.before(' ')
+            el.after(' ')
+          })
+          const text = copy.textContent.replace(/\s+/g, ' ')
+          return (
+            text.match(/.{0,30}(?:\bvs\b|[а-яё]{2,} [+=] [а-яё]{2,}|[а-яё]◇|◇[а-яё]).{0,30}/gi) ?? []
+          )
+        })
+        assert.deepEqual(errors, [], route)
+        assert.equal(await reading.locator('.katex-error').count(), 0, route)
+      }
+    }
+  } finally {
+    await browser.close()
+  }
+})
+
+test('Сравнение вариантов сохраняет подписи и формулы при смене ширины', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' })
+    await page.goto(pathToFileURL('dist/index.html').href + '#/l2/solution')
+    const table = page.locator('main table').filter({ hasText: 'Вариант 1' })
+    await table.waitFor()
+    await page.evaluate(() => document.fonts.ready)
+    const row = table.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'Решение' }) })
+    const labels = ['Вариант 1', 'Вариант 2']
+    assert.deepEqual((await table.getByRole('columnheader').allTextContents()).slice(1), labels)
+    assert.equal(await row.locator('td .katex').count(), 2)
+    for (const width of [1440, 320]) {
+      await page.setViewportSize({ width, height: 900 })
+      const cells = await row.locator('td').evaluateAll((items) =>
+        items.map((cell) => ({
+          label: getComputedStyle(cell, '::before').content,
+          fits: cell.scrollWidth <= cell.clientWidth + 1,
+        })),
+      )
+      for (const [i, label] of labels.entries()) {
+        assert.ok(cells[i].fits, label)
+        if (width === 320) assert.ok(cells[i].label.includes(label))
+        else assert.equal(cells[i].label, 'none')
+      }
     }
   } finally {
     await browser.close()
