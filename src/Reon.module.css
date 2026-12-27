@@ -1,10 +1,13 @@
 /* Палитра global.css и размеры pageSection из reon-iam-console-ui. */
-.choices {
+:global(:root) {
   --blue: #586e98;
   --blue-deep: #43577f;
+  --subtle-hover-bg: color-mix(in srgb, var(--blue) 8%, transparent);
+}
+
+.choices {
   --ink: #323b4b;
   --muted: #697386;
-  --subtle-hover-bg: color-mix(in srgb, var(--blue) 8%, transparent);
   --ui-control-bg: #eef3fa;
   --action-font-size: 13px;
   font-family: 'Segoe UI', Arial, sans-serif;

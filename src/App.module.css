@@ -28,11 +28,8 @@
     'Segoe UI',
     sans-serif;
   color: var(--ink);
-  --blue: #0b8579;
-  --blue-deep: #066c62;
   --ink: #17283c;
   --muted: #56687d;
-  --subtle-hover-bg: #e6f2f1;
   --border: #dfe5eb;
   --radius-sm: 9px;
   --ui-control-bg: #e9edf2;
@@ -320,11 +317,11 @@
   }
 }
 .note {
-  color: #315b60;
+  color: var(--text);
   font-size: 14px;
   padding: 15px 19px;
-  background: #edfaf6;
-  border-left: 3px solid #65aba4;
+  background: var(--bg-soft);
+  border-left: 3px solid var(--accent-light);
   border-radius: 5px;
   margin-bottom: 23px;
 }

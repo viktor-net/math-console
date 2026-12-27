@@ -3,7 +3,7 @@ import { grid, type Point } from './math/common.ts'
 import { fmt } from './Controls'
 import s from './Plot.module.css'
 
-export const palette = ['#087d72', '#dd7325', '#596aca', '#c14c76', '#1884ba', '#91723d', '#746188']
+export const palette = ['var(--blue-deep)', '#dd7325', '#596aca', '#c14c76', '#1884ba', '#91723d', '#746188']
 export type Curve = {
   name: string
   points: Point[]
@@ -146,7 +146,7 @@ export function Plot({
               width={Math.max(1, X(band[1]) - X(band[0]))}
               y={top}
               height={bottom - top}
-              fill="#3b9a90"
+              fill="var(--accent)"
               opacity=".085"
             />
           )}
