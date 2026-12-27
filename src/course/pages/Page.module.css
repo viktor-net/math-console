@@ -1,136 +1,16 @@
 /* Общие визуальные элементы страниц */
 
-/* -------------------- Дерево пространств (иерархия) --------------------
-   Каждый узел — карточка, связи рисуются псевдоэлементами <li>/<ul>. */
-.treeChart {
-  margin: 1.2rem 0;
-  padding: 1.2rem 1rem 1.4rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--bg-card);
-  overflow-x: auto;
+[data-book] .markov {
+  break-inside: avoid;
 }
-
-.treeChart ul {
-  position: relative;
-  display: flex;
-  justify-content: center;
-  width: 100%;
-  margin: 0;
-  padding: 1.5rem 0 0;
-  list-style: none;
-}
-
-.treeChart ul::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 50%;
-  height: 1.5rem;
-  border-left: 2px solid var(--border-strong);
-}
-
-.treeChart li {
-  position: relative;
-  flex: 1 1 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 1.5rem 0.45rem 0;
-  list-style: none;
-}
-
-.treeChart li::before,
-.treeChart li::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  width: 50%;
-  height: 1.5rem;
-  border-top: 2px solid var(--border-strong);
-}
-
-.treeChart li::before {
-  right: 50%;
-}
-
-.treeChart li::after {
-  left: 50%;
-  border-left: 2px solid var(--border-strong);
-}
-
-.treeChart li:only-child::before,
-.treeChart li:only-child::after {
+[data-book] .btnRow {
   display: none;
-}
-
-.treeChart li:only-child {
-  padding-top: 0;
-}
-
-.treeChart > ul {
-  width: min(100%, 940px);
-  margin: 0 auto;
-  padding-top: 0;
-}
-
-.treeChart > ul::before {
-  display: none;
-}
-
-.treeChart li:first-child::before {
-  border: 0 none;
-}
-
-.treeChart li:last-child::after {
-  border: 0 none;
-}
-
-.treeChart li:last-child::before {
-  border-right: 2px solid var(--border-strong);
-  border-radius: 0 var(--radius-sm) 0 0;
-}
-
-.treeChart li:first-child::after {
-  border-radius: var(--radius-sm) 0 0 0;
-}
-
-.tNode {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 128px;
-  max-width: 210px;
-  padding: 0.45rem 0.6rem;
-  border: 1px solid color-mix(in srgb, var(--rc) 32%, var(--border));
-  background: var(--bg-card);
-  border-radius: var(--radius-sm);
-  text-align: center;
-}
-
-.tName {
-  font-weight: 700;
-  font-size: 0.92rem;
-  line-height: 1.25;
-  color: color-mix(in srgb, var(--rc) 82%, var(--text));
-}
-
-.tAdds {
-  font-size: 0.76rem;
-  line-height: 1.3;
-  color: var(--text-dim);
-}
-
-.tGives {
-  font-size: 0.72rem;
-  line-height: 1.3;
-  color: var(--text-dim);
 }
 
 /* вспомогательный текст (используется на странице вероятностей) */
 .rungGives {
   font-size: 0.85rem;
-  color: var(--text-mute);
+  color: #4e627a;
 }
 
 .matrixRow {
@@ -144,36 +24,6 @@
   flex: 1 1 260px;
 }
 
-.typeGrid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.8rem;
-  margin: 1rem 0;
-}
-
-@media (max-width: 760px) {
-  .typeGrid {
-    grid-template-columns: 1fr;
-  }
-}
-
-.typeCard {
-  border-radius: var(--radius);
-  border: 1px solid color-mix(in srgb, var(--tc) 42%, var(--border));
-  background: var(--bg-card);
-  padding: 0.8rem 1rem 0.3rem;
-}
-
-.typeCard h4 {
-  color: var(--tc);
-  margin-bottom: 0.3rem;
-}
-
-.typeCard p {
-  color: var(--text-dim);
-  font-size: 0.92rem;
-}
-
 .markov {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -181,7 +31,7 @@
   align-items: start;
 }
 
-@media (max-width: 760px) {
+@container (max-width: 760px) {
   .markov {
     grid-template-columns: 1fr;
   }

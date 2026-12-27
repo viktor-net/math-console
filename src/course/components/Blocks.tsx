@@ -1,12 +1,17 @@
+import { Button } from '@reon-iam/ui-kit/Button/Button'
 import { CodeBlock } from '../../CodeBlock'
+import { bookMode } from '../../print/bookMode'
 import { createContext, useContext, useState, type ReactNode } from 'react'
 import { blobUrl, type Material } from '../materials'
-import { Icon, type IconName } from './Icon'
 import styles from './Blocks.module.css'
 
 export const ReadingMode = createContext<'theory' | 'solution' | 'reference'>('reference')
 
 type Children = { children: ReactNode }
+
+export function Lead({ children }: Children) {
+  return <div className={styles.lead}>{children}</div>
+}
 
 export function PageHeader({
   kicker,
@@ -20,13 +25,12 @@ export function PageHeader({
   color?: string
 }) {
   const mode = useContext(ReadingMode)
-  if (mode !== 'reference')
-    return mode === 'theory' && lead ? <div className={styles.lead}>{lead}</div> : null
+  if (mode !== 'reference') return mode === 'theory' && lead ? <Lead>{lead}</Lead> : null
   return (
     <header className={styles.pageHeader} style={{ ['--hc' as string]: color ?? 'var(--accent)' }}>
       <div className={styles.kicker}>{kicker}</div>
       <h1 className={styles.pageTitle}>{title}</h1>
-      {lead && <div className={styles.lead}>{lead}</div>}
+      {lead && <Lead>{lead}</Lead>}
     </header>
   )
 }
@@ -46,17 +50,27 @@ function slugify(text: string) {
 export function Section({
   id,
   title,
+  number,
+  titleAction,
   aside,
   children,
-}: { id?: string; title: string; aside?: ReactNode } & Children) {
+}: {
+  id?: string
+  title: string
+  number?: number
+  titleAction?: ReactNode
+  aside?: ReactNode
+} & Children) {
   const mode = useContext(ReadingMode)
   if (mode !== 'reference' && (mode === 'solution') !== (id === 'practice')) return null
   return (
     <section id={id ?? slugify(title)} className={styles.section}>
       <h2 className={styles.sectionTitle}>
         <span data-section-title className={styles.sectionTitleText}>
+          {number != null && <span className={styles.sectionNumber}>{number}. </span>}
           {title}
         </span>
+        {titleAction}
         {aside && <span className={styles.sectionAside}>{aside}</span>}
       </h2>
       {children}
@@ -81,111 +95,130 @@ export function WideTable({ className, children }: { className: string } & Child
   )
 }
 
-export function MaterialRow({ items }: { items: Material[] }) {
+type MaterialLink = Material | { href: string; title: string; hint: string }
+
+export function MaterialRow({ items }: { items: MaterialLink[] }) {
   return (
     <span className={styles.materialRow}>
-      {items.map(({ file, title }) => (
-        <a
-          key={file}
+      {items.map((item) => (
+        <Button
+          key={item.title}
+          variant="toolbar"
           className={styles.material}
-          href={blobUrl(file)}
+          href={'href' in item ? item.href : blobUrl(item.file)}
           target="_blank"
           rel="noopener"
-          aria-label={`${title} (PDF)`}
-          title={`Открыть PDF · ${title}`}
+          aria-label={`${item.title} (PDF)`}
+          title={'hint' in item ? item.hint : `Открыть PDF · ${item.title}`}
         >
           <span className={styles.materialTag}>PDF</span>
-          <span>{title}</span>
-        </a>
+          <span>{item.title}</span>
+        </Button>
       ))}
     </span>
   )
 }
 
-type BoxKind = 'def' | 'thm' | 'thesis' | 'example' | 'warn' | 'erratum' | 'note' | 'extra'
+type PassageProps = { title?: ReactNode } & Children
 
-const kindLabel: Record<BoxKind, string> = {
-  def: 'Определение',
-  thm: 'Теорема / утверждение',
-  thesis: 'Тезис',
-  example: 'Пример',
-  warn: 'Не путать',
-  erratum: 'Опечатка в лекции',
-  note: 'Замечание',
-  extra: 'Дополнение (нет в лекции, но нужно)',
-}
-
-const kindIcon: Record<BoxKind, IconName> = {
-  def: 'bookOpen',
-  thm: 'checkCircle',
-  thesis: 'bulb',
-  example: 'flask',
-  warn: 'alert',
-  erratum: 'alertCircle',
-  note: 'info',
-  extra: 'plusCircle',
-}
-
-function Box({ kind, title, children }: { kind: BoxKind; title?: ReactNode } & Children) {
+function Passage({ title, children, className }: PassageProps & { className?: string }) {
   return (
-    <div className={`${styles.box} ${styles[kind]}`}>
-      <div className={styles.boxHead}>
-        <span className={styles.boxIcon}>
-          <Icon name={kindIcon[kind]} size={17} />
-        </span>
-        <span className={styles.boxHeadText}>
-          <span className={styles.boxKind}>{kindLabel[kind]}</span>
-          {title && <span className={styles.boxTitle}>{title}</span>}
-        </span>
-      </div>
-      <div className={styles.boxBody}>{children}</div>
+    <div className={className ? `${styles.passage} ${className}` : styles.passage}>
+      {title && <h3 className={styles.passageTitle}>{title}</h3>}
+      {children}
     </div>
   )
 }
 
-export const Def = (p: { title?: ReactNode } & Children) => <Box kind="def" {...p} />
-export const Thm = (p: { title?: ReactNode } & Children) => <Box kind="thm" {...p} />
-export const Thesis = (p: { title?: ReactNode } & Children) => <Box kind="thesis" {...p} />
-export const Example = (p: { title?: ReactNode } & Children) => <Box kind="example" {...p} />
-export const Warn = (p: { title?: ReactNode } & Children) => <Box kind="warn" {...p} />
-export const Erratum = (p: { title?: ReactNode } & Children) => <Box kind="erratum" {...p} />
-export const Note = (p: { title?: ReactNode } & Children) => <Box kind="note" {...p} />
-export const Extra = (p: { title?: ReactNode } & Children) => <Box kind="extra" {...p} />
+export const Def = (p: PassageProps) => <Passage className={styles.definition} {...p} />
+export const Thesis = Passage
+export const Extra = Passage
+export const Thm = (p: PassageProps) => <Passage className={styles.theorem} {...p} />
+export const Example = ({ title, children }: PassageProps) => (
+  <Passage
+    className={styles.example}
+    title={
+      <>
+        <span className={styles.exampleLabel}>Пример{title && '. '}</span>
+        {title}
+      </>
+    }
+  >
+    {children}
+  </Passage>
+)
+export const Warn = (p: PassageProps) => <Passage title="Замечание" {...p} />
+export const Note = (p: PassageProps) => <Passage className={styles.note} {...p} />
+export function Erratum({ children }: Children) {
+  return (
+    <div className={styles.erratum}>
+      <strong>Уточнение.</strong> {children}
+    </div>
+  )
+}
 
-/** Аналогия: математика ↔ LINQ ↔ SQL */
-export function Analogy({
-  title,
-  csharp,
-  sql,
-  children,
-}: {
+type AnalogyProps = {
   title?: ReactNode
-  csharp?: string
   sql?: string
   children?: ReactNode
-}) {
+} & ({ linq?: string; csharp?: never } | { csharp?: string; linq?: never })
+
+// Итерационный метод остаётся примером C#, даже если отдельные суммы вычисляются через LINQ.
+export function Analogy({ title, linq, csharp, sql, children }: AnalogyProps) {
   const examples: Record<string, string> = {}
+  if (linq) examples.LINQ = linq.trim()
   if (csharp) examples['C#'] = csharp.trim()
   if (sql) examples.SQL = sql.trim()
   const languages = Object.keys(examples)
   const [lang, setLang] = useState(languages[0])
-  if (!languages.length) return <Note title={title ?? 'Аналогия для разработчика'}>{children}</Note>
+  if (!languages.length) return <Note title={title}>{children}</Note>
   const selected = examples[lang] ? lang : languages[0]
   return (
-    <CodeBlock
-      lang={selected}
-      languages={languages}
-      onLanguage={setLang}
-      title="Аналогия для разработчика"
-      text={examples[selected]}
-    >
-      {title || children ? (
-        <>
-          {title && <strong>{title}</strong>}
-          {children}
-        </>
-      ) : null}
-    </CodeBlock>
+    <>
+      {title && <h3 className={styles.passageTitle}>{title}</h3>}
+      {children && <div>{children}</div>}
+      {(bookMode ? languages : [selected]).map((language) => (
+        <CodeBlock
+          key={bookMode ? language : 'example'}
+          lang={language}
+          languages={bookMode ? undefined : languages}
+          onLanguage={setLang}
+          title="Пример кода"
+          text={examples[language]}
+        />
+      ))}
+    </>
+  )
+}
+
+export function ComparisonTable({
+  columns,
+  rows,
+}: {
+  columns: [string, string, string]
+  rows: [criterion: string, left: ReactNode, right: ReactNode][]
+}) {
+  return (
+    <table className={styles.comparison}>
+      <thead>
+        <tr>
+          {columns.map((title) => (
+            <th key={title} scope="col">
+              {title}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(([criterion, left, right]) => (
+          <tr key={criterion}>
+            <th scope="row">{criterion}</th>
+            <td data-label={columns[1]}>{left}</td>
+            <td data-label={columns[2]}>{right}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   )
 }
 
@@ -219,13 +252,10 @@ export function Compare({
 export function Task({ n, title, children }: { n: string; title: ReactNode } & Children) {
   return (
     <div className={styles.task} data-task={n}>
-      <div className={styles.taskHead}>
-        <span className={styles.taskN}>
-          <Icon name="clipboard" size={16} />
-          {n}
-        </span>
-        <div className={styles.taskTitle}>{title}</div>
-      </div>
+      <h3 className={styles.taskHead}>
+        <span className={styles.taskN}>Задача {n}. </span>
+        <span>{title}</span>
+      </h3>
       <div className={styles.taskBody}>{children}</div>
     </div>
   )
@@ -238,9 +268,7 @@ export function Steps({ children }: Children) {
 export function Answer({ children }: Children) {
   return (
     <div className={styles.answer}>
-      <span className={styles.answerLabel}>
-        <Icon name="check" size={14} /> Ответ
-      </span>
+      <strong className={styles.answerLabel}>Ответ</strong>
       <div>{children}</div>
     </div>
   )

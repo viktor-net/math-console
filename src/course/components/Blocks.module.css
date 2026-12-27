@@ -24,32 +24,38 @@
 }
 
 .lead {
-  color: var(--text-dim);
-  font-size: 1.03rem;
+  color: var(--text);
+  font-size: 1.055em;
+  line-height: 1.65;
+  text-wrap: pretty;
 }
 
 .section {
   scroll-margin-top: 1rem;
 }
 
-/* Соседние разделы отбиваем друг от друга одинаково: раньше зазор появлялся
-   только там, где снизу оставался собственный отступ последнего абзаца. */
 .section + .section,
 .lead + .section {
-  margin-top: 2.4rem;
+  margin-top: 2em;
 }
 
-.sectionTitle {
+[data-reading] .sectionTitle {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0.5rem;
-  font-size: 1.4rem;
+  font-size: 1.38em;
   line-height: 1.3;
-  letter-spacing: -0.3px;
-  padding-bottom: 0.6rem;
+  letter-spacing: -0.02em;
+  padding-bottom: 0.42em;
   border-bottom: 1px solid var(--border-strong);
-  margin-bottom: 0.9rem;
+  margin-bottom: 0.75em;
+  text-wrap: balance;
+}
+
+.sectionNumber {
+  color: #3768ab;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Дополнение справа от заголовка раздела (например, программа экзамена в PDF):
@@ -75,18 +81,15 @@
   }
 }
 
-.sectionTitle::before {
-  content: none;
-}
-
 .sub {
-  margin: 1.6rem 0 1rem;
+  margin: 1.55em 0 1em;
   scroll-margin-top: 24px;
 }
 
-.subTitle {
-  font-size: 1.1rem;
+[data-reading] .subTitle {
+  font-size: 1.13em;
   color: var(--text-strong);
+  margin-bottom: 0.55em;
 }
 
 /* Вся сетка занимает ширину колонки. Прокрутка остаётся внутри обёртки. */
@@ -110,95 +113,135 @@
   }
 }
 
-/* ------------------------------- блоки -------------------------------- */
-.box {
-  --bc: var(--accent);
-  border: 1px solid color-mix(in srgb, var(--bc) 26%, var(--border));
-  background: var(--bg-card);
-  border-radius: 0;
-  padding: 0.85rem 1.05rem 0.5rem;
-  margin: 1rem 0;
+/* Смысловые части главы набраны в общей текстовой колонке. */
+.passage {
+  margin-block: 0.85em;
 }
 
-.def {
-  --bc: var(--def);
-}
-.thm {
-  --bc: var(--thm);
-}
-.thesis {
-  --bc: var(--thesis);
-}
-.example {
-  --bc: var(--example);
-}
-.warn {
-  --bc: var(--warn);
-}
-.erratum {
-  --bc: var(--erratum);
-}
-.note {
-  --bc: var(--text-mute);
-}
-.extra {
-  --bc: var(--extra);
+[data-reading] .passageTitle {
+  font-size: 1.06em;
+  line-height: 1.4;
+  font-weight: 680;
+  margin: 1.35em 0 0.35em;
+  text-wrap: pretty;
 }
 
-.boxHead {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.65rem;
-  margin-bottom: 0.55rem;
+.passage:has(> .passageTitle) {
+  margin-top: 1.4em;
 }
 
-.boxIcon {
-  flex: none;
-  width: 30px;
-  height: 30px;
+.passage:first-child,
+.sectionTitle + :is(.passage, .sub),
+.subTitle + .passage,
+.taskBody > .sub:first-child,
+[data-reading] .sectionTitle + .passageTitle,
+[data-reading] .passage > .passageTitle {
+  margin-top: 0;
+}
+
+.passage > :last-child,
+.taskBody > :last-child,
+.answer > div > :last-child {
+  margin-bottom: 0;
+}
+
+.definition {
+  font-size: 1.125em;
+}
+
+.symbols {
   display: grid;
-  place-items: center;
-  color: var(--bc);
+  grid-template-columns: fit-content(32%) minmax(0, 1fr);
+  gap: 0.33em 0.58em;
+  margin: 0.5em 0 1em;
+  font-size: 0.96em;
+  line-height: 1.5;
+  text-wrap: pretty;
 }
 
-.boxHeadText {
+.definition .symbols {
+  font-size: 0.89em;
+}
+
+.symbols > div {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+}
+
+.symbols dt {
+  text-align: right;
+  color: var(--text-strong);
+}
+
+.symbols dd {
   display: flex;
-  flex-direction: column;
-  gap: 1px;
-  padding-top: 1px;
+  align-items: baseline;
+  gap: 0.5em;
+  margin: 0;
   min-width: 0;
 }
 
-.boxKind {
-  font-size: 0.67rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  font-weight: 650;
-  color: var(--bc);
+.symbols dd > span:first-child {
+  color: var(--text-dim);
 }
 
-.boxTitle {
-  font-weight: 600;
-  font-size: 0.99rem;
-  line-height: 1.35;
+@container (max-width: 600px) {
+  .symbols {
+    display: block;
+  }
+  .symbols > div {
+    display: block;
+    margin-bottom: 0.45em;
+  }
+  .symbols :is(dt, dd) {
+    display: inline;
+  }
 }
 
-.boxBody {
-  color: var(--text);
+@media print {
+  .symbols {
+    break-before: avoid;
+  }
+  .symbols > div {
+    break-inside: avoid;
+  }
+  .symbols > div:first-child {
+    break-after: avoid;
+  }
+}
+
+.theorem {
+  padding-inline-start: calc(1em + 3px);
+}
+
+.exampleLabel,
+.answerLabel {
+  color: #315f9e;
+}
+
+.note,
+.erratum {
+  font-size: 0.95em;
+  color: #4e627a;
+}
+
+.erratum {
+  margin: 0.9em 0;
+}
+
+[data-reading] :is(.example, .note, .sub, .taskBody) .passageTitle {
+  font-size: 1em;
 }
 
 /* --------------------- список материалов (PDF) ------------------------ */
-.materialRow,
-.material {
+.materialRow {
   display: flex;
   align-items: center;
   min-width: 0;
-}
-
-.materialRow {
-  flex-wrap: wrap;
   justify-content: center;
-  gap: 2px 6px;
+  gap: 6px;
   font-size: 13px;
   line-height: 1.4;
 }
@@ -208,16 +251,19 @@
 }
 
 .material {
+  min-width: 0;
   gap: 6px;
-  padding: 6px 10px;
-  border-radius: var(--radius-sm);
+  padding-inline: 10px;
+  font-size: inherit;
   font-weight: 550;
 }
 
-.materialRow .material:hover,
-.materialRow .material:focus-visible {
-  background: var(--subtle-hover-bg);
+.materialRow .material:hover {
   text-decoration: none;
+}
+
+.materialRow .material:focus-visible {
+  border-radius: 6px;
 }
 
 .materialTag {
@@ -228,7 +274,201 @@
   font: 600 10px/1.3 var(--mono);
 }
 
+@container (width < 1660px) {
+  .materialRow .material {
+    padding-inline: 4px;
+  }
+}
+
+@container (width < 590px) {
+  .materialRow {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    align-items: stretch;
+    font-size: clamp(12px, 3.5cqi, 13px);
+  }
+  .materialRow .material {
+    flex-direction: column;
+    gap: 4px;
+    padding-inline: 0;
+    text-align: center;
+    text-wrap: balance;
+  }
+}
+
 /* ----------------------------- сравнение ------------------------------ */
+[data-reading] table.comparison {
+  display: table;
+  table-layout: fixed;
+  width: 100%;
+}
+
+.comparison thead th:first-child {
+  width: 24%;
+}
+
+.comparison tbody th {
+  background: var(--bg-card);
+  font-weight: 600;
+  border-bottom-color: var(--border);
+}
+
+/* В узкой колонке каждый признак остаётся рядом с обоими значениями. */
+@container page (max-width: 640px) {
+  [data-reading] table.comparison,
+  .comparison tbody,
+  .comparison tr {
+    display: block;
+  }
+
+  .comparison thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  .comparison tbody :is(th, td) {
+    display: block;
+    border: 0;
+  }
+
+  .comparison tbody th {
+    background: var(--bg-soft);
+  }
+
+  .comparison td::before {
+    content: attr(data-label) / '';
+    display: block;
+    font-weight: 600;
+    color: var(--text-strong);
+  }
+}
+
+/* Условия и решения */
+.task {
+  margin: 1.25em 0;
+  scroll-margin-top: 1.5rem;
+}
+
+.task + .task {
+  margin-top: 2em;
+  padding-top: 1.6em;
+  border-top: 1px solid var(--border);
+}
+
+[data-reading] .taskHead {
+  font-size: 1.08em;
+  font-weight: 620;
+  line-height: 1.55;
+  margin: 0 0 0.75em;
+}
+
+.taskN {
+  color: #315f9e;
+  font-weight: 710;
+  white-space: nowrap;
+}
+
+[data-reading] .taskBody .subTitle {
+  font-size: 1em;
+}
+
+[data-reading] .steps {
+  padding-left: 1.6em;
+}
+
+.steps > li {
+  padding-left: 0.3em;
+  margin: 0.55em 0;
+}
+
+.steps > li::marker {
+  font-weight: 620;
+  color: #476997;
+}
+
+.answer {
+  display: flex;
+  gap: 0.75em;
+  align-items: baseline;
+  margin: 1em 0;
+}
+
+.answerLabel {
+  flex: none;
+}
+
+/* Карточки на карте курса */
+.card {
+  composes: panel from '../../Panel.module.css';
+  padding: 0.9rem 1rem 0.4rem;
+}
+
+.cardTitle {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 680;
+  color: color-mix(in srgb, var(--cc) 82%, var(--text));
+  margin-bottom: 0.45rem;
+}
+
+.cardTitle::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+  background: var(--cc);
+}
+
+.cardBody {
+  color: var(--text-dim);
+  font-size: 0.95rem;
+}
+
+.cardBody p:last-child {
+  margin-bottom: 0;
+}
+@media print {
+  :is(.sectionTitle, .subTitle, .passageTitle, .taskHead, .cardTitle) {
+    break-after: avoid;
+    break-inside: avoid;
+  }
+  :is(.theorem, .erratum, .card, .comparison, .answer) {
+    break-inside: avoid;
+  }
+  .lead + .section,
+  .section + .section {
+    margin-top: 1.5em;
+  }
+}
+[data-book] .wideTable {
+  overflow: visible;
+}
+
+@container (max-width:620px) {
+  .answer {
+    flex-wrap: wrap;
+    row-gap: 0.25rem;
+  }
+  .pageHeader {
+    padding: 0 0 12px;
+  }
+  .pageHeader .pageTitle {
+    font-size: 25px;
+    margin-bottom: 8px;
+  }
+  [data-reading] .section .sectionTitle {
+    font-size: 19px;
+  }
+  .lead {
+    font-size: 1em;
+  }
+}
+
 .compare {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
@@ -291,102 +531,6 @@
   }
 }
 
-/* ------------------------------- задача ------------------------------- */
-.task {
-  border: 1px solid var(--border);
-  border-radius: 0;
-  background: var(--bg-card);
-  margin: 1.2rem 0;
-  overflow: hidden;
-}
-
-.taskHead {
-  display: flex;
-  gap: 0.85rem;
-  align-items: flex-start;
-  padding: 0.85rem 1.05rem;
-  border-bottom: 1px solid var(--border);
-}
-
-.taskN {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  flex: none;
-  padding: 0 0.5rem;
-  height: 1.85rem;
-  border-radius: var(--radius-sm);
-  border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--border));
-  font-size: 0.82rem;
-  font-weight: 650;
-  color: var(--accent);
-}
-
-.taskTitle {
-  padding-top: 0.15rem;
-  font-weight: 600;
-}
-
-.taskBody {
-  padding: 0.85rem 1.05rem 0.4rem;
-}
-
-/* ------------------------------- шаги --------------------------------- */
-[data-reading] .steps {
-  counter-reset: step;
-  list-style: none;
-  padding-left: 0;
-}
-
-.steps > li {
-  counter-increment: step;
-  position: relative;
-  padding-left: 2.2rem;
-  margin: 0.6rem 0;
-}
-
-.steps > li::before {
-  content: counter(step);
-  position: absolute;
-  left: 0;
-  top: 0.1rem;
-  width: 1.5rem;
-  height: 1.5rem;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-size: 0.76rem;
-  font-weight: 700;
-  background: var(--bg-soft);
-  border: 1px solid var(--border);
-  color: var(--text-dim);
-}
-
-/* ------------------------------- ответ -------------------------------- */
-.answer {
-  display: flex;
-  gap: 0.7rem;
-  align-items: baseline;
-  background: var(--bg-card);
-  border: 1px solid color-mix(in srgb, var(--example) 30%, var(--border));
-  border-radius: var(--radius-sm);
-  padding: 0.55rem 0.95rem 0.25rem;
-  margin: 0.8rem 0 1rem;
-}
-
-.answerLabel {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  flex: none;
-  font-size: 0.68rem;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  font-weight: 650;
-  color: var(--example);
-}
-
-/* -------------------------------- плашки ------------------------------- */
 .pill {
   display: inline-block;
   font-size: 0.74rem;
@@ -404,57 +548,4 @@
   display: grid;
   gap: 0.9rem;
   margin: 1rem 0;
-}
-
-.card {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 0.9rem 1rem 0.4rem;
-}
-
-.cardTitle {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  font-weight: 680;
-  color: color-mix(in srgb, var(--cc) 82%, var(--text));
-  margin-bottom: 0.45rem;
-}
-
-.cardTitle::before {
-  content: '';
-  width: 8px;
-  height: 8px;
-  border-radius: 3px;
-  background: var(--cc);
-}
-
-.cardBody {
-  color: var(--text-dim);
-  font-size: 0.95rem;
-}
-
-.cardBody p:last-child {
-  margin-bottom: 0;
-}
-
-@container (max-width:620px) {
-  .answer {
-    flex-wrap: wrap;
-    row-gap: 0.25rem;
-  }
-  .pageHeader {
-    padding: 0 0 12px;
-  }
-  .pageHeader .pageTitle {
-    font-size: 25px;
-    margin-bottom: 8px;
-  }
-  .section .sectionTitle {
-    font-size: 19px;
-  }
-  .lead {
-    font-size: 14px;
-  }
 }

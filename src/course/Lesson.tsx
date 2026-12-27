@@ -1,10 +1,15 @@
-import { Section, Sub, Def, Note, Answer } from './components/Blocks'
+import { Section, Sub, Lead, Answer, Thm } from './components/Blocks'
 import { M, MB } from './components/Tex'
+import styles from './components/Blocks.module.css'
+
+export type SymbolList = [notation: string, meaning: string][]
 
 type Part = {
   title: string
   text: string
+  theorem?: { title: string; text: string }
   formula?: string
+  symbols?: SymbolList
   detail: string
   term?: string
   example?: string
@@ -17,30 +22,60 @@ export type LessonData = {
   answer?: string
 }
 
-function Text({ value }: { value: string }) {
+export function Text({ value }: { value: string }) {
   return <>{value.split('$').map((part, i) => (i % 2 ? <M key={i}>{part}</M> : part))}</>
 }
 
+export function Symbols({ items }: { items: SymbolList }) {
+  return (
+    <dl className={styles.symbols} aria-label="Обозначения">
+      {items.map(([notation, meaning]) => (
+        <div key={notation}>
+          <dt>
+            <M>{notation}</M>
+          </dt>
+          <dd>
+            <span aria-hidden="true"> — </span>
+            <span>
+              <Text value={meaning} />
+            </span>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
 function Content({ part }: { part: Part }) {
+  const formula = part.formula && <MB>{part.formula}</MB>
   return (
     <>
-      {part.term ? (
-        <Def title={part.term}>
-          <Text value={part.text} />
-        </Def>
+      <p className={part.term ? styles.definition : undefined}>
+        {part.term && (
+          <>
+            <strong>{part.term}.</strong>{' '}
+          </>
+        )}
+        <Text value={part.text} />
+      </p>
+      {part.theorem ? (
+        <Thm>
+          <p>
+            <strong>{part.theorem.title}.</strong> <Text value={part.theorem.text} />
+          </p>
+          {formula}
+        </Thm>
       ) : (
-        <p>
-          <Text value={part.text} />
-        </p>
+        formula
       )}
-      {part.formula && <MB>{part.formula}</MB>}
+      {part.symbols && <Symbols items={part.symbols} />}
       <p>
         <Text value={part.detail} />
       </p>
       {part.example && (
-        <Note title="Проверка на примере">
-          <Text value={part.example} />
-        </Note>
+        <p>
+          <strong>Пример.</strong> <Text value={part.example} />
+        </p>
       )}
     </>
   )
@@ -67,11 +102,11 @@ export function Lesson({ data, solution }: { data: LessonData; solution: boolean
     )
   return (
     <>
-      <p>
+      <Lead>
         <Text value={data.lead} />
-      </p>
-      {data.parts.map((part) => (
-        <Section key={part.title} title={part.title}>
+      </Lead>
+      {data.parts.map((part, i) => (
+        <Section key={part.title} number={i + 1} title={part.title}>
           <Content part={part} />
         </Section>
       ))}

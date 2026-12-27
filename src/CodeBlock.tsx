@@ -11,13 +11,19 @@ type Props = {
   start?: number
   languages?: string[]
   onLanguage?: (lang: string) => void
-  children?: ReactNode
 }
 const copyFeedback = {
   idle: { icon: 'copy', message: '' },
   copied: { icon: 'check', message: 'Код скопирован' },
   failed: { icon: 'alert', message: 'Не удалось скопировать код' },
 } as const
+
+// В узкой колонке переносим длинные имена после точки, сохраняя исходный текст.
+function wrapName(token: string) {
+  if (!token.includes('.')) return token
+  const parts = token.split(/(?<=\w\.)(?=[A-Za-z_])/)
+  return parts.flatMap((part, i) => (i ? [<wbr key={i} />, part] : [part]))
+}
 
 function Source({ text, start = 1 }: Pick<Props, 'text' | 'start'>) {
   return (
@@ -49,7 +55,7 @@ function Source({ text, start = 1 }: Pick<Props, 'text' | 'start'>) {
                       {token}
                     </span>
                   ) : (
-                    token
+                    wrapName(token)
                   ),
                 )}
               {'\n'}
@@ -60,7 +66,7 @@ function Source({ text, start = 1 }: Pick<Props, 'text' | 'start'>) {
   )
 }
 
-export function CodeBlock({ lang, title, text, start, languages, onLanguage, children }: Props) {
+export function CodeBlock({ lang, title, text, start, languages, onLanguage }: Props) {
   const [copyState, setCopyState] = useState<keyof typeof copyFeedback>('idle')
   const feedbackTimer = useRef<number | undefined>(undefined)
   const copyRequest = useRef(0)
@@ -117,7 +123,6 @@ export function CodeBlock({ lang, title, text, start, languages, onLanguage, chi
           {feedback.message}
         </span>
       </figcaption>
-      {children && <div className={s.description}>{children}</div>}
       <Source key={lang} text={text} start={start} />
     </figure>
   )
