@@ -3,6 +3,7 @@ import { SingleChoiceFilter } from '@reon-iam/ui-kit/controls'
 import { TableHead, TableColumn, TableBody } from '@reon-iam/ui-kit/DataTable/TableParts'
 import { Fragment, useState } from 'react'
 import { CodeBlock } from '../../CodeBlock'
+import { PrintButton } from '../../PrintButton'
 import { Analogy, Example, Section } from '../components/Blocks'
 import { M, MB, tex } from '../components/Tex'
 import { Symbols } from '../Lesson'
@@ -165,6 +166,7 @@ export default function Notation({ title }: { title: string }) {
             {count}
           </span>
         </div>
+        <PrintButton chapter="notation" />
       </header>
       <article data-reading="" className={a.reading}>
         {!filtered.length && (

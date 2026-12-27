@@ -8,6 +8,104 @@ import { openBrowser } from '../scripts/print.ts'
 import katex from 'katex'
 import type { Locator } from 'playwright-core'
 
+test('Кнопки главы сохраняют подписи и равные боковые отступы', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' })
+    const root = pathToFileURL('dist/index.html').href + '#/l6'
+    const header = page.locator('main > header')
+    const actions = header
+      .getByRole('group', { name: 'Действия главы' })
+      .locator('button:visible, a:visible')
+    const labels = {
+      theory: ['Код', 'Печать теории', 'Печать всей главы'],
+      sources: ['Код', 'Посмотреть оригинал', 'Печать всей главы'],
+      solution: ['Код', 'Листы', 'Печать решения', 'Печать всей главы'],
+      lab: ['Код', 'Сброс', 'Печать расчёта', 'Печать всей главы'],
+    }
+    for (const [mode, expected] of Object.entries(labels)) {
+      await page.goto(mode === 'theory' ? root : root + '/' + mode)
+      await header.locator(`nav input[value="${mode}"]:checked`).waitFor({ state: 'attached' })
+      await page.evaluate(() => document.fonts.ready)
+      for (const width of [1920, 1536, 1366, 900, 768, 500, 390, 320]) {
+        await page.setViewportSize({ width, height: 900 })
+        const where = `${mode}, ${width} px`
+        // innerText исключает скрытые подписи. Значок PDF сам по себе действие не называет.
+        const visible = (await actions.allInnerTexts()).map((text) =>
+          text.replace(/^PDF\s*/, '').replace(/\s+/g, ' '),
+        )
+        assert.deepEqual(visible, expected, where)
+        assert.ok(await actions.first().locator('svg.lucide-code-xml').isVisible(), where)
+        const layout = await actions.evaluateAll((items) => {
+          const box = items[0].closest('header')!.getBoundingClientRect()
+          let edge = box.left
+          return items.map((item) => {
+            const r = item.getBoundingClientRect()
+            const fit =
+              r.left >= edge && r.right <= box.right + 1 && item.scrollWidth <= item.clientWidth + 1
+            edge = r.right
+            // Если кнопка растянется на всю ячейку, одного значения padding для проверки недостаточно.
+            const content = [...item.children]
+              .map((el) => el.getBoundingClientRect())
+              .filter((b) => b.width)
+            const left = Math.min(...content.map((b) => b.left)) - r.left
+            const right = r.right - Math.max(...content.map((b) => b.right))
+            return { fit, left, right }
+          })
+        })
+        for (const [i, { fit, left, right }] of layout.entries()) {
+          const button = where + ' ' + expected[i]
+          assert.ok(fit, button)
+          assert.ok(left >= 8 && left <= 12, button + ' слева ' + left)
+          assert.ok(Math.abs(left - right) < 1, button + ' справа ' + right)
+        }
+      }
+    }
+  } finally {
+    await browser.close()
+  }
+})
+
+test('Справка не переключает вкладку, а печать вкладки открывает окно печати', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' })
+    const root = pathToFileURL('dist/index.html').href + '#/l5'
+    await page.goto(root)
+    const header = page.locator('main > header')
+    const help = header.getByRole('button', { name: 'Справка по вкладке «Расчёт»' })
+    const dialog = page.getByRole('dialog', { name: 'Справка' })
+    for (const width of [1920, 320]) {
+      await page.setViewportSize({ width, height: 900 })
+      await help.click()
+      await dialog.getByRole('heading', { name: 'Расчёт' }).waitFor()
+      await page.keyboard.press('Escape')
+      await dialog.waitFor({ state: 'hidden' })
+      assert.equal(page.url(), root)
+      assert.ok(await header.getByRole('radio', { name: 'Теория' }).isChecked())
+    }
+    await page.evaluate(() => {
+      window.print = () => {
+        document.body.dataset.printed = location.hash
+      }
+    })
+    for (const [part, label] of [
+      ['', 'теории'],
+      ['/solution', 'решения'],
+      ['/lab', 'расчёта'],
+    ]) {
+      await page.goto(root + part)
+      const print = header.getByRole('button', { name: 'Печать ' + label, exact: true })
+      await print.getByText('PDF', { exact: true }).waitFor()
+      await print.click()
+      assert.equal(await page.locator('body').getAttribute('data-printed'), '#/l5' + part)
+    }
+  } finally {
+    await browser.close()
+  }
+})
+
+// Синтетический буфер не перезаписывает данные пользователя при запуске тестов.
 function copySelection(locator: Locator) {
   return locator.evaluate((el) => {
     const selection = document.getSelection()!
@@ -143,6 +241,83 @@ test('Структура формул в буфере обмена', async () =>
     assert.match(result.html, /<b>Оценка<\/b> cᵀx ≥ yᵀb при Aᵀy ≤ c\./)
     assert.doesNotMatch(result.html, /katex|annotation|<math/)
     assert.equal(await block.locator('.katex').count(), examples.length + 2)
+  } finally {
+    await browser.close()
+  }
+})
+
+test('Шапки глав сохраняют положение вкладок и кнопок', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' })
+    const root = pathToFileURL('dist/index.html').href
+    const header = page.locator('main > header')
+    const appearance = (control: Locator) =>
+      control.evaluate((el) => {
+        const { color, fontFamily, fontSize, fontWeight, borderRadius } = getComputedStyle(el)
+        return { color, fontFamily, fontSize, fontWeight, borderRadius, height: el.clientHeight }
+      })
+    await page.setViewportSize({ width: 1920, height: 900 })
+    await page.goto(root + '#/map')
+    const sample = await appearance(page.getByRole('link', { name: 'Программа экзамена (PDF)' }))
+    const positions = new Map<string, number[]>()
+    // Три, четыре и две вкладки, в том числе самое длинное название главы.
+    for (const n of [1, 2, 6, 12]) {
+      await page.goto(root + '#/l' + n)
+      await page
+        .locator(`aside nav a[aria-current="page"][href="#/l${n}"]`)
+        .waitFor({ state: 'attached' })
+      for (const tab of await header.locator('nav label').all()) {
+        await tab.click()
+        await tab.locator('input:checked').waitFor({ state: 'attached' })
+        await page.evaluate(() => document.fonts.ready)
+        for (const width of [320, 390, 768, 1366, 1536, 1920]) {
+          await page.setViewportSize({ width, height: 900 })
+          // После изменения ширины React переносит оглавление в мобильное меню и обратно.
+          await page.locator('aside nav').waitFor({ state: width <= 960 ? 'hidden' : 'visible' })
+          const layout = await header.evaluate((h) => {
+            const box = h.getBoundingClientRect()
+            const controls = h.querySelectorAll<HTMLElement>(
+              'nav label, [aria-label="Действия главы"] :is(button, a)',
+            )
+            const tabs = [...h.querySelectorAll<HTMLElement>('label > span')].filter(
+              (s) => s.clientWidth,
+            )
+            return {
+              height: box.height,
+              titleTop: h.querySelector('h1')!.getBoundingClientRect().top - box.top,
+              pads: tabs.flatMap((s) => {
+                const css = getComputedStyle(s)
+                return [parseFloat(css.paddingLeft), parseFloat(css.paddingRight)]
+              }),
+              items: [...controls].map((el) => {
+                const r = el.getBoundingClientRect()
+                const name = el.getAttribute('aria-label') ?? el.innerText
+                const fits = r.width > 0 && r.left >= box.left && r.right <= box.right + 1
+                return { name, rect: [r.x, r.y, r.width, r.height], fits }
+              }),
+            }
+          })
+          const where = `${width} px ${page.url()}`
+          if (width >= 1366) assert.equal(layout.height, sample.height, where)
+          if (width >= 1536 && page.url().endsWith('#/l1/sources')) {
+            assert.equal(layout.pads.length, 12, 'У всех шести вкладок видны оба боковых отступа')
+          }
+          assert.ok(layout.titleTop >= 0, where)
+          assert.ok(layout.pads.length && Math.min(...layout.pads) >= 8, where)
+          assert.equal(new Set(layout.pads).size, 1, where)
+          for (const { name, rect, fits } of layout.items) {
+            assert.ok(fits, where + ' ' + name)
+            const key = width + ' ' + name
+            if (positions.has(key)) assert.deepEqual(rect, positions.get(key), where + ' ' + name)
+            else positions.set(key, rect)
+          }
+        }
+      }
+      const print = header.getByRole('button', { name: 'Печать всей главы', exact: true })
+      assert.deepEqual(await appearance(print), sample)
+      assert.ok(await print.getByText('PDF', { exact: true }).isVisible())
+    }
   } finally {
     await browser.close()
   }

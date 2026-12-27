@@ -11,6 +11,15 @@ import { GENERAL_MATERIALS } from '../materials'
 import { TopicConnections } from './TopicConnections'
 import styles from './Roadmap.module.css'
 
+const mapMaterials = [
+  ...GENERAL_MATERIALS,
+  {
+    href: './print/course.pdf',
+    title: 'Распечатать весь курс',
+    hint: 'Открыть один PDF со всеми 12 главами, словарём и материалами к экзамену',
+  },
+]
+
 const labels = {
   covered: 'В лекциях',
   partial: 'Частично',
@@ -107,7 +116,7 @@ export default function Roadmap() {
           </div>
           {!bookMode && (
             <div className={styles.materials}>
-              <MaterialRow items={GENERAL_MATERIALS} />
+              <MaterialRow items={mapMaterials} />
             </div>
           )}
         </div>

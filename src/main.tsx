@@ -2,8 +2,8 @@ import { createRoot } from 'react-dom/client'
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { Button } from '@reon-iam/ui-kit/Button/Button'
 import { SegmentedControl, SingleChoiceFilter } from '@reon-iam/ui-kit/controls'
-import { Tabs } from './Controls'
-import { CodeXml, Download, ExternalLink, FileText, Printer, RotateCcw } from 'lucide-react'
+import { CodeXml, RotateCcw } from 'lucide-react'
+import { ChapterTabHelp } from './ChapterTabHelp'
 import '@fontsource-variable/inter'
 import '../vendor/ui-kit/src/uiTheme.css'
 import './course/index.css'
@@ -13,6 +13,7 @@ import { TeacherMaterials } from './course/TeacherMaterials'
 import { blobUrl } from './course/materials'
 import { chapterFiles } from './course/originals'
 import { Navigation, references } from './Navigation'
+import { PdfLabel, PrintButton, PrintTabButton } from './PrintButton'
 import { sheetTitles } from './sheets'
 import { SheetPage } from './SheetPage'
 import { Code } from './SourceDialog'
@@ -54,18 +55,18 @@ function scrollToSheets() {
   document.getElementById('sheets')?.scrollIntoView()
 }
 
-function PdfLinks({ url, file }: { url: string; file: string }) {
+function OriginalLink({ url }: { url: string }) {
   return (
-    <div className={a.documentLinks}>
-      <a href={url} target="_blank" rel="noopener" aria-label="Открыть PDF" title="Открыть PDF">
-        <ExternalLink size={16} />
-        <span>Открыть PDF</span>
-      </a>
-      <a href={url} download={file} aria-label="Скачать PDF" title="Скачать PDF">
-        <Download size={16} />
-        <span>Скачать PDF</span>
-      </a>
-    </div>
+    <Button
+      variant="toolbar"
+      className={a.action}
+      href={url}
+      target="_blank"
+      rel="noopener"
+      title="Открыть исходный PDF в новой вкладке"
+    >
+      <PdfLabel>Посмотреть оригинал</PdfLabel>
+    </Button>
   )
 }
 
@@ -77,7 +78,7 @@ function Sheet({ n }: { n: number }) {
         <h2 id="sheets-title" data-section-title>
           Листы PDF
         </h2>
-        <PdfLinks url={url} file={'Работа № ' + n + '.pdf'} />
+        <OriginalLink url={url} />
       </div>
       {sheetTitles[n - 1].map((title, i) => (
         <figure className={a.paper} key={i}>
@@ -91,7 +92,7 @@ function Sheet({ n }: { n: number }) {
 
 function PageHeading({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <header className={a.head}>
+    <header className={children ? a.chapterHead : a.head}>
       <h1>{title}</h1>
       {children}
     </header>
@@ -110,11 +111,15 @@ function ChapterTabs({ chapter, mode }: { chapter: Chapter; mode: Mode }) {
     }
   }, [mode])
   return (
-    <nav ref={nav} className={chapter.lab ? a.labModes : a.modes} aria-label="Материалы главы">
+    <nav ref={nav} className={a.modes} aria-label="Материалы главы">
       <SegmentedControl
         ariaLabel="Материалы главы"
         value={mode}
-        options={available(chapter).map((key) => ({ key, label: modes[key] }))}
+        options={available(chapter).map((key) => ({
+          key,
+          label: modes[key],
+          aside: <ChapterTabHelp chapter={chapter} tab={key} />,
+        }))}
         onChange={(key) => {
           location.hash = link(chapter.n, key)
         }}
@@ -133,53 +138,79 @@ function ChapterPage({ chapter: c, mode }: { chapter: Chapter; mode: Mode }) {
   return (
     <>
       <PageHeading title={c.title}>
-        <div className={a.chapterModes}>
+        <div className={a.chapterNav}>
           <ChapterTabs chapter={c} mode={mode} />
-          {files && files.length > 1 && (
-            <div className={a.documents}>
-              <Tabs label="Документ" labels={files.map((f) => f.title)} index={index} set={select} />
-              <SingleChoiceFilter
-                groupLabel="Документ"
-                triggerLabel={'Документ — ' + files[index].title}
-                label={files[index].title}
-                value={String(index)}
-                options={files.map((f, i) => ({ key: String(i), label: f.title }))}
-                onChange={(value) => select(Number(value))}
-              />
-            </div>
-          )}
-          {n > 1 && (mode === 'solution' || mode === 'lab') && (
-            <span className={a.variant}>Вариант 2</span>
-          )}
+          <div className={a.chapterTools}>
+            {files && files.length > 1 && (
+              <div className={a.documents}>
+                <div className={a.modes}>
+                  <SegmentedControl
+                    ariaLabel="Документ"
+                    value={String(index)}
+                    options={files.map((file, i) => ({
+                      key: String(i),
+                      label: file.title,
+                      aside: <ChapterTabHelp chapter={c} tab={file} />,
+                    }))}
+                    onChange={(value) => select(Number(value))}
+                  />
+                </div>
+                <SingleChoiceFilter
+                  groupLabel="Документ"
+                  triggerLabel={'Документ — ' + files[index].title}
+                  label={files[index].title}
+                  value={String(index)}
+                  options={files.map((f, i) => ({ key: String(i), label: f.title }))}
+                  onChange={(value) => select(Number(value))}
+                />
+              </div>
+            )}
+            {n > 1 && (mode === 'solution' || mode === 'lab') && (
+              <span className={a.variant}>Вариант 2</span>
+            )}
+          </div>
         </div>
-        <div className={a.actions}>
-          {material && <PdfLinks url={blobUrl(material.file)} file={material.file} />}
+        <div className={a.actions} role="group" aria-label="Действия главы">
+          <div className={a.codeSlot}>
+            {lab && (
+              <Button
+                variant="toolbar"
+                className={a.action}
+                onClick={() => showCode(true)}
+                aria-label="Исходный код"
+                title="Исходный код"
+              >
+                <CodeXml />
+                <span>Код</span>
+              </Button>
+            )}
+          </div>
+          {material && <OriginalLink url={blobUrl(material.file)} />}
           {mode === 'solution' && (
-            <Button onClick={scrollToSheets} aria-label="Листы PDF" title="Перейти к листам PDF">
-              <FileText />
-              <span>Листы PDF</span>
-            </Button>
-          )}
-          {lab && (
-            <Button onClick={() => showCode(true)} aria-label="Исходный код" title="Исходный код">
-              <CodeXml />
-              <span>Код</span>
+            <Button
+              variant="toolbar"
+              className={a.extraAction}
+              onClick={scrollToSheets}
+              aria-label="Листы PDF"
+              title="Перейти к листам PDF"
+            >
+              <PdfLabel>Листы</PdfLabel>
             </Button>
           )}
           {mode === 'lab' && (
             <Button
+              variant="toolbar"
+              className={a.extraAction}
               aria-label="Сбросить параметры"
               title="Сбросить параметры"
               onClick={() => restart(reset + 1)}
             >
               <RotateCcw />
+              <span>Сброс</span>
             </Button>
           )}
-          {mode !== 'sources' && (
-            <Button aria-label="Печать" title="Печать текущего раздела" onClick={() => window.print()}>
-              <Printer />
-            </Button>
-          )}
+          {mode !== 'sources' && <PrintTabButton mode={mode} />}
+          <PrintButton chapter={n} />
         </div>
       </PageHeading>
       {material ? (

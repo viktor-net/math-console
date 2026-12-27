@@ -1,0 +1,315 @@
+import assert from 'node:assert/strict'
+import { readFileSync, readdirSync } from 'node:fs'
+import { pathToFileURL } from 'node:url'
+import test from 'node:test'
+import {
+  decodePDFRawStream,
+  PDFArray,
+  PDFDict,
+  PDFDocument,
+  PDFHexString,
+  PDFName,
+  PDFRawStream,
+  PDFStream,
+  ParseSpeeds,
+  type PDFPage,
+} from 'pdf-lib'
+import { chapterParts } from '../src/print/plan.ts'
+import { chapterFiles } from '../src/course/originals.ts'
+import { openBrowser } from '../scripts/print.ts'
+import { sheetPages } from '../src/sheets.ts'
+
+const load = (file: string) => PDFDocument.load(readFileSync(file), { parseSpeed: ParseSpeeds.Fastest })
+const chapters = Array.from({ length: 12 }, (_, i) => i + 1)
+
+function outline(pdf: PDFDocument) {
+  const pages = pdf.getPages().map((p) => p.ref)
+  const marks: { title: string; start: number }[] = []
+  function visit(parent: PDFDict) {
+    let node = parent.lookupMaybe(PDFName.of('First'), PDFDict)
+    while (node) {
+      const title = node.lookup(PDFName.of('Title'), PDFHexString).decodeText()
+      const dest = node.lookup(PDFName.of('Dest'), PDFArray).get(0)
+      const start = pages.findIndex((ref) => ref === dest)
+      assert.ok(start >= 0, title)
+      marks.push({ title, start })
+      visit(node)
+      node = node.lookupMaybe(PDFName.of('Next'), PDFDict)
+    }
+  }
+  visit(pdf.catalog.lookup(PDFName.of('Outlines'), PDFDict))
+  return marks
+}
+
+function streams(page: PDFPage) {
+  const contents = page.node.Contents()
+  assert.ok(contents)
+  const items =
+    contents instanceof PDFArray
+      ? contents.asArray().map((ref) => page.doc.context.lookup(ref, PDFStream))
+      : [contents]
+  return items.map((stream) => Buffer.from(stream.getContents()))
+}
+
+async function checkOriginal(pdf: PDFDocument, start: number, path: string) {
+  const source = await load(path)
+  for (const [i, page] of source.getPages().entries()) {
+    const copy = pdf.getPage(start + i)
+    assert.deepEqual(copy.getSize(), page.getSize(), path)
+    const original = streams(page)
+    const actual = streams(copy)
+    assert.equal(actual.length, original.length, path)
+    assert.ok(
+      original.every((bytes, j) => bytes.equals(actual[j])),
+      path + ' · ' + (i + 1),
+    )
+  }
+}
+
+test('Печать главы', async () => {
+  const names = ['course', 'notation', ...chapters.map((n) => 'chapter-' + n)]
+  assert.deepEqual(readdirSync('dist/print').sort(), names.map((name) => name + '.pdf').sort())
+  for (const n of chapters) {
+    const pdf = await load(`dist/print/chapter-${n}.pdf`)
+    const marks = outline(pdf)
+    const parts = chapterParts(n, n >= 5 && n <= 11)
+    assert.deepEqual(
+      marks.map((m) => m.title),
+      parts.map((p) => p.title),
+    )
+    assert.equal(marks[0].start, 0)
+    for (const [i, { file, kind }] of parts.entries()) {
+      const page = marks[i].start
+      assert.ok(pdf.getPage(page).node.Contents())
+      if (i) assert.ok(page > marks[i - 1].start)
+      if (file)
+        await checkOriginal(
+          pdf,
+          page,
+          (kind === 'sheets' ? 'static/sheets/' : 'public/materials/') + file,
+        )
+    }
+  }
+})
+
+const course = await load('dist/print/course.pdf')
+const entries = outline(course)
+
+test('Копирование формул из PDF', async () => {
+  const chapter = await load('dist/print/chapter-10.pdf')
+  const start = entries.find((entry) => entry.title.startsWith('10. '))!.start
+  for (const page of [chapter.getPage(0), course.getPage(start)]) {
+    const contents = page.node.lookup(PDFName.of('Contents'), PDFArray)
+    const text = contents
+      .asArray()
+      .map((ref) => {
+        const stream = page.doc.context.lookup(ref)
+        return stream instanceof PDFRawStream
+          ? Buffer.from(decodePDFRawStream(stream).decode()).toString('latin1')
+          : ''
+      })
+      .join('\n')
+    const label = PDFHexString.fromText('min cᵀx, Ax = b, x ≥ 0.')
+    assert.equal(text.split('/ActualText ' + label).length - 1, 1)
+    const font = page.node
+      .Resources()!
+      .lookup(PDFName.of('Font'), PDFDict)
+      .lookup(PDFName.of('Math'), PDFDict)
+    const map = font.lookup(PDFName.of('ToUnicode'))
+    assert.ok(map instanceof PDFRawStream)
+    assert.ok(
+      Buffer.from(decodePDFRawStream(map).decode()).toString().includes(label.asString().slice(4)),
+    )
+  }
+})
+
+test('Печать словаря', async () => {
+  const pdf = await load('dist/print/notation.pdf')
+  const title = 'Словарь нотации'
+  assert.deepEqual(outline(pdf), [{ title, start: 0 }])
+  const i = entries.findIndex((entry) => entry.title === title)
+  const start = entries[i].start
+  let end = entries[i + 1].start
+  if (!course.getPage(end - 1).node.Contents()) end-- // Пустой оборот перед первой главой.
+  assert.equal(pdf.getPageCount(), end - start)
+  for (const [j, page] of pdf.getPages().entries()) {
+    // У отдельного словаря собственная нумерация в последнем потоке страницы.
+    const original = streams(course.getPage(start + j)).slice(0, -1)
+    const copy = streams(page).slice(0, -1)
+    assert.equal(copy.length, original.length)
+    assert.ok(original.length && original.every((bytes, k) => bytes.equals(copy[k])))
+  }
+})
+
+test('Печать всего курса', async () => {
+  assert.deepEqual(
+    entries.slice(0, 4).map((e) => e.title),
+    ['Карта кандидатского минимума', 'Программа экзамена', 'Вопросы и литература', 'Словарь нотации'],
+  )
+  assert.equal(entries[0].start, 1)
+  await checkOriginal(course, entries[1].start, 'public/materials/program.pdf')
+  await checkOriginal(course, entries[2].start, 'public/materials/questions.pdf')
+  const links = course.getPage(0).node.Annots()!
+  const destinations = links
+    .asArray()
+    .map((ref) =>
+      course.context.lookup(ref, PDFDict).lookup(PDFName.of('Dest'), PDFArray).get(0).toString(),
+    )
+  assert.deepEqual(
+    destinations.sort(),
+    entries.map((e) => course.getPage(e.start).ref.toString()).sort(),
+  )
+  const titles = entries.filter((entry) => /^\d+\. /.test(entry.title))
+  assert.deepEqual(
+    titles.map((entry) => parseInt(entry.title)),
+    chapters,
+  )
+  assert.equal(entries.at(-1)?.title, 'Остальное к экзамену')
+  for (const [i, { start }] of titles.entries()) {
+    const pdf = await load(`dist/print/chapter-${i + 1}.pdf`)
+    const end = titles[i + 1]?.start ?? entries.at(-1)!.start
+    assert.equal(end - start, pdf.getPageCount())
+    const local = outline(pdf)
+    assert.deepEqual(
+      entries.filter((e) => e.start >= start && e.start < end).slice(1),
+      local.map((e) => ({ ...e, start: start + e.start })),
+    )
+    for (const [j, page] of pdf.getPages().entries()) {
+      const copy = course.getPage(start + j)
+      if (!page.node.Contents()) assert.equal(copy.node.Contents(), undefined)
+      else {
+        // У сгенерированных страниц различается только последний поток с номером страницы.
+        const original = streams(page)
+        const actual = streams(copy)
+        assert.equal(actual.length, original.length)
+        const part = local.findLast((e) => e.start <= j)!
+        const numbered = ['Теория', 'Решение', 'Расчёт', 'Исходный код'].includes(part.title)
+        if (numbered) original.pop()
+        assert.ok(original.length && original.every((bytes, k) => bytes.equals(actual[k])))
+      }
+    }
+  }
+})
+
+test('Двусторонняя печать', () => {
+  const sheets = entries.filter((e) => e.title === 'Чистовые листы')
+  assert.equal(sheets.length, 11)
+  for (const { title, start } of entries) {
+    // Внутренние индексы начинаются с нуля.
+    if (/^\d+\. /.test(title) || title === 'Чистовые листы') assert.equal(start % 2, 0, title)
+  }
+  for (const [i, { start }] of sheets.entries()) {
+    const count = sheetPages[i]
+    const next = entries.find((e) => e.start > start)!
+    assert.equal(next.start, start + count + (count % 2))
+    if (count % 2) assert.equal(course.getPage(start + count).node.Contents(), undefined)
+  }
+})
+
+test('Ссылки PDF на карте', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' })
+    const index = pathToFileURL('dist/index.html')
+    await page.goto(index.href + '#/map')
+    await page.getByRole('searchbox').first().fill('Нет такого раздела в курсе')
+    await page.getByText('Совпадений нет.', { exact: false }).waitFor()
+    const links = page.locator('#program').getByRole('link', { name: /\(PDF\)$/ })
+    assert.deepEqual(await links.locator('span:first-child').allTextContents(), ['PDF', 'PDF', 'PDF'])
+    assert.deepEqual(await links.locator('span:last-child').allTextContents(), [
+      'Программа экзамена',
+      'Вопросы и литература',
+      'Распечатать весь курс',
+    ])
+    assert.equal(await links.last().getAttribute('target'), '_blank')
+    const url = await links.last().evaluate((a: HTMLAnchorElement) => a.href)
+    assert.equal(url, new URL('print/course.pdf', index).href)
+    await page.evaluate(() => document.fonts.ready)
+    for (const width of [1920, 1280, 768, 360]) {
+      await page.setViewportSize({ width, height: 900 })
+      const row = await links.evaluateAll((items) =>
+        items.map((item) => {
+          const { top, left, right } = item.getBoundingClientRect()
+          const { color, fontSize, fontWeight, backgroundColor } = getComputedStyle(item)
+          return { top, left, right, style: { color, fontSize, fontWeight, backgroundColor } }
+        }),
+      )
+      assert.ok(row[0].left >= 0 && row[2].right <= width)
+      for (const [i, link] of row.entries()) {
+        assert.equal(link.top, row[0].top)
+        assert.deepEqual(link.style, row[0].style)
+        if (i) assert.ok(row[i - 1].right <= link.left)
+      }
+    }
+  } finally {
+    await browser.close()
+  }
+})
+
+test('Кнопки печати', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' })
+    const index = pathToFileURL('dist/index.html')
+    await page.goto(index.href + '#/notation')
+    // Проверяем адреса без запуска системного диалога печати.
+    await page.evaluate(() => {
+      window.open = (url) => {
+        document.body.dataset.pdf = new URL(String(url), location.href).href
+        return null
+      }
+    })
+    async function check(name: string, file: string) {
+      const button = page.getByRole('button', { name, exact: true })
+      await page.locator('body').evaluate((body) => body.removeAttribute('data-pdf'))
+      await button.click()
+      assert.equal(
+        await page.locator('body').getAttribute('data-pdf'),
+        new URL('print/' + file, index).href,
+      )
+    }
+    const search = page.getByRole('searchbox', { name: 'Поиск по словарю' })
+    await search.fill('Нет такой записи в словаре')
+    await page.getByText('Ничего не найдено.', { exact: false }).waitFor()
+    for (const width of [1440, 360]) {
+      await page.setViewportSize({ width, height: 768 })
+      const filter = await page.locator('main summary').boundingBox()
+      const field = await search.boundingBox()
+      assert.ok(filter && field && Math.abs(filter.y - field.y) < 10)
+      const gap = field.x - (filter.x + filter.width)
+      assert.ok(gap >= 0 && gap <= 24)
+      await check('Печать словаря', 'notation.pdf')
+    }
+    for (const n of chapters) {
+      await page.goto(index.href + '#/l' + n + '/sources')
+      await page.locator(`aside nav a[aria-current="page"][href="#/l${n}"]`).waitFor({ state: 'attached' })
+      const original = page.getByRole('link', { name: 'Посмотреть оригинал', exact: true })
+      const size = await original.evaluate(async (a: HTMLAnchorElement) => (await (await fetch(a.href)).blob()).size)
+      assert.equal(size, readFileSync('public/materials/' + chapterFiles(n)[0].file).length)
+      await page.locator('[aria-label="Материалы преподавателя"] :is(p, img)').first().waitFor()
+      await check('Печать всей главы', 'chapter-' + n + '.pdf')
+    }
+  } finally {
+    await browser.close()
+  }
+})
+
+test('Текстовый слой рукописных PDF', async () => {
+  let total = 0
+  for (const n of [1, 2, 3, 4, 8, 9, 10]) {
+    const pdf = await load('dist/sheets/' + n + '.pdf')
+    // На второй стороне работы 8 уже есть печатный текст.
+    const count = n === 8 ? 1 : sheetPages[n - 1]
+    for (const page of pdf.getPages().slice(0, count)) {
+      const fonts = page.node.Resources()!.lookup(PDFName.of('Font'), PDFDict)
+      const ink = fonts.lookup(PDFName.of('InkText'), PDFDict)
+      assert.ok(ink.has(PDFName.of('ToUnicode')))
+      const contents = page.node.lookup(PDFName.of('Contents'), PDFArray)
+      const stream = contents.lookup(contents.size() - 1, PDFRawStream)
+      const ops = Buffer.from(decodePDFRawStream(stream).decode()).toString('ascii')
+      assert.match(ops, /3 Tr[\s\S]+\/InkText [\d.]+ Tf[\s\S]+<[0-9A-Fa-f]+> Tj/)
+      total++
+    }
+  }
+  assert.equal(total, 11)
+})
