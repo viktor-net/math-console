@@ -52,24 +52,22 @@
   }
 }
 
-/* В абзаце значок появляется над началом формулы и не сдвигает слова. */
-.inText {
-  position: relative;
-}
-.inText .copy {
-  position: absolute;
-  bottom: 100%;
-  left: 0;
-  z-index: 1;
-  background: var(--bg-card);
-  box-shadow: 0 1px 5px #223b5229;
-  opacity: 0;
-  pointer-events: none;
-}
-.inText:is(:hover, :focus) .copy,
-.inText .copy:is(:focus-visible, [data-formula-copy='check'], [data-formula-copy='alert']) {
-  opacity: 1;
-  pointer-events: auto;
+/* Кнопка переносится вместе с формулой. Базовую линию задаёт сама формула. */
+@media screen {
+  .inText {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+  }
+  .inText .inline {
+    align-self: baseline;
+    min-width: 0;
+    white-space: normal;
+  }
+  .inText .copy {
+    width: 24px;
+    height: 24px;
+  }
 }
 
 @container (max-width: 620px) {

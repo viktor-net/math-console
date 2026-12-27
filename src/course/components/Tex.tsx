@@ -63,7 +63,7 @@ export function M({ children }: { children: string }) {
   )
   if (bookMode) return formula
   return (
-    <span className={styles.inText} tabIndex={-1}>
+    <span className={styles.inText}>
       <CopyFormula />
       {formula}
     </span>
@@ -100,7 +100,9 @@ export function MB({ children, label }: { children: string; label?: string }) {
   )
   return (
     <div className={styles.block}>
-      {bookMode ? formula : (
+      {bookMode ? (
+        formula
+      ) : (
         <div className={styles.line}>
           <CopyFormula />
           {formula}

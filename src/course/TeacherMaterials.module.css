@@ -47,7 +47,6 @@
   white-space: normal;
 }
 .document :is(p, h3) > span:has(:global(.katex)) {
-  display: inline-block;
   max-width: 100%;
   vertical-align: middle;
   white-space: normal;
@@ -61,6 +60,9 @@
   break-after: avoid;
 }
 @media print {
+  .document :is(p, h3) > span:has(:global(.katex)) {
+    display: inline-block;
+  }
   .document {
     max-width: none;
     font-size: 11pt;

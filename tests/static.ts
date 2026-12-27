@@ -290,9 +290,38 @@ test('Выделение части формулы и копирование ц�
     assert.ok((await button.boundingBox())!.x < (await formula.boundingBox())!.x)
     await button.click()
     assert.equal(await page.locator('body').getAttribute('data-copied'), 'min cᵀx, Ax = b, x ≥ 0.')
-    await page.locator('main dt .katex').first().hover()
     await page.locator('main dt [data-formula-copy]').first().click()
     assert.equal(await page.locator('body').getAttribute('data-copied'), 'xⱼ')
+
+    await page.mouse.move(0, 0)
+    await page.goto(pathToFileURL('dist/index.html').href + '#/l10/solution')
+    const paragraph = page.locator('main p').filter({ hasText: 'Минимизируем' }).first()
+    const buttons = paragraph.locator('[data-formula-copy]')
+    await paragraph.waitFor()
+    await page.evaluate(() => document.fonts.ready)
+    assert.equal(await buttons.count(), 4)
+    for (const width of [1366, 320]) {
+      await page.setViewportSize({ width, height: 900 })
+      const onLeft = await buttons.evaluateAll((items) =>
+        items.every((button) => {
+          const style = getComputedStyle(button)
+          const icon = button.getBoundingClientRect()
+          const math = button.nextElementSibling!.getBoundingClientRect()
+          return (
+            style.opacity === '1' &&
+            style.visibility === 'visible' &&
+            style.pointerEvents !== 'none' &&
+            icon.width > 0 &&
+            icon.right <= math.left &&
+            icon.bottom > math.top &&
+            icon.top < math.bottom
+          )
+        }),
+      )
+      assert.ok(onLeft, 'Кнопки видны слева от формул без наведения при ширине ' + width)
+    }
+    await buttons.first().click()
+    assert.equal(await page.locator('body').getAttribute('data-copied'), 'f = x² + 2y² + 2z² + 1')
     await page.emulateMedia({ media: 'print' })
     assert.equal(await page.locator('[data-formula-copy]:visible').count(), 0)
   } finally {

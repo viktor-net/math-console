@@ -6,9 +6,16 @@ const formulas = new WeakMap<Element, Map<HTMLElement, SetNarrow | undefined>>()
 const observer = new ResizeObserver((entries) => {
   const changes = new Map<HTMLElement, string>()
   for (const { target, contentRect } of entries) {
-    const width = contentRect.width
-    if (!width) continue
+    if (!contentRect.width) continue
     for (const [formula, setNarrow] of formulas.get(target) ?? []) {
+      // У выносной формулы flex уже вычел ширину кнопки из измеряемого блока.
+      const button = formula.previousElementSibling
+      const reserved =
+        formula instanceof HTMLSpanElement && button instanceof HTMLButtonElement
+          ? button.offsetWidth
+          : 0
+      const width = contentRect.width - reserved
+      if (width <= 0) continue
       setNarrow?.(width < 540)
       const html = formula.querySelector<HTMLElement>('.katex-html')
       if (!html) continue
