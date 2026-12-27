@@ -1,0 +1,14 @@
+@media screen {
+  /* Plot измеряет ширину до открытия диалога печати. */
+  .forPrint {
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+  }
+}
+
+@media print {
+  .screen {
+    display: none;
+  }
+}

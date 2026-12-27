@@ -17,11 +17,13 @@ import {
   vector,
 } from '../Controls'
 import { Plot, curve, palette, type Curve } from '../Plot'
+import { OptimizationSurface } from '../OptimizationSurface'
 import { bookMode } from '../print/bookMode'
 import { grid, type Point } from '../math/common.ts'
 import { methods, minimize, quartic, target } from '../math/minimum.ts'
 import { paths, objective, solid } from '../math/search.ts'
 import s from '../Layout.module.css'
+import views from './Optimization.module.css'
 
 const rules = [
   'Сравниваем значения функции в точках m − δ и m + δ, где m — середина отрезка, а δ = ε/10. Часть отрезка со стороны большего значения исключаем из поиска.',
@@ -304,6 +306,7 @@ const contours: Curve[] = [-1.15, -0.65, -0.14, 0.5, 1.6, 3, 6, 11, 18].flatMap(
 })
 function TwoVariables() {
   const [chosen, pick] = useState(2),
+    [view, setView] = useState(0),
     [results] = useState(paths),
     [step, set] = useState(results[2].path.length - 1)
   const r = results[chosen],
@@ -315,23 +318,44 @@ function TwoVariables() {
     color: palette[[0, 2, 3][i]],
     thin: i !== chosen,
   }))
+  const start = <span>Старт (−1, 3)</span>
+  const projection = (
+    <Plot
+      label="Линии уровня и пути к минимумам"
+      lines={[...contours, ...lines]}
+      marker={[point[0], point[1]]}
+      domain={[-2.25, 2.25]}
+      limits={[-3.5, 3.65]}
+      yLabel="y"
+    />
+  )
   return (
     <>
       <div className={s.split}>
         <Card
           title={<span className={s.formula}>f(x, y) = x⁴ + y² − 3xy</span>}
-          extra={<span>Старт (−1, 3)</span>}
+          extra={
+            bookMode ? (
+              start
+            ) : (
+              <div className={views.screen}>
+                <Tabs label="Вид графика" labels={['3D', '2D']} index={view} set={setView} />
+              </div>
+            )
+          }
         >
-          <Plot
-            label="Линии уровня и пути к минимумам"
-            lines={[...contours, ...lines]}
-            marker={[point[0], point[1]]}
-            domain={[-2.25, 2.25]}
-            limits={[-3.5, 3.65]}
-            yLabel="y"
-          />
+          {!bookMode && view === 0 ? (
+            <div>
+              <div className={views.screen}>
+                <OptimizationSurface results={results} chosen={chosen} step={step} />
+              </div>
+              <div className={views.forPrint}>{projection}</div>
+            </div>
+          ) : (
+            projection
+          )}
         </Card>
-        <Card title="Траектория">
+        <Card title="Траектория" extra={bookMode ? undefined : start}>
           <Choice
             label="Метод"
             items={results.map((m) => m.name)}
@@ -352,9 +376,14 @@ function TwoVariables() {
       </div>
       <Card title="Сравнение методов">
         <p>
-          Каждая серая линия на графике соединяет точки с одинаковым значением функции. Цветные линии
-          показывают последовательности приближений. Последний столбец таблицы содержит длину градиента —
-          вектора первых частных производных. В стационарной точке эта длина равна нулю.
+          График функции двух переменных — поверхность z = f(x, y). Плоскость z = c задаёт горизонтальное
+          сечение этой поверхности. Его проекция на плоскость xy — линия уровня f(x, y) = c. При −81/64
+          &lt; c &lt; 0 сечение состоит из двух замкнутых кривых. При c = 0 они встречаются в седловой
+          точке (0, 0, 0). При c &gt; 0 остаётся одна замкнутая кривая.
+        </p>
+        <p>
+          Траектории методов соединяют последовательные приближения. В последнем столбце таблицы указана
+          длина градиента — вектора первых частных производных. В стационарной точке она равна нулю.
         </p>
         <p>
           Для заданной функции ∇f = (4x³ − 3y, 2y − 3x). В точке (x, y) длину ‖∇f‖ находят как корень из

@@ -112,6 +112,50 @@ test('Справка не переключает вкладку, а печать
   }
 })
 
+test('В главе 9 сечение проходит через седло, а на печати видны линии уровня', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' })
+    await page.goto(pathToFileURL('dist/index.html').href + '#/l9/lab')
+    const main = page.locator('main')
+    const surface = main.locator('canvas')
+    const plot = main.getByRole('img', { name: 'Линии уровня и пути к минимумам' })
+    await surface.waitFor()
+    assert.ok(await plot.isHidden())
+    await main.getByRole('button', { name: 'Сечение', exact: true }).click()
+    const level = main.getByRole('slider', { name: 'Высота сечения' })
+    const status = main.getByRole('status')
+    assert.equal(await status.innerText(), 'Две замкнутые линии')
+    for (let i = 0; i < 10; i++) await level.press('ArrowRight')
+    assert.equal(await level.inputValue(), '0')
+    assert.match(await status.innerText(), /пересекаются в седловой точке/)
+    await level.press('ArrowRight')
+    assert.equal(await status.innerText(), 'Одна замкнутая линия')
+    await page.evaluate(() => document.fonts.ready)
+    for (const width of [320, 1366]) {
+      await page.setViewportSize({ width, height: 900 })
+      const fits = await surface.evaluate((el) => {
+        const card = el.closest('section')!
+        const box = el.getBoundingClientRect()
+        return card.scrollWidth <= card.clientWidth + 1 && box.left >= 0 && box.right <= innerWidth
+      })
+      assert.ok(fits, String(width))
+    }
+
+    await page.emulateMedia({ media: 'print' })
+    assert.ok(await surface.isHidden())
+    assert.ok(await plot.isVisible())
+    await page.emulateMedia({ media: 'screen' })
+    assert.ok(await surface.isVisible())
+    await main.getByRole('radiogroup', { name: 'Вид графика' }).getByText('2D').click()
+    assert.ok(await surface.isHidden())
+    assert.ok(await plot.isVisible())
+  } finally {
+    await browser.close()
+  }
+})
+
+// Синтетический буфер не перезаписывает данные пользователя при запуске тестов.
 function copySelection(locator: Locator, useExisting = false) {
   return locator.evaluate((el, existing) => {
     const selection = document.getSelection()!

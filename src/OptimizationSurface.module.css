@@ -1,0 +1,71 @@
+.wrap {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.controls {
+  composes: choices from './Reon.module.css';
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.controls > div {
+  display: flex;
+  gap: 3px;
+}
+.controls button {
+  justify-content: center;
+  min-width: 36px;
+}
+.controls button[aria-pressed='true'] {
+  background-color: var(--accent-soft);
+  color: var(--blue-deep);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+.canvas {
+  display: block;
+  width: 100%;
+  height: clamp(320px, 58cqi, 395px);
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+.canvas:active {
+  cursor: grabbing;
+}
+.legend {
+  composes: key from './Plot.module.css';
+}
+.legend span[aria-current='true'] {
+  color: var(--ink);
+  font-weight: 800;
+}
+.section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 35%;
+  gap: 14px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+@container (width < 440px) {
+  .canvas {
+    height: 268px;
+  }
+  .section {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+}
+@container (width < 300px) {
+  .controls {
+    --action-padding-inline: 5px;
+  }
+  .legend {
+    flex-direction: column;
+    gap: 5px;
+  }
+}
