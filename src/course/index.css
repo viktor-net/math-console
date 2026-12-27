@@ -120,6 +120,7 @@
 
   code {
     font-family: var(--mono);
+    font-variant-ligatures: none;
     font-size: 0.87em;
     background: var(--bg-soft);
     border: 1px solid var(--border);

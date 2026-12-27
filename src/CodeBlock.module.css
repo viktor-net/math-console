@@ -1,5 +1,6 @@
 .block {
   --code-blue: #365c95;
+  width: 100%;
   min-width: 0;
   margin: 14px 0;
   border: 1px solid var(--border);
@@ -9,9 +10,7 @@
 
 .header {
   composes: choices from './Reon.module.css';
-  --action-padding-inline: 6px;
-  --action-min-height: 30px;
-  --text-control-color: var(--code-blue);
+  --segmented-padding-inline: 8px;
   position: relative;
   display: grid;
   grid-template-columns: minmax(65px, 1fr) minmax(0, 3fr) minmax(65px, 1fr);
@@ -23,6 +22,15 @@
   background: var(--ui-table-head, #f7f9fd);
   font-size: 11px;
   line-height: 1.5;
+}
+.header > [role='radiogroup'] {
+  justify-self: start;
+}
+.header label > span {
+  padding-block: 5px;
+}
+.header:has([role='radiogroup']) {
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, 3fr) minmax(80px, 1fr);
 }
 .format,
 .title {
@@ -87,6 +95,7 @@
     Consolas,
     monospace;
   white-space: pre-wrap;
+  text-align: left;
   overflow-wrap: anywhere;
 }
 
@@ -109,6 +118,9 @@
   font: 400 14px/1.6 var(--sans);
   color: var(--text);
 }
+.description > strong:first-child {
+  display: block;
+}
 .description p:last-child {
   margin: 0;
 }
@@ -123,6 +135,7 @@
   padding: 0;
   white-space: inherit;
   font: inherit;
+  font-variant-ligatures: none;
   color: inherit;
   overflow-wrap: anywhere;
 }
@@ -131,6 +144,7 @@
   position: relative;
   padding-left: 4.1em;
   min-height: 1.65em;
+  text-wrap: pretty;
 }
 .code code > span::before {
   content: attr(data-line);
@@ -146,7 +160,11 @@
   font-weight: 600;
 }
 .comment {
-  color: #197563;
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: top;
+  text-wrap: balance;
+  color: var(--muted);
 }
 .string {
   color: #8e4362;
@@ -159,6 +177,10 @@
     gap: 2px;
     padding: 4px;
     grid-template-columns: 65px minmax(0, 1fr) 65px;
+  }
+  .header:has([role='radiogroup']) {
+    --segmented-padding-inline: 6px;
+    grid-template-columns: max-content minmax(0, 1fr) 28px;
   }
   .title {
     font-size: 12px;
