@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { selectTopics, topics, exam } from '../src/course/exam.ts'
+import { reviewChapters, reviewGroups, reviewLink, reviewRoute } from '../src/course/reviews.ts'
 
 const chapters = Array.from({ length: 12 }, (_, i) => ({
   n: i + 1,
@@ -50,20 +51,56 @@ test('Цвет различает лекции, самостоятельные �
   )
 })
 
-test('Обзор повторяет порядок разделов программы и связывает первый раздел с лекциями', () => {
-  const source = readFileSync('src/course/pages/ExamRest.tsx', 'utf8')
-  const sections = [...source.matchAll(/<Section title="([^"]+)">([\s\S]*?)<\/Section>/g)]
+test('Все 23 темы карты ведут в свои главы', () => {
+  const links = reviewChapters.flatMap((c) => [...c.topics])
+  const questions = topics.filter((t) => t.review)
+  assert.equal(links.length, 23)
+  assert.deepEqual(links.sort(), questions.map((t) => t.review).sort())
+  for (const chapter of reviewChapters) {
+    assert.deepEqual(reviewRoute(reviewLink(chapter.key)), { chapter, anchor: undefined })
+    for (const anchor of chapter.topics) {
+      assert.deepEqual(reviewRoute('#/exam/' + anchor), { chapter, anchor })
+      assert.equal(questions.find((t) => t.review === anchor)?.section, chapter.section)
+    }
+  }
   assert.deepEqual(
-    sections.map((m) => m[1]),
-    exam.map((s) => `Раздел ${s.n}. ${s.title}`),
+    reviewGroups.map((g) => g.chapters.length),
+    [6, 2],
   )
-
-  const links = [...sections[0][2].matchAll(/href="#\/l(\d+)"/g)].map((m) => Number(m[1]))
-  const lessons = exam[0].blocks.flatMap((b) => b.topics.flatMap((t) => t.lesson ?? []))
-  assert.deepEqual(new Set(links), new Set(lessons))
+  assert.deepEqual(
+    reviewGroups.flatMap((g) => [...g.chapters]),
+    [...reviewChapters],
+  )
+  assert.deepEqual(
+    reviewChapters.map((c) => c.section),
+    [1, 2, 2, 2, 3, 3, 4, 4],
+  )
+  for (const { title, topics: ids } of reviewChapters) {
+    const matched = selectTopics(chapters, title).sections.flatMap((section) =>
+      section.blocks.flatMap((block) => block.topics.map((t) => t.review)),
+    )
+    for (const id of ids) assert.ok(matched.includes(id), title)
+  }
 })
 
-test('Темы обзора ведут к существующим подразделам', () => {
+test('Прежние адреса открывают начало соответствующего раздела', () => {
+  for (const [hash, key] of [
+    ['#/exam', 'processes'],
+    ['#/exam/basics', 'processes'],
+    ['#/exam/methods', 'systems'],
+    ['#/exam/models', 'models'],
+    ['#/exam/programs', 'programs'],
+  ]) {
+    const route = reviewRoute(hash)
+    assert.equal(route?.chapter.key, key)
+    assert.equal(route?.anchor, undefined)
+  }
+  for (const hash of ['#/map', '#/l1', '#/exam/unknown', '#/exam/ode/']) {
+    assert.equal(reviewRoute(hash), undefined)
+  }
+})
+
+test('У каждого вопроса есть один заголовок с адресом', () => {
   const source = readFileSync('src/course/pages/ExamRest.tsx', 'utf8')
   const ids = [...source.matchAll(/<Sub id="([^"]+)"/g)].map((m) => m[1])
   for (const t of topics.filter((t) => t.review)) {

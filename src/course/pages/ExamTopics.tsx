@@ -6,7 +6,9 @@ import { BookOpen, Check } from 'lucide-react'
 import { link } from '../../chapters'
 import { dialogTitles } from '../../dialogTabs'
 import { bookMode } from '../../print/bookMode'
+import { prose } from '../../prose'
 import { exam, topics, type Coverage, type ExamTopic } from '../exam'
+import { chapterForTopic } from '../reviews'
 import styles from './Roadmap.module.css'
 
 const legend = {
@@ -18,7 +20,7 @@ const legend = {
   independent: {
     label: 'Самостоятельный разбор',
     description:
-      'Жёлтым отмечены вопросы программы, которые мы разобрали самостоятельно. В лекциях преподавателя они только упомянуты или отсутствуют. Значок книги ведёт в раздел «Остальное к экзамену».',
+      'Жёлтым отмечены вопросы программы, которые мы разобрали самостоятельно. В лекциях преподавателя они только упомянуты или отсутствуют. Название темы и значок книги ведут к нужному месту в главе из группы «Самостоятельные разборы».',
   },
   missing: {
     label: 'Нет разбора',
@@ -28,7 +30,7 @@ const legend = {
   special: {
     label: 'Специальная часть',
     description:
-      'Серый цвет обозначает принадлежность к специальной части экзамена. Это все вопросы раздела 4 независимо от полноты разбора. Нажмите на тему, чтобы перейти к ней в обзоре.',
+      'Серым отмечены все вопросы раздела 4. Нажмите на тему, чтобы открыть её в главе «Комплексы программ» или «Вычислительный эксперимент».',
   },
 } satisfies Record<Coverage, { label: string; description: string }>
 
@@ -76,8 +78,9 @@ export function TopicLegend({ explain }: { explain: Explain }) {
 
 function TopicLink({ topic, compact = false }: { topic: ExamTopic; compact?: boolean }) {
   const { text, coverage, lesson, review } = topic
-  if (!lesson && !review) return null
-  const title = lesson ? 'Открыть лекцию ' + lesson : 'Открыть в разделе «Остальное к экзамену»'
+  const chapter = review && chapterForTopic(review)
+  if (!lesson && !chapter) return null
+  const title = chapter ? `Открыть в главе «${chapter.title}»` : 'Открыть лекцию ' + lesson
   return (
     <a
       href={lesson ? link(lesson) : `#/exam/${review}`}
@@ -87,7 +90,7 @@ function TopicLink({ topic, compact = false }: { topic: ExamTopic; compact?: boo
       {compact ? (
         <DialogLabel className={styles.topicText} text={text} />
       ) : (
-        <span className={styles.topicText}>{text}</span>
+        <span className={styles.topicText}>{prose(text)}</span>
       )}
       {lesson && <span className={styles.topicLink}>Л{lesson}</span>}
       {coverage === 'independent' && (
@@ -143,22 +146,22 @@ export function LegendDialog({ selection, close }: { selection: Explanation; clo
           <Mark state={state} />
           {label}
         </h3>
-        <p>{description}</p>
+        <p>{prose(description)}</p>
         {exam.map(({ n, title }) => {
           const section = items.filter((t) => t.section === n)
           if (!section.length) return null
           return (
             <section key={n}>
               <h4>
-                {n}. {title}
+                {n}. {prose(title)}
               </h4>
               <ul className={styles.topics}>
                 {section.map((item) => (
                   <li key={item.id}>
                     {item.gap ? (
                       <div>
-                        <strong>{item.text}</strong>
-                        <p>{item.gap}</p>
+                        <strong>{prose(item.text)}</strong>
+                        <p>{prose(item.gap)}</p>
                       </div>
                     ) : (
                       <TopicLink topic={item} />
@@ -169,7 +172,7 @@ export function LegendDialog({ selection, close }: { selection: Explanation; clo
             </section>
           )
         })}
-        {topic?.note && <p>{topic.note}</p>}
+        {topic?.note && <p>{prose(topic.note)}</p>}
         {topic?.lesson && (
           <p>
             <a href={link(topic.lesson, 'sources')}>Материалы преподавателя к лекции {topic.lesson}</a>

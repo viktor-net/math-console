@@ -107,6 +107,9 @@
 .programHint {
   --muted: #556682;
   display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
   align-items: flex-end;
   min-height: 1.5rem;
   margin: 6px 0 10px calc(0.85rem + 1px);
@@ -115,6 +118,24 @@
 .programHint p {
   margin-block: 0;
   text-wrap: balance;
+}
+.graphs {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 8px;
+  color: var(--blue-deep);
+  font-size: 14px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.graphs:hover {
+  text-decoration: underline;
+}
+@media print {
+  .graphs {
+    display: none;
+  }
 }
 
 .mark {
@@ -167,6 +188,18 @@
   min-width: 0;
   padding: 0.9rem 0.85rem;
   color: #53647d;
+}
+
+@media screen and (forced-colors: none) {
+  .map > .column,
+  .connections > div {
+    background: linear-gradient(135deg, rgb(255 255 255 / 68%), rgb(255 255 255 / 44%));
+    backdrop-filter: blur(16px);
+    border-color: rgb(255 255 255 / 85%);
+    box-shadow:
+      0 1px 4px rgb(0 0 0 / 6%),
+      0 4px 16px rgb(0 0 0 / 5%);
+  }
 }
 
 .column h3 {
@@ -564,7 +597,7 @@ ul.topics {
   line-height: 1.55;
 }
 
-.explanation p > span {
+.explanation p > span:not([data-shy]) {
   white-space: nowrap;
 }
 
@@ -578,7 +611,13 @@ ul.topics {
 .lesson h3 {
   font-size: clamp(1.05rem, 3cqi, 1.3rem);
   line-height: 1.35;
-  text-wrap: balance;
+}
+
+@media print {
+  .guide h3,
+  .lesson h3 {
+    text-wrap: balance;
+  }
 }
 
 .guide h4,

@@ -1,8 +1,11 @@
 import { useState } from 'react'
+import { Boxes } from 'lucide-react'
 import { SearchField } from '@reon-iam/ui-kit/SearchField'
 import { ShimmerHint } from '@reon-iam/ui-kit/ShimmerHint'
 import { SingleChoiceFilter } from '@reon-iam/ui-kit/controls'
 import { chapters } from '../../chapters'
+import { Progressive } from '../../Progressive'
+import { prose } from '../../prose'
 import { bookMode } from '../../print/bookMode'
 import { MaterialRow } from '../components/Blocks'
 import { exam, selectTopics } from '../exam'
@@ -16,7 +19,7 @@ const mapMaterials = [
   {
     href: './print/course.pdf',
     title: 'Распечатать весь курс',
-    hint: 'Открыть один PDF со всеми 12 главами, словарём и материалами к экзамену',
+    hint: 'Открыть один PDF со всеми лекциями, словарём и материалами к экзамену',
   },
 ]
 
@@ -82,18 +85,24 @@ export default function Roadmap() {
           <ShimmerHint align="start">
             Программа кандидатского экзамена состоит из {exam.length} разделов
           </ShimmerHint>
+          {!bookMode && (
+            <a href="#/graphs" className={styles.graphs}>
+              <Boxes size={17} aria-hidden="true" />
+              3D-графики
+            </a>
+          )}
         </div>
         {!count && <p role="status">Совпадений нет. Измените запрос или выберите «Все разделы».</p>}
         <div className={styles.map}>
           {sections.map((s) => (
             <section key={s.n} className={styles.column}>
-              <h3>{s.title}</h3>
+              <h3>{prose(s.title)}</h3>
               {s.n === 4 && (
-                <p className={styles.note}>Специальная часть экзамена. Темы разобраны в обзоре.</p>
+                <p className={styles.note}>Специальная часть экзамена</p>
               )}
               {s.blocks.map((block) => (
                 <div key={block.title} className={styles.block}>
-                  <h4>{block.title}</h4>
+                  <h4>{prose(block.title)}</h4>
                   <TopicList items={block.topics} explain={explain} />
                 </div>
               ))}
@@ -103,7 +112,9 @@ export default function Roadmap() {
       </section>
 
       {explanation && <LegendDialog selection={explanation} close={() => explain(null)} />}
-      <TopicConnections />
+      <Progressive first={0}>
+        <TopicConnections />
+      </Progressive>
     </>
   )
 }

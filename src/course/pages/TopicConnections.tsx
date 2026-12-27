@@ -6,6 +6,7 @@ import { HelpButton } from '@reon-iam/ui-kit/HelpButton/HelpButton'
 import { chapters, link } from '../../chapters'
 import { dialogTitles } from '../../dialogTabs'
 import { bookMode } from '../../print/bookMode'
+import { prose } from '../../prose'
 import { Card, Section } from '../components/Blocks'
 import { MB } from '../components/Tex'
 import { connections, type Connection, type Source } from '../connections'
@@ -19,7 +20,7 @@ const reviews = exam.flatMap(({ n, blocks }) =>
 
 function SourceLink({ source, full = false }: { source: Source; full?: boolean }) {
   const lesson = typeof source === 'number'
-  // Одному подразделу обзора могут соответствовать несколько вопросов программы.
+  // Одному подразделу главы могут соответствовать несколько вопросов программы.
   const topics = lesson ? [] : reviews.filter((t) => t.review === source)
   const n = lesson ? source : topics[0].n
   const name = lesson ? `Лекция ${n}` : `Раздел ${n}`
@@ -33,7 +34,7 @@ function SourceLink({ source, full = false }: { source: Source; full?: boolean }
 }
 
 function ConnectionGuide() {
-  return (
+  return prose(
     <div data-reading="" className={styles.guide}>
       <h3>Как одно понятие помогает решать разные задачи?</h3>
       <p>
@@ -41,12 +42,12 @@ function ConnectionGuide() {
         материалы из нескольких частей курса. Их можно открывать в любом порядке.
       </p>
       {bookMode ? (
-        <p>Л обозначает номер лекции, Р — раздел обзора «Остальное к экзамену».</p>
+        <p>Л обозначает номер лекции, Р — номер раздела программы экзамена.</p>
       ) : (
         <p>
           <strong>Л</strong> означает лекцию. Ссылка открывает вкладку «Теория».
-          <strong> Р</strong> означает раздел программы экзамена. Ссылка ведёт сразу к нужному вопросу в
-          обзоре «Остальное к экзамену».
+          <strong> Р</strong> означает раздел программы экзамена. Ссылка ведёт сразу к нужному вопросу
+          в самостоятельных разборах или в специальной части.
         </p>
       )}
       <h4>Как прочитать карточку «Собственные значения»</h4>
@@ -72,12 +73,12 @@ function ConnectionGuide() {
         {!bookMode && 'Нажмите на карточку, чтобы открыть подробный разбор. '}В разделе «Самопроверка»
         ответьте на вопрос самостоятельно, затем сверьтесь с объяснением ниже.
       </p>
-    </div>
+    </div>,
   )
 }
 
 function ConnectionDetails({ topic }: { topic: Connection }) {
-  return (
+  return prose(
     <div data-reading="" className={styles.lesson}>
       <h3>{topic.question}</h3>
       {topic.steps.map(({ title, source, text, formula, symbols, detail }, index) => (
@@ -110,7 +111,7 @@ function ConnectionDetails({ topic }: { topic: Connection }) {
       <p>
         <Text value={topic.answer} />
       </p>
-    </div>
+    </div>,
   )
 }
 
@@ -144,7 +145,6 @@ export function TopicConnections() {
           onClick={() => setDialog('guide')}
         />
       }
-      aside={<span className={styles.key}>Л — лекция · Р — раздел обзора</span>}
     >
       <div className={styles.connections}>
         {connections.map((topic) => (
