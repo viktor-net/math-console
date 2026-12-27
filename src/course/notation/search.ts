@@ -5,7 +5,7 @@ import { numerics } from './numerics.ts'
 import { optimization } from './optimization.ts'
 import { models } from './models.ts'
 import { experiment } from './experiment.ts'
-import type { Entry, Group, Source } from './types.ts'
+import { kinds, type Entry, type Group, type Source } from './types.ts'
 
 export const groups: Group[] = [
   ...basics,
@@ -76,8 +76,10 @@ const symbols: Record<string, string> = {
   notin: '∉',
   subset: '⊂',
   subseteq: '⊆',
+  nsubseteq: '⊈',
   supseteq: '⊇',
   subsetneq: '⊊',
+  supsetneq: '⊋',
   varnothing: '∅',
   emptyset: '∅',
   cup: '∪',
@@ -206,11 +208,35 @@ function queryFormula(input: string) {
 
 const plain = (s: string) => s.replace(/[_^]/g, '')
 
+// Пробелы в параметрах типа и списках аргументов можно опускать.
+const compactCode = (s: string) => s.toLowerCase().replace(/\s+/g, '')
+
 function indexEntry(title: string, [symbol, read, meaning, extra]: Entry) {
   const display = formula(symbol)
-  const text = words([title, read, meaning, extra?.also, extra?.cs, extra?.sql, display].join(' '))
+  const examples = extra?.cs ? [extra, ...(extra.variants ?? [])] : []
+  const code = examples.flatMap((e) => [
+    e.cs,
+    e.sql,
+    e.operation ? e.input + ', ' + e.operation : e.input,
+    e.output,
+  ])
+  const hasSql = !!extra?.sql || extra?.variants?.some((e) => e.sql)
+  const text = words(
+    [
+      title,
+      read,
+      meaning,
+      extra?.also,
+      display,
+      extra?.cs ? 'C# .NET' : extra?.sql,
+      hasSql ? 'SQL PostgreSQL' : '',
+      ...code,
+      ...examples.flatMap((e) => [kinds[e.kind], e.note]),
+    ].join(' '),
+  )
   return {
     text,
+    code: compactCode(code.join('\0')),
     tokens: text.split(/[^\p{L}\d]+/u),
     display,
     simple: plain(display),
@@ -236,11 +262,24 @@ function matches(input: string) {
     text.length <= 1 ||
     Object.hasOwn(symbols, input)
   const russian = /^[а-я]+$/u.test(text)
+  // Сохраняем различие Φ/φ и P(A)/p(a). Расширяем поиск только для кода.
+  const code =
+    /[a-z]\.\w|\b[a-z]\w{2,}\s*[<(]|\b(select|where|from|table)\b|\[\]|=>|==|!=|&&|\|\||\w\s*[<>]=?\s*\w/i.test(
+      input,
+    )
+      ? compactCode(input).replace(/\(\)$/, '(')
+      : ''
+  const primitive = /^(int|uint|bool|double|long|float|void|decimal|string)$/.test(text)
+  // Any() не должно совпадать с окончанием SelectMany().
+  const method = /^([a-z]\w{2,})\(\)$/i.exec(text)?.[1]
   return (item: ReturnType<typeof indexEntry>) => {
     if (key && ((indexed ? item.display : item.simple).includes(key) || item.aliases.includes(key)))
       return true
+    if (method) return item.tokens.includes(method) && item.code.includes(method + '(')
+    if (code && item.code.includes(code)) return true
     if (mathOnly) return false
     // «Предел» не должен выдавать каждую строку со словом «определение».
+    if (primitive) return item.tokens.includes(text)
     if (russian) return item.tokens.some((t) => (text.length <= 2 ? t === text : t.startsWith(text)))
     return item.text.includes(text)
   }

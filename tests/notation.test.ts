@@ -3,11 +3,161 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import katex from 'katex'
 import { findNotation, sourceKey } from '../src/course/notation/search.ts'
-import type { Source } from '../src/course/notation/types.ts'
+import { kinds, type Source } from '../src/course/notation/types.ts'
+import { exampleColumns } from '../src/course/notation/display.ts'
 
 function results(query: string, topic = '') {
   return findNotation(query, topic).flatMap((group) => group.rows)
 }
+
+function examples(symbol: string, topic: string) {
+  const [row] = results(symbol, topic)
+  const extra = row?.[3]
+  assert.ok(extra?.cs, symbol)
+  return [extra, ...(extra.variants ?? [])]
+}
+
+test('Примеры всех глав', () => {
+  const seen = new Set<string>()
+  for (const { rows } of findNotation('')) {
+    for (const [symbol, , , extra] of rows) {
+      assert.ok(extra?.cs, symbol)
+      const cases = [extra, ...(extra.variants ?? [])]
+      assert.equal(new Set(cases.map((e) => e.cs)).size, cases.length, symbol)
+      for (const e of cases) {
+        seen.add(e.kind)
+        assert.ok(Object.hasOwn(kinds, e.kind))
+        assert.ok(e.cs.trim() && e.input.trim() && e.output.trim(), symbol)
+        assert.equal(e.output === '—', e.cs.startsWith('//'), symbol)
+        if (e.sql != null) assert.ok(e.sql.trim(), symbol)
+        if (e.kind === 'analogy') assert.ok(e.note?.trim(), symbol)
+      }
+    }
+  }
+  assert.deepEqual(seen, new Set(['direct', 'implementation', 'analogy']))
+  for (let i = 1; i <= 12; i++) {
+    const rows = results('', sourceKey(i))
+    assert.ok(
+      rows.some(([, , , e]) => e?.cs && e.output !== '—'),
+      String(i),
+    )
+    assert.ok(
+      rows.some(([, , , e]) => e?.sql),
+      String(i),
+    )
+  }
+})
+
+test('Операции над множествами', () => {
+  const bySymbol = (s: string) => examples(s, 'Множества')
+  assert.deepEqual(
+    bySymbol('A⊆B').map((e) => e.cs),
+    ['A.IsSubsetOf(B)', 'B.IsSupersetOf(A)'],
+  )
+  assert.equal(bySymbol('A⊈B')[0].cs, '!A.IsSubsetOf(B)')
+  assert.equal(bySymbol('A⊊B')[0].cs, 'A.IsProperSubsetOf(B)')
+  assert.equal(bySymbol('A⊋B')[0].cs, 'A.IsProperSupersetOf(B)')
+  assert.equal(
+    bySymbol('A⊊B')[0].sql,
+    'NOT EXISTS (TABLE a EXCEPT TABLE b) AND EXISTS (TABLE b EXCEPT TABLE a)',
+  )
+  assert.equal(bySymbol('U')[0].output, 'HashSet<T>')
+  const [change, copy, xor] = bySymbol('A⊕B')
+  assert.equal(change.cs, 'A.SymmetricExceptWith(B)')
+  assert.equal(change.output, 'void')
+  assert.match(change.note ?? '', /Изменяет A/)
+  assert.equal(copy.cs, 'A.Except(B).Union(B.Except(A))')
+  assert.equal(copy.output, 'IEnumerable<T>')
+  assert.match(xor.cs, /A\.Contains\(x\) \^ B\.Contains\(x\)/)
+  const [union, intersection, flattened] = bySymbol('⋃')
+  assert.match(union.cs, /sets\.Any/)
+  assert.match(intersection.cs, /sets\.All/)
+  assert.match(flattened.cs, /SelectMany.*ToHashSet/)
+})
+
+test('Логика и числовые примеры', () => {
+  const logic = (s: string) => examples(s, 'Логика и кванторы')
+  assert.equal(logic('∃!')[0].output, 'bool')
+  assert.match(logic('по определению равносильно')[0].cs, /IsEven/)
+  const [threshold] = logic('∃N')
+  assert.equal(threshold.kind, 'analogy')
+  assert.match(threshold.cs, /Any\(N => .*n > N.*\.All\(p\)/)
+  assert.match(threshold.note ?? '', /пустом хвосте/)
+  assert.equal(logic('∴')[0].output, '—')
+  assert.deepEqual(
+    logic('↔').map((e) => e.output),
+    ['Func<double, double>', 'bool', 'bool'],
+  )
+  assert.deepEqual(
+    logic('✓').map((e) => e.cs),
+    ['Debug.Assert(ok);', 'var z = x + y;'],
+  )
+  const signs = (s: string) => examples(s, 'Знаки и элементарные функции')
+  assert.match(signs('≪')[0].note ?? '', /битовый сдвиг/)
+  assert.match(signs('≳')[1].cs, /b - eps/)
+  assert.equal(signs('±')[1].cs, '((a + b, c - d), (a - b, c + d))')
+  assert.equal(signs('a+b')[0].cs, '(a + b, a - b, -a)')
+  const numbers = (s: string) => examples(s, 'Числа, индексы, суммы')
+  assert.equal(numbers('сочетания')[0].cs, 'SpecialFunctions.Binomial(n, k)')
+  assert.equal(numbers('мнимая единица').at(-1)?.cs, 'Complex.Conjugate(z)')
+  assert.equal(numbers('5e-8')[1].output, 'double')
+})
+
+test('Поиск по коду и типам', () => {
+  assert.deepEqual(results('A.IsProperSubsetOf(B)'), results('A⊊B'))
+  assert.deepEqual(results('IsProperSupersetOf'), results('A⊋B'))
+  assert.deepEqual(results('x IN (SELECT x FROM a)'), results('x∈A', 'Множества'))
+  assert.ok(results('All()', 'Множества').some(([s]) => s.includes('bigcap')))
+  assert.ok(!results('Any()', 'Множества').some(([s]) => s.includes('times')))
+  assert.ok(results('IEnumerable<T> xs, Func<T, bool> p').some(([s]) => s.includes('forall')))
+  assert.ok(results('HashSet<T>').some(([s]) => s.includes('triangle')))
+  assert.ok(results('Func<Func<double,double>,double>').some(([s]) => s.includes('X^*')))
+  assert.ok(results('лекция 4 IEnumerable<int>').some(([s]) => s.includes('bar x')))
+  assert.deepEqual(results('лекция 12 IsProperSubsetOf'), [])
+  assert.ok(
+    results('смысловая аналогия').every(
+      ([, , , e]) => e?.cs && (e.kind === 'analogy' || e.variants?.some((v) => v.kind === 'analogy')),
+    ),
+  )
+  assert.ok(results('прямой аналог').length)
+  assert.deepEqual(results('p(a)'), [])
+})
+
+test('Вход, операция и выход', () => {
+  const [all] = examples('∀x', 'Логика и кванторы')
+  assert.equal(all.cs, 'xs.All(p)')
+  assert.equal(all.input, 'IEnumerable<T> xs')
+  assert.equal(all.operation, 'Func<T, bool> p')
+  assert.equal(all.output, 'bool')
+  assert.equal(examples('√', 'Знаки и элементарные функции')[0].operation, undefined)
+  assert.ok(results('Func<T,bool>').some(([s]) => s.includes('forall')))
+  assert.ok(
+    results('Func<Vector<double>,double>').some(
+      ([, , , e]) => e?.cs && e.operation === 'Func<Vector<double>, double> f',
+    ),
+  )
+  for (const [symbol, , , e] of results('')) {
+    if (!e?.cs) continue
+    for (const sample of [e, ...(e.variants ?? [])]) {
+      assert.doesNotMatch(sample.input, /Func</, symbol)
+      if (sample.operation) assert.match(sample.operation, /^Func<.*>((\[\])? \w+)$/, symbol)
+    }
+  }
+})
+
+test('Примеры и типы видны во всех разделах словаря', () => {
+  for (const group of findNotation('')) {
+    assert.deepEqual(exampleColumns(group), { code: true, types: true }, group.title)
+  }
+  const [filtered] = findNotation('A.IsProperSubsetOf(B)')
+  assert.deepEqual(exampleColumns(filtered), { code: true, types: true })
+})
+
+test('У комментария без типов виден только пример', () => {
+  const [comment] = findNotation('∴')
+  assert.deepEqual(exampleColumns(comment), { code: true, types: false })
+  assert.deepEqual(exampleColumns({ ...comment, rows: [] }), { code: false, types: false })
+})
 
 test('Сверка записей', () => {
   const all = findNotation('')
@@ -27,6 +177,22 @@ test('Сверка записей', () => {
         title + ' ' + symbol,
       )
     }
+  }
+})
+
+test('Три определения вероятности можно найти по полному и краткому названию', () => {
+  const all = results('лекция 3 три определения вероятности')
+  assert.equal(all.length, 3)
+  for (const [kind, name, meaning] of [
+    ['классическое', 'классическая', /равновозможных исходов/],
+    ['статистическое', 'статистическая', /относительная частота/i],
+    ['геометрическое', 'геометрическая', /отношению мер/],
+  ] as const) {
+    const matches = results(kind + ' определение вероятности', sourceKey(3))
+    assert.equal(matches.length, 1, kind)
+    assert.ok(all.includes(matches[0]))
+    assert.match(matches[0][2], meaning)
+    assert.deepEqual(results(name + ' вероятность', sourceKey(3)), matches)
   }
 })
 
