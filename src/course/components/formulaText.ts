@@ -189,7 +189,11 @@ function readSelection(node: Node, range: Range): string {
       })
     }
     const separator = node.querySelector(':scope > .col-align-c') ? ', ' : ' '
-    if (columns.length) return rows.filter(Boolean).map((cells) => cells.join(separator)).join('; ')
+    if (columns.length)
+      return rows
+        .filter(Boolean)
+        .map((cells) => cells.join(separator))
+        .join('; ')
   }
   if (node.matches('.sqrt')) {
     const degree = node.querySelector(':scope > .katex-root')
@@ -215,7 +219,9 @@ function readSelection(node: Node, range: Range): string {
       if (node.matches('.katex-accent')) return parts[0] + (accents[parts[1]] ?? parts[1] ?? '')
       // KaTeX размещает нижний индекс первым, затем основной знак и верхний индекс.
       const limits = node.matches('.op-limits')
-      const hasSub = limits ? !!layers[0].querySelector('.katex-sizing') : stack?.classList.contains('vlist-t2')
+      const hasSub = limits
+        ? !!layers[0].querySelector('.katex-sizing')
+        : stack?.classList.contains('vlist-t2')
       const sub = hasSub ? parts.shift() : undefined
       const base = limits ? parts.shift() : ''
       return (base ?? '') + index(sub, '_') + index(parts[0], '^')
@@ -223,6 +229,9 @@ function readSelection(node: Node, range: Range): string {
   }
   const text = Array.from(node.childNodes, (child) => readSelection(child, range)).join('')
   if (node.matches('.mathbb')) return doubleStruck.get(text) ?? text
+  // В строчных дробях KaTeX опускает пробелы по обе стороны операции.
+  if (node.matches('.mbin, .mrel') && (operators.test(text) || /^[+−±∓]$/.test(text)))
+    return ' ' + text + ' '
   return text
 }
 
@@ -236,5 +245,5 @@ export function selectedFormulaText(katex: Element, range: Range) {
   // При выделении всей видимой формулы используем тот же текст, что и у кнопки.
   if (clean(part.toString()) === clean(html.textContent)) return formulaText(katex)
   // В HTML знак «не равно» может состоять из двух наложенных глифов.
-  return clean(readSelection(html, part).replaceAll('\ue020=', '≠'))
+  return clean(readSelection(html, part).replace(/\ue020\s*=/g, '≠'))
 }
