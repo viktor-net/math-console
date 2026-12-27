@@ -1,4 +1,6 @@
 import { Text } from './Lesson'
+import { prose } from '../prose'
+import { Progressive } from '../Progressive'
 import { MB } from './components/Tex'
 import type { Original } from './originals'
 import app from '../App.module.css'
@@ -55,7 +57,7 @@ function Passage({ block }: { block: Block }) {
   if ('heading' in block)
     return (
       <h2 data-section-title data-toc-label={block.short ?? block.heading}>
-        {block.heading}
+        {prose(block.heading)}
       </h2>
     )
   if ('sub' in block)
@@ -75,7 +77,7 @@ function Passage({ block }: { block: Block }) {
         height={block.height}
         loading="lazy"
       />
-      <figcaption>{block.caption}</figcaption>
+      <figcaption>{prose(block.caption)}</figcaption>
     </figure>
   )
 }
@@ -96,9 +98,11 @@ export function TeacherMaterials({ n, material }: { n: number; material: Origina
             : material.title + ' ' + n}
           {n === 5 && material.title === 'Лекция' && ' · Сокращённая запись'}
         </div>
-        {blocks.map((block, i) => (
-          <Passage key={i} block={block} />
-        ))}
+        <Progressive first={4} batch={10}>
+          {blocks.map((block, i) => (
+            <Passage key={i} block={block} />
+          ))}
+        </Progressive>
       </div>
     </article>
   )

@@ -9,6 +9,7 @@ import { M } from './course/components/Tex'
 import { findNotation } from './course/notation/search'
 import { chapterFiles, type Original } from './course/originals'
 import { modes } from './dialogTabs'
+import { prose } from './prose'
 import styles from './App.module.css'
 
 type Props = { chapter: Chapter; tab: Mode | Original }
@@ -27,7 +28,7 @@ function documentHint(n: number, title: string) {
 
 function Documents({ chapter, file }: { chapter: Chapter; file?: Original }) {
   const files = file ? [file] : chapterFiles(chapter.n)
-  return (
+  return prose(
     <>
       <h3>{chapter.title}</h3>
       {files.map(({ title, pages }) => (
@@ -45,7 +46,7 @@ function Documents({ chapter, file }: { chapter: Chapter; file?: Original }) {
         к разделу, а по Ctrl+F найти слово в тексте. Кнопка «Посмотреть оригинал» откроет PDF выбранного
         документа в новой вкладке.
       </p>
-    </>
+    </>,
   )
 }
 
@@ -54,7 +55,7 @@ function Guide({ chapter, tab }: Props) {
   const guide = chapterGuides[chapter.n]
   switch (tab) {
     case 'theory':
-      return (
+      return prose(
         <>
           <h3>{guide.question}</h3>
           <p>
@@ -71,12 +72,12 @@ function Guide({ chapter, tab }: Props) {
             «Печать теории» откроет окно печати конспекта. В PDF по кнопке «Печать всей главы» входит
             также оригинал лекции преподавателя.
           </p>
-        </>
+        </>,
       )
     case 'sources':
       return <Documents chapter={chapter} />
     case 'solution':
-      return (
+      return prose(
         <>
           <h3>Как проверить решение работы № {chapter.n}</h3>
           <p>
@@ -96,11 +97,11 @@ function Guide({ chapter, tab }: Props) {
             «Листы» перенесут к чистовику в конце разбора. Там можно выделить текст или открыть отдельный
             PDF по кнопке «Посмотреть оригинал».
           </p>
-        </>
+        </>,
       )
     case 'notation': {
       const entry = findNotation(guide.query, '', chapter.n)[0]?.rows[0]
-      return (
+      return prose(
         <>
           <h3>Обозначения главы {chapter.n}</h3>
           <p>
@@ -120,11 +121,11 @@ function Guide({ chapter, tab }: Props) {
             Чтобы сравнить значения одного знака в разных главах, откройте «Словарь нотации» и выберите
             «Весь словарь». Для букв важны регистр и положение индекса.
           </p>
-        </>
+        </>,
       )
     }
     case 'code':
-      return (
+      return prose(
         <>
           <h3>Как проверить алгоритм на примере</h3>
           <p>
@@ -143,10 +144,10 @@ function Guide({ chapter, tab }: Props) {
             Вкладка «Пример» показывает данные с фиксированными параметрами. Если вы меняли параметры в
             «Расчёте», при возвращении к нему они сохранятся.
           </p>
-        </>
+        </>,
       )
     case 'lab':
-      return (
+      return prose(
         <>
           <h3>{guide.experiment!.title}</h3>
           <p>
@@ -164,7 +165,7 @@ function Guide({ chapter, tab }: Props) {
             Чтобы сохранить результат с выбранными параметрами, нажмите «Печать расчёта» и выберите
             сохранение в PDF. В PDF всей главы приведён расчёт с исходными значениями.
           </p>
-        </>
+        </>,
       )
   }
 }

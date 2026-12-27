@@ -5,7 +5,7 @@
    цветом: смысл несут линии и текст, а не плашки.
    ------------------------------------------------------------------ */
 :root {
-  --bg: #fafbfd;
+  --bg: #ffffff;
   --bg-elev: #ffffff;
   --bg-card: #ffffff;
   --bg-soft: #f2f5fa;
@@ -57,6 +57,21 @@
   --sans: 'Inter Variable', 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
 
   color-scheme: light;
+}
+
+@media screen {
+  :where([data-reading], [data-lab], [data-surface], [role='dialog']) {
+    hyphens: auto;
+    hyphenate-limit-chars: 7 3 3;
+  }
+
+  :where(code, pre, kbd, samp, svg, .katex, input, textarea) {
+    hyphens: none;
+  }
+
+  [data-shy]::after {
+    content: '\00ad';
+  }
 }
 
 [data-reading] {

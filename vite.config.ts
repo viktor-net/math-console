@@ -6,6 +6,7 @@ import { viteSingleFile } from 'vite-plugin-singlefile'
 import { readFileSync } from 'node:fs'
 
 const notices = [
+  'hyphen',
   'katex',
   '@fontsource-variable/inter',
   'react',

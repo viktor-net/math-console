@@ -6,6 +6,8 @@ import { InfoCallout } from '@reon-iam/ui-kit/InfoCallout/InfoCallout'
 import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, Download } from 'lucide-react'
 import s from './Layout.module.css'
 import { bookMode } from './print/bookMode'
+import { Progressive } from './Progressive'
+import { prose } from './prose'
 
 export function fmt(v: number, d = 6) {
   if (!Number.isFinite(v)) return '—'
@@ -43,8 +45,14 @@ export function Tabs({
     </div>
   )
 }
-export function LabSections({ sections }: { sections: [string, ReactNode][] }) {
-  const [tab, set] = useState(0)
+export function LabSections({
+  sections,
+  initial = 0,
+}: {
+  sections: [string, ReactNode][]
+  initial?: number
+}) {
+  const [tab, set] = useState(initial)
   if (bookMode) {
     return sections.map(([title, content]) => (
       <section key={title} data-experiment="">
@@ -56,7 +64,9 @@ export function LabSections({ sections }: { sections: [string, ReactNode][] }) {
   return (
     <>
       <Tabs labels={sections.map(([title]) => title)} index={tab} set={set} />
-      {sections[tab][1]}
+      <Progressive key={tab} first={0}>
+        {sections[tab][1]}
+      </Progressive>
     </>
   )
 }
@@ -141,8 +151,15 @@ export function Range({
     </label>
   )
 }
-export function Steps({ step, max, set }: { step: number; max: number; set: (n: number) => void }) {
-  const [playing, play] = useState(false)
+type StepProps = {
+  step: number
+  max: number
+  set: (n: number) => void
+  playback?: { playing: boolean; play: (playing: boolean) => void }
+}
+export function Steps({ step, max, set, playback }: StepProps) {
+  const [local, setLocal] = useState(false)
+  const { playing, play } = playback ?? { playing: local, play: setLocal }
   useEffect(() => {
     if (!playing) return
     if (step >= max) {
@@ -151,7 +168,7 @@ export function Steps({ step, max, set }: { step: number; max: number; set: (n: 
     }
     const timer = setTimeout(() => set(step + 1), Math.max(110, Math.min(700, 9000 / max)))
     return () => clearTimeout(timer)
-  }, [playing, step, max, set])
+  }, [playing, step, max, set, play])
   function to(n: number) {
     play(false)
     set(n)
@@ -220,11 +237,11 @@ export function Card({
     <section className={s.card}>
       {title && (
         <div className={s.cardHead}>
-          <h2>{title}</h2>
+          <h2>{prose(title)}</h2>
           {extra}
         </div>
       )}
-      {children}
+      {prose(children)}
     </section>
   )
 }
@@ -233,7 +250,7 @@ export function Stats({ items }: { items: [ReactNode, ReactNode][] }) {
     <dl className={s.stats}>
       {items.map(([a, b], i) => (
         <div key={i}>
-          <dt>{a}</dt>
+          <dt>{prose(a)}</dt>
           <dd>{b}</dd>
         </div>
       ))}
@@ -243,7 +260,7 @@ export function Stats({ items }: { items: [ReactNode, ReactNode][] }) {
 export function Note({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className={s.note}>
-      <InfoCallout title={title}>{children}</InfoCallout>
+      <InfoCallout title={title}>{prose(children)}</InfoCallout>
     </div>
   )
 }

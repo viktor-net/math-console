@@ -27,16 +27,19 @@
   color: var(--text);
   font-size: 1.055em;
   line-height: 1.65;
-  text-wrap: pretty;
 }
 
 .section {
   scroll-margin-top: 1rem;
 }
 
-.section + .section,
-.lead + .section {
-  margin-top: 2em;
+/* Соседние разделы добавляются по одному. Отступ после блока позволяет
+   браузеру не пересчитывать стили всех предыдущих таблиц при вставке. */
+@media screen {
+  .section:not(:last-child),
+  .lead:not(:last-child) {
+    margin-bottom: 2em;
+  }
 }
 
 [data-reading] .sectionTitle {
@@ -50,7 +53,6 @@
   padding-bottom: 0.42em;
   border-bottom: 1px solid var(--border-strong);
   margin-bottom: 0.75em;
-  text-wrap: balance;
 }
 
 .sectionNumber {
@@ -67,11 +69,11 @@
   white-space: nowrap;
   font: 750 1rem/1.25 Manrope, 'Segoe UI', sans-serif;
   letter-spacing: normal;
-  color: #1d53a4;
+  color: #52647a;
   padding: 5px 11px;
-  border: 1px solid #b6d0f7;
+  border: 1px solid #dce3ea;
   border-radius: 8px;
-  background: #e6f0ff;
+  background: #fff;
 }
 
 /* Дополнение справа от заголовка раздела (например, программа экзамена в PDF):
@@ -139,7 +141,6 @@
   line-height: 1.4;
   font-weight: 680;
   margin: 1.35em 0 0.35em;
-  text-wrap: pretty;
 }
 
 .passage:has(> .passageTitle) {
@@ -172,7 +173,6 @@
   margin: 0.5em 0 1em;
   font-size: 0.96em;
   line-height: 1.5;
-  text-wrap: pretty;
 }
 
 .definition .symbols {
@@ -449,6 +449,15 @@
   margin-bottom: 0;
 }
 @media print {
+  /* На экране балансировка строк в Chromium может скрыть знак переноса. */
+  .lead,
+  [data-reading] .passageTitle,
+  .symbols {
+    text-wrap: pretty;
+  }
+  [data-reading] .sectionTitle {
+    text-wrap: balance;
+  }
   :is(.sectionTitle, .subTitle, .passageTitle, .taskHead, .cardTitle) {
     break-after: avoid;
     break-inside: avoid;

@@ -1,5 +1,7 @@
 import { Button } from '@reon-iam/ui-kit/Button/Button'
 import { CodeBlock } from '../../CodeBlock'
+import { Progressive } from '../../Progressive'
+import { prose } from '../../prose'
 import { bookMode } from '../../print/bookMode'
 import { createContext, useContext, useState, type ReactNode } from 'react'
 import { blobUrl, type Material } from '../materials'
@@ -9,8 +11,15 @@ export const ReadingContext = createContext<{ solution: boolean; chapter: number
 
 type Children = { children: ReactNode }
 
+// В решении Section сразу выбирает единственный раздел practice.
+// В теории показываем вступление и начало первого раздела вместе.
+export function Lecture({ children }: Children) {
+  const reading = useContext(ReadingContext)
+  return reading?.solution || bookMode ? children : <Progressive first={2}>{children}</Progressive>
+}
+
 export function Lead({ children }: Children) {
-  return <div className={styles.lead}>{children}</div>
+  return <div className={styles.lead}>{prose(children)}</div>
 }
 
 export function PageHeader({
@@ -72,22 +81,29 @@ export function Section({
       <h2 className={styles.sectionTitle}>
         <span data-section-title className={styles.sectionTitleText}>
           {number != null && <span className={styles.sectionNumber}>{number}. </span>}
-          {title}
+          {prose(title)}
         </span>
         {reading?.solution && <Variant chapter={reading.chapter} />}
         {titleAction}
         {aside && <span className={styles.sectionAside}>{aside}</span>}
       </h2>
-      {children}
+      <Progressive batch={reading?.solution ? 1 : 3}>{prose(children)}</Progressive>
     </section>
   )
 }
 
-export function Sub({ id, title, children }: { id?: string; title: string } & Children) {
+export function Sub({
+  id,
+  title,
+  inContents,
+  children,
+}: { id?: string; title: string; inContents?: boolean } & Children) {
   return (
     <div id={id} className={styles.sub}>
-      <h3 className={styles.subTitle}>{title}</h3>
-      {children}
+      <h3 className={styles.subTitle} data-section-title={inContents || undefined}>
+        {prose(title)}
+      </h3>
+      {prose(children)}
     </div>
   )
 }
@@ -129,8 +145,8 @@ type PassageProps = { title?: ReactNode } & Children
 function Passage({ title, children, className }: PassageProps & { className?: string }) {
   return (
     <div className={className ? `${styles.passage} ${className}` : styles.passage}>
-      {title && <h3 className={styles.passageTitle}>{title}</h3>}
-      {children}
+      {title && <h3 className={styles.passageTitle}>{prose(title)}</h3>}
+      {prose(children)}
     </div>
   )
 }
@@ -157,7 +173,7 @@ export const Note = (p: PassageProps) => <Passage className={styles.note} {...p}
 export function Erratum({ children }: Children) {
   return (
     <div className={styles.erratum}>
-      <strong>Уточнение.</strong> {children}
+      <strong>Уточнение.</strong> {prose(children)}
     </div>
   )
 }
@@ -180,8 +196,8 @@ export function Analogy({ title, linq, csharp, sql, children }: AnalogyProps) {
   const selected = examples[lang] ? lang : languages[0]
   return (
     <>
-      {title && <h3 className={styles.passageTitle}>{title}</h3>}
-      {children && <div>{children}</div>}
+      {title && <h3 className={styles.passageTitle}>{prose(title)}</h3>}
+      {children && <div>{prose(children)}</div>}
       {(bookMode ? languages : [selected]).map((language) => (
         <CodeBlock
           key={bookMode ? language : 'example'}
@@ -209,7 +225,7 @@ export function ComparisonTable({
         <tr>
           {columns.map((title) => (
             <th key={title} scope="col">
-              {title}
+              {prose(title)}
             </th>
           ))}
         </tr>
@@ -217,9 +233,9 @@ export function ComparisonTable({
       <tbody>
         {rows.map(([criterion, left, right]) => (
           <tr key={criterion}>
-            <th scope="row">{criterion}</th>
-            <td data-label={columns[1]}>{left}</td>
-            <td data-label={columns[2]}>{right}</td>
+            <th scope="row">{prose(criterion)}</th>
+            <td data-label={columns[1]}>{prose(left)}</td>
+            <td data-label={columns[2]}>{prose(right)}</td>
           </tr>
         ))}
       </tbody>
@@ -232,22 +248,24 @@ export function Task({ n, title, children }: { n: string; title: ReactNode } & C
     <div className={styles.task} data-task={n}>
       <h3 className={styles.taskHead}>
         <span className={styles.taskN}>Задача {n}. </span>
-        <span>{title}</span>
+        <span>{prose(title)}</span>
       </h3>
-      <div className={styles.taskBody}>{children}</div>
+      <div className={styles.taskBody}>
+        <Progressive batch={2}>{prose(children)}</Progressive>
+      </div>
     </div>
   )
 }
 
 export function Steps({ children }: Children) {
-  return <ol className={styles.steps}>{children}</ol>
+  return <ol className={styles.steps}>{prose(children)}</ol>
 }
 
 export function Answer({ children }: Children) {
   return (
     <div className={styles.answer}>
       <strong className={styles.answerLabel}>Ответ</strong>
-      <div>{children}</div>
+      <div>{prose(children)}</div>
     </div>
   )
 }
@@ -256,7 +274,7 @@ export function Card({ title, children, color }: { title: ReactNode; color?: str
   return (
     <div className={styles.card} style={{ ['--cc' as string]: color ?? 'var(--accent)' }}>
       <div className={styles.cardTitle}>{title}</div>
-      <div className={styles.cardBody}>{children}</div>
+      <div className={styles.cardBody}>{prose(children)}</div>
     </div>
   )
 }
