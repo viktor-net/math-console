@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Icon } from '@reon-iam/ui-kit/Icon'
 import { SegmentedControl } from '@reon-iam/ui-kit/controls'
+import { Progressive } from './Progressive'
 import s from './CodeBlock.module.css'
 
 // Шапка и обратная связь при копировании адаптированы из CodeBlock консоли REON.
@@ -29,40 +30,48 @@ function Source({ text, start = 1 }: Pick<Props, 'text' | 'start'>) {
   return (
     <pre className={s.code} tabIndex={0}>
       <code>
-        {text
-          .trimEnd()
-          .split('\n')
-          .map((line, i) => (
-            <span key={i} data-line={start + i}>
-              {line
-                .split(
-                  /(\/\/.*|-- .*|'[^']*'|"[^"]*"|\b(?:export|import|from|type|const|let|if|else|for|while|return|function|throw|new|break|continue|bool|string|void|public|static|number|boolean|true|false|SELECT|WHERE|FROM|JOIN|WITH|AS|IN|GROUP BY|var|int|double)\b|\b\d+(?:\.\d+)?(?:e-?\d+)?\b)/g,
-                )
-                .map((token, j) =>
-                  j % 2 ? (
-                    <span
-                      key={j}
-                      className={
-                        /^(\/\/|-- )/.test(token)
-                          ? s.comment
-                          : /^['"]/.test(token)
-                            ? s.string
-                            : /^\d/.test(token)
-                              ? s.number
-                              : s.keyword
-                      }
-                    >
-                      {token}
-                    </span>
-                  ) : (
-                    wrapName(token)
-                  ),
-                )}
-              {'\n'}
-            </span>
-          ))}
+        <Progressive first={40} batch={60}>
+          {text
+            .trimEnd()
+            .split('\n')
+            .map((line, i) => (
+              <SourceLine key={i} line={line} number={start + i} />
+            ))}
+        </Progressive>
       </code>
     </pre>
+  )
+}
+
+function SourceLine({ line, number }: { line: string; number: number }) {
+  return (
+    <span data-line={number}>
+      {line
+        .split(
+          /(\/\/.*|-- .*|'[^']*'|"[^"]*"|\b(?:export|import|from|type|const|let|if|else|for|while|return|function|throw|new|break|continue|bool|string|void|public|static|number|boolean|true|false|SELECT|WHERE|FROM|JOIN|WITH|AS|IN|GROUP BY|var|int|double)\b|\b\d+(?:\.\d+)?(?:e-?\d+)?\b)/g,
+        )
+        .map((token, j) =>
+          j % 2 ? (
+            <span
+              key={j}
+              className={
+                /^(\/\/|-- )/.test(token)
+                  ? s.comment
+                  : /^['"]/.test(token)
+                    ? s.string
+                    : /^\d/.test(token)
+                      ? s.number
+                      : s.keyword
+              }
+            >
+              {token}
+            </span>
+          ) : (
+            wrapName(token)
+          ),
+        )}
+      {'\n'}
+    </span>
   )
 }
 
@@ -94,7 +103,7 @@ export function CodeBlock({ lang, title, text, start, languages, onLanguage }: P
   }
 
   return (
-    <figure className={s.block}>
+    <figure className={s.block} data-language={lang}>
       <figcaption className={s.header}>
         {languages && languages.length > 1 ? (
           <SegmentedControl

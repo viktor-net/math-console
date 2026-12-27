@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { SingleChoiceFilter } from '@reon-iam/ui-kit/controls'
 import { Tabs } from './Controls'
 import { CodeBlock } from './CodeBlock'
+import { Progressive } from './Progressive'
 import { sourceTabs } from './dialogTabs'
+import { formatExample } from './formatExample'
 import { system, eliminate } from './math/linear'
 import { original, taylor, fourier } from './math/approx'
 import { root } from './math/roots'
@@ -36,9 +38,7 @@ const examples = {
 export type ModuleName = keyof typeof examples
 
 export function sourceText(file: ModuleName, filename: string) {
-  return filename.endsWith('.json')
-    ? JSON.stringify(examples[file](), null, 2)
-    : sources['./math/' + filename]
+  return filename.endsWith('.json') ? formatExample(examples[file]()) : sources['./math/' + filename]
 }
 
 function snippets(code: string) {
@@ -60,9 +60,7 @@ export function SourceCode({ file }: { file: ModuleName }) {
   const { filename } = tabs[part]
   const json = filename.endsWith('.json')
   const text = sourceText(file, filename)
-  const parts = json
-    ? [{ name: 'Пример', text, start: 1 }]
-    : snippets(text)
+  const parts = json ? [{ name: 'Пример', text, start: 1 }] : snippets(text)
   const selected = parts[fragment]
   const title = fragment ? filename + ' · ' + selected.name : filename
   return (
@@ -99,15 +97,18 @@ export function SourceCode({ file }: { file: ModuleName }) {
       <p className={s.hint}>
         {json
           ? 'Контрольный пример с фиксированными параметрами. Настройки на странице его не меняют.'
-          : 'Для запуска сохраните ' + file + '.ts и common.ts в одной папке. Ссылка скачивает файл целиком, даже если выбрана одна функция.'}
+          : 'Для запуска сохраните ' +
+            file +
+            '.ts и common.ts в одной папке. Ссылка скачивает файл целиком, даже если выбрана одна функция.'}
       </p>
-      <CodeBlock
-        key={title}
-        lang={json ? 'JSON' : 'TS'}
-        title={<span data-section-title="">{title}</span>}
-        text={selected.text}
-        start={selected.start}
-      />
+      <Progressive key={title} first={0}>
+        <CodeBlock
+          lang={json ? 'JSON' : 'TS'}
+          title={<span data-section-title="">{title}</span>}
+          text={selected.text}
+          start={selected.start}
+        />
+      </Progressive>
     </section>
   )
 }

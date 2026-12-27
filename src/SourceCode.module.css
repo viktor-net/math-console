@@ -27,7 +27,8 @@
   font-weight: 700;
 }
 @media print {
-  .row, .hint {
+  .row,
+  .hint {
     display: none;
   }
 }

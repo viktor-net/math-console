@@ -126,6 +126,10 @@
   overflow-wrap: anywhere;
 }
 @media print {
+  /* Короткий пример помещается на А4 целиком, длинный журнал можно делить. */
+  .block[data-language='JSON']:not(:has([data-line='50'])) {
+    break-inside: avoid;
+  }
   .code {
     box-decoration-break: clone;
   }
