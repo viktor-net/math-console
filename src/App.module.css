@@ -150,45 +150,52 @@
   align-items: center;
 }
 .modes {
-  composes: tabs from './Layout.module.css';
-}
-.chapterHead .modes,
-.documents > div {
-  padding: 0;
+  composes: segments from './Reon.module.css';
+  display: flex;
+  min-width: 0;
 }
 .chapterHead .chapterNav [role='radiogroup'] {
-  grid-auto-columns: max-content;
   --segmented-padding-inline: var(--tab-padding);
-  --segmented-label-gap: 2px;
+  --segmented-label-gap: 4px;
 }
 .chapterHead [role='radiogroup'] label {
-  font-size: 15px;
   line-height: 22px;
 }
 .chapterHead label > span {
   padding-block: 8px;
 }
-.chapterHead .tabHelp {
-  --blue-soft: #dce8f8;
-  --ui-control-hover: #c6dcf8;
-  --blue-deep: var(--info-ink);
-  width: 20px;
-  height: 20px;
-  font-size: 15px;
+.tabHelp {
   position: relative;
 }
 .tabHelp::after {
   content: '';
   position: absolute;
-  inset: -2px;
+  /* Даже у короткой подписи «Код» середина вкладки должна переключать раздел. */
+  inset: -3px -3px -3px 0;
 }
 .tabGuide {
-  color: var(--text);
-  font: 400 15px/1.6 var(--sans);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  color: #323b4b;
+  font: 400 15px/1.55 'Segoe UI', Arial, sans-serif;
 }
 .tabGuide h3 {
-  margin-bottom: 0.5rem;
-  color: var(--ink);
+  font-size: 18px;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+.tabGuide h4 {
+  margin: 0;
+  font-weight: 650;
+}
+.tabGuide h4 + p {
+  margin-top: 2px;
+}
+.tabGuide h4 span {
+  font-size: 13px;
+  font-weight: 400;
+  color: #697386;
 }
 .chapterTools {
   container: tools / inline-size;
@@ -202,13 +209,13 @@
 .documents > div {
   display: var(--document-tabs, flex);
 }
-@container tools (width < 200px) {
+@container tools (width < 194px) {
   .documents {
     --document-tabs: none;
     --document-menu: block;
   }
 }
-@container tools (width < 310px) {
+@container tools (width < 300px) {
   .documents:has(label:nth-of-type(3)) {
     --document-tabs: none;
     --document-menu: block;
@@ -217,16 +224,16 @@
 
 .actions {
   display: grid;
-  grid-template-columns: max-content 92px 158px max-content;
+  grid-template-columns: 92px 158px max-content;
   place-items: center;
   gap: 3px;
 }
-/* Сетка сохраняет места «Кода» и печати главы, а подсветка ограничена самой кнопкой. */
+/* Печать главы остаётся справа при смене вкладки. */
 .actions .action {
   --action-padding-inline: 8px;
 }
-.codeSlot + .action:not(.extraAction) {
-  grid-column: 2 / 4;
+.actions:not(:has(.extraAction)) {
+  display: flex;
 }
 .action {
   flex: none;
@@ -267,7 +274,7 @@
   gap: 6px;
 }
 
-@container page (960px <= width < 1210px) or (width < 500px) {
+@container page (1100px <= width < 1250px) or (width < 500px) {
   .actions .extraAction > svg {
     display: none;
   }
@@ -275,15 +282,14 @@
     --chapter-gap: 5px;
   }
   .chapterHead [role='radiogroup'] label {
-    font-size: 12px;
-    letter-spacing: -0.035em;
+    font-size: 13px;
   }
   .actions .action {
     font-size: 12px;
     padding-block: 3px;
   }
   .actions {
-    grid-template-columns: max-content 82px 143px max-content;
+    grid-template-columns: 82px 143px max-content;
     gap: 1px;
   }
   .actions .fileTag {
@@ -292,53 +298,73 @@
   .actions .fileLabel {
     gap: 2px 3px;
   }
-  .codeSlot .action > svg {
-    width: 17px;
-    height: 17px;
-  }
   .chapterHead .tabHelp {
     width: 17px;
     height: 17px;
     font-size: 13px;
   }
 }
-@container page (960px <= width < 1210px) {
-  .actions:has(.codeSlot:empty + a) {
-    grid-template-columns: 0 0 176px max-content;
+@container page (1100px <= width < 1250px) {
+  @container tools (width >= 256px) {
+    .documents:has(label:nth-of-type(3)) {
+      --document-tabs: flex;
+      --document-menu: none;
+    }
   }
-  .actions a {
-    justify-self: end;
+  .chapterHead .chapterNav [role='radiogroup'] {
+    --segmented-label-gap: 3px;
+  }
+  .chapterHead [role='radiogroup'] label {
+    font-size: 12px;
   }
 }
 /* Часть боковых полей отдаём вкладкам, не меняя ширину текста главы. */
-@container page (width >= 960px) {
+@container page (width >= 1100px) {
   .chapterHead {
     margin-inline: -18px;
   }
 }
-@container page (960px <= width < 1080px) {
+@container page (1100px <= width < 1160px) {
   .chapterHead {
-    margin-inline: -30px;
-    grid-template-columns: min(206px, 100% - 845px) minmax(0, 1fr) max-content;
-    --chapter-gap: 4px;
+    grid-template-columns: 188px minmax(0, 1fr) max-content;
+    margin-inline: -25px;
   }
   .chapterHead h1 {
-    font-size: 15px;
+    font-size: 16px;
   }
-  .variant {
-    padding-inline: 3px;
+}
+@container page (width >= 1250px) {
+  .chapterHead {
+    grid-template-columns: max(206px, 100% - 1170px) minmax(0, 1fr) max-content;
+    --chapter-gap: 8px;
   }
-  .actions {
-    grid-template-columns: max-content 77px 138px max-content;
+}
+@container page (width >= 1290px) {
+  .chapterHead {
+    --tab-padding: 10px;
   }
-  .actions .fileTag {
-    padding-inline: 2px;
-    font-size: 9px;
+}
+@container page (890px <= width < 1100px) {
+  .chapterHead {
+    --tab-padding: 16px;
+    --chapter-gap: 10px;
+  }
+  @container tools (width < 220px) {
+    .documents {
+      --document-tabs: none;
+      --document-menu: block;
+    }
+  }
+  @container tools (width < 336px) {
+    .documents:has(label:nth-of-type(3)) {
+      --document-tabs: none;
+      --document-menu: block;
+    }
   }
 }
 
 /* На планшете действия остаются напротив заголовка, обе группы вкладок идут под ним. */
-@container page (width < 960px) {
+@container page (width < 1100px) {
   .chapterHead {
     grid-template-columns: minmax(0, 1fr) max-content;
     margin-bottom: 12px;
@@ -363,10 +389,13 @@
     justify-content: flex-end;
   }
 }
-@container page (width < 515px) {
+@container page (width < 640px) {
   .chapterHead {
     grid-template-columns: minmax(0, 1fr) 86px;
     grid-template-rows: 44px auto auto;
+  }
+  .chapterHead:not(:has(.chapterTools)) h1 {
+    grid-column: 1 / -1;
   }
   .chapterNav {
     display: contents;
@@ -382,17 +411,37 @@
     grid-area: 1 / 2;
   }
 }
-@container page (width < 450px) {
+@container page (width < 540px) {
+  .chapterNav > .modes > [role='radiogroup']:has(label:nth-of-type(3):last-of-type) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(max-content, 1fr));
+    width: 100%;
+  }
+  .chapterHead .tabHelp {
+    width: 20px;
+    height: 20px;
+    font-size: 15px;
+  }
+}
+@container page (width < 384px) {
+  .actions:not(:has(.extraAction)) {
+    display: grid;
+  }
+  .actions > .action:first-child:not(.extraAction) {
+    grid-column: 1 / 3;
+  }
   .actions {
-    grid-template-columns: 61px 55px minmax(0, 143px) 156px;
+    grid-template-columns: 55px minmax(0, 143px) min(151px, 100% - 128px);
     gap: 0;
     grid-template-rows: 55px;
     align-items: stretch;
   }
-  .codeSlot {
-    display: grid;
+  .actions .fileTag {
+    font-size: 9px;
+    padding-inline: 2px;
   }
   .actions .fileLabel {
+    gap: 2px;
     flex-wrap: wrap;
     justify-content: center;
     white-space: normal;
@@ -404,31 +453,21 @@
     min-width: 0;
   }
 }
-@container page (width < 349px) {
-  .actions {
-    grid-template-columns: 39px 55px minmax(0, 115px) minmax(0, 129px);
-  }
-  .codeSlot .action {
-    flex-direction: column;
-    gap: 2px;
-  }
-}
-@container page (width < 370px) {
+@container page (width < 305px) {
   .chapterHead .chapterNav [role='radiogroup'] {
-    --segmented-label-gap: 1px;
+    --segmented-label-gap: 2px;
+  }
+  .chapterHead [role='radiogroup'] label {
+    font-size: 12px;
   }
   .chapterHead .tabHelp {
-    width: 16px;
-    height: 16px;
-  }
-  .chapterNav > .modes label > span {
-    letter-spacing: -0.035em;
+    width: 18px;
+    height: 18px;
   }
 }
-@container page (width < 347px) {
-  .chapterNav > .modes label > span {
-    flex-direction: column;
-    gap: 1px;
+@container page (width < 270px) {
+  .chapterNav > .modes {
+    overflow-x: auto;
   }
 }
 /* Нулевые поля сверху и снизу скрывают дату, время и URL браузера.

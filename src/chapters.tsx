@@ -31,7 +31,7 @@ import { Linear, Approx, Roots } from './pages/Equations'
 import { Minimum, Search } from './pages/Optimization'
 import { Constraints } from './pages/Constraints'
 import { Populations } from './pages/Populations'
-import type { ModuleName } from './SourceDialog'
+import type { ModuleName } from './SourceCode'
 import { modes } from './dialogTabs'
 
 export type Chapter = {
@@ -128,11 +128,11 @@ export const chapters: Chapter[] = [
 export { modes }
 export type Mode = keyof typeof modes
 export function available(c: Chapter): Mode[] {
-  return c.n === 12
-    ? ['theory', 'sources']
-    : c.lab
-      ? ['theory', 'sources', 'solution', 'lab']
-      : ['theory', 'sources', 'solution']
+  const tabs: Mode[] = ['theory', 'sources']
+  if (c.n !== 12) tabs.push('solution')
+  if (c.lab) tabs.push('lab', 'code')
+  tabs.push('notation')
+  return tabs
 }
 export function link(n: number, mode: Mode = 'theory') {
   return '#/l' + n + (mode === 'theory' ? '' : '/' + mode)

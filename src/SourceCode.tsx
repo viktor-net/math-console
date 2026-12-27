@@ -1,9 +1,8 @@
 import { useState } from 'react'
-import { Dialog } from '@reon-iam/ui-kit/Dialog/Dialog'
 import { SingleChoiceFilter } from '@reon-iam/ui-kit/controls'
 import { Tabs } from './Controls'
 import { CodeBlock } from './CodeBlock'
-import { dialogTitles, sourceTabs } from './dialogTabs'
+import { sourceTabs } from './dialogTabs'
 import { system, eliminate } from './math/linear'
 import { original, taylor, fourier } from './math/approx'
 import { root } from './math/roots'
@@ -11,7 +10,7 @@ import { minimize } from './math/minimum'
 import { paths } from './math/search'
 import { cutting } from './math/constraints'
 import { generations } from './math/populations'
-import s from './SourceDialog.module.css'
+import s from './SourceCode.module.css'
 
 const sources = import.meta.glob<string>('./math/*.ts', {
   query: '?raw',
@@ -54,7 +53,7 @@ function snippets(code: string) {
   }
   return parts
 }
-export function Code({ file, close }: { file: ModuleName; close: () => void }) {
+export function SourceCode({ file }: { file: ModuleName }) {
   const [part, setPart] = useState(0)
   const [fragment, setFragment] = useState(0)
   const tabs = sourceTabs(file)
@@ -67,7 +66,7 @@ export function Code({ file, close }: { file: ModuleName; close: () => void }) {
   const selected = parts[fragment]
   const title = fragment ? filename + ' · ' + selected.name : filename
   return (
-    <Dialog title={dialogTitles.source} onClose={close} size={{ width: '940px', maxHeight: '94dvh' }}>
+    <section className={s.source} aria-label="Исходный код">
       <div className={s.row}>
         <Tabs
           label="Файл"
@@ -86,33 +85,29 @@ export function Code({ file, close }: { file: ModuleName; close: () => void }) {
             value={String(fragment)}
             options={parts.map(({ name }, i) => ({ key: String(i), label: name }))}
             onChange={(value) => setFragment(Number(value))}
-            align="end"
+            align="start"
           />
         )}
+        <a
+          className={s.save}
+          href={'data:text/plain;charset=utf-8,' + encodeURIComponent(text)}
+          download={filename}
+        >
+          Скачать {filename}
+        </a>
       </div>
-      <CodeBlock
-        key={title}
-        lang={json ? 'JSON' : 'TS'}
-        title={title}
-        text={selected.text}
-        start={selected.start}
-      />
-      <a
-        className={s.save}
-        href={'data:text/plain;charset=utf-8,' + encodeURIComponent(parts[0].text)}
-        download={filename}
-      >
-        Скачать {filename}
-      </a>
       <p className={s.hint}>
         {json
           ? 'Контрольный пример с фиксированными параметрами. Настройки на странице его не меняют.'
-          : fragment
-            ? 'Для запуска возьмите файл целиком и common.ts.'
-            : 'Для запуска сохраните ' +
-              file +
-              '.ts и common.ts в одной папке. В списке справа можно выбрать отдельную функцию.'}
+          : 'Для запуска сохраните ' + file + '.ts и common.ts в одной папке. Ссылка скачивает файл целиком, даже если выбрана одна функция.'}
       </p>
-    </Dialog>
+      <CodeBlock
+        key={title}
+        lang={json ? 'JSON' : 'TS'}
+        title={<span data-section-title="">{title}</span>}
+        text={selected.text}
+        start={selected.start}
+      />
+    </section>
   )
 }

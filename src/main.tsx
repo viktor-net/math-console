@@ -1,8 +1,8 @@
 import { createRoot } from 'react-dom/client'
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { Activity, useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { Button } from '@reon-iam/ui-kit/Button/Button'
 import { SegmentedControl, SingleChoiceFilter } from '@reon-iam/ui-kit/controls'
-import { CodeXml, RotateCcw } from 'lucide-react'
+import { RotateCcw } from 'lucide-react'
 import { ChapterTabHelp } from './ChapterTabHelp'
 import '@fontsource-variable/inter'
 import '../vendor/ui-kit/src/uiTheme.css'
@@ -17,7 +17,7 @@ import { printUrl } from './printUrl'
 import { PdfLabel, PrintButton, PrintTabButton } from './PrintButton'
 import { sheetTitles } from './sheets'
 import { SheetPage } from './SheetPage'
-import { Code } from './SourceDialog'
+import { SourceCode } from './SourceCode'
 import { available, link, modes, parse, type Chapter, type Mode } from './chapters'
 import Roadmap from './course/pages/Roadmap'
 import Notation from './course/pages/Notation'
@@ -130,8 +130,9 @@ function ChapterTabs({ chapter, mode }: { chapter: Chapter; mode: Mode }) {
 }
 
 function ChapterPage({ chapter: c, mode }: { chapter: Chapter; mode: Mode }) {
-  const [code, showCode] = useState(false)
-  const [reset, restart] = useState(0)
+  // Запускаем расчёт при первом открытии. Activity сохраняет ввод и останавливает эффекты скрытой вкладки.
+  const [reset, restart] = useState<number | null>(null)
+  if (mode === 'lab' && reset === null) restart(0)
   const [index, select] = useState(0)
   const { n, lab, Read } = c
   const files = mode === 'sources' ? chapterFiles(n) : null
@@ -169,20 +170,6 @@ function ChapterPage({ chapter: c, mode }: { chapter: Chapter; mode: Mode }) {
           )}
         </div>
         <div className={a.actions} role="group" aria-label="Действия главы">
-          <div className={a.codeSlot}>
-            {lab && (
-              <Button
-                variant="toolbar"
-                className={a.action}
-                onClick={() => showCode(true)}
-                aria-label="Исходный код"
-                title="Исходный код"
-              >
-                <CodeXml />
-                <span>Код</span>
-              </Button>
-            )}
-          </div>
           {material && <OriginalLink url={blobUrl(material.file)} />}
           {mode === 'solution' && (
             <Button
@@ -201,7 +188,7 @@ function ChapterPage({ chapter: c, mode }: { chapter: Chapter; mode: Mode }) {
               className={a.extraAction}
               aria-label="Сбросить параметры"
               title="Сбросить параметры"
-              onClick={() => restart(reset + 1)}
+              onClick={() => restart((key) => (key ?? 0) + 1)}
             >
               <RotateCcw />
               <span>Сброс</span>
@@ -213,14 +200,11 @@ function ChapterPage({ chapter: c, mode }: { chapter: Chapter; mode: Mode }) {
       </PageHeading>
       {material ? (
         <TeacherMaterials n={n} material={material} />
-      ) : mode === 'lab' && lab ? (
-        <div className={s.page}>
-          <h2 className={s.labTitle} data-toc-label="Расчёт">
-            Расчёт <Variant chapter={n} />
-          </h2>
-          <lab.Page key={reset} />
-        </div>
-      ) : (
+      ) : mode === 'notation' ? (
+        <Notation chapter={n} />
+      ) : mode === 'code' && lab ? (
+        <SourceCode file={lab.file} />
+      ) : mode === 'lab' ? null : (
         <article data-reading="" className={a.reading} key={mode}>
           {mode === 'solution' && c.note && <div className={a.note}>{c.note}</div>}
           <ReadingContext value={{ solution: mode === 'solution', chapter: n }}>
@@ -229,7 +213,16 @@ function ChapterPage({ chapter: c, mode }: { chapter: Chapter; mode: Mode }) {
         </article>
       )}
       {mode === 'solution' && <Sheet n={n} />}
-      {code && lab && <Code file={lab.file} close={() => showCode(false)} />}
+      {lab && reset !== null && (
+        <Activity mode={mode === 'lab' ? 'visible' : 'hidden'}>
+          <div className={s.page} data-lab="">
+            <h2 className={s.labTitle} data-toc-label="Расчёт">
+              Расчёт <Variant chapter={n} />
+            </h2>
+            <lab.Page key={reset} />
+          </div>
+        </Activity>
+      )}
     </>
   )
 }

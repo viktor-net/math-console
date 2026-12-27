@@ -124,10 +124,12 @@ test('Кнопки главы сохраняют подписи и равные 
       .getByRole('group', { name: 'Действия главы' })
       .locator('button:visible, a:visible')
     const labels = {
-      theory: ['Код', 'Печать теории', 'Печать всей главы'],
-      sources: ['Код', 'Посмотреть оригинал', 'Печать всей главы'],
-      solution: ['Код', 'Листы', 'Печать решения', 'Печать всей главы'],
-      lab: ['Код', 'Сброс', 'Печать расчёта', 'Печать всей главы'],
+      theory: ['Печать теории', 'Печать всей главы'],
+      sources: ['Посмотреть оригинал', 'Печать всей главы'],
+      solution: ['Листы', 'Печать решения', 'Печать всей главы'],
+      lab: ['Сброс', 'Печать расчёта', 'Печать всей главы'],
+      code: ['Печать кода', 'Печать всей главы'],
+      notation: ['Печать нотации', 'Печать всей главы'],
     }
     for (const [mode, expected] of Object.entries(labels)) {
       await page.goto(mode === 'theory' ? root : root + '/' + mode)
@@ -141,7 +143,7 @@ test('Кнопки главы сохраняют подписи и равные 
           text.replace(/^PDF\s*/, '').replace(/\s+/g, ' '),
         )
         assert.deepEqual(visible, expected, where)
-        assert.ok(await actions.first().locator('svg.lucide-code-xml').isVisible(), where)
+        assert.ok(await header.getByRole('radio', { name: 'Код', exact: true }).isVisible(), where)
         const layout = await actions.evaluateAll((items) => {
           const box = items[0].closest('header')!.getBoundingClientRect()
           let edge = box.left
@@ -168,7 +170,7 @@ test('Кнопки главы сохраняют подписи и равные 
           assert.ok(fit, button)
           assert.ok(left >= 8 && left <= 12, button + ' слева ' + left)
           assert.ok(Math.abs(left - right) < 1, button + ' справа ' + right)
-          if (width >= 500 || (mode === 'theory' && width >= 390)) {
+          if (width >= 500 || mode === 'theory') {
             assert.ok(inline, button + ' — значок PDF должен быть слева от подписи')
           }
         }
@@ -179,19 +181,77 @@ test('Кнопки главы сохраняют подписи и равные 
   }
 })
 
-test('Справка не переключает вкладку, а печать вкладки открывает окно печати', async () => {
+test('Оформление вкладок REON', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce', viewport: { width: 1920, height: 900 } })
+    await page.goto(pathToFileURL('dist/index.html').href + '#/l5')
+    const nav = page.locator('main > header nav')
+    const theory = nav.locator('input[value="theory"]')
+    const materials = nav.locator('input[value="sources"]')
+    const group = nav.getByRole('radiogroup')
+    const color = (input: Locator) => input.evaluate((el) => getComputedStyle(el.nextElementSibling!).color)
+    const active = 'rgb(50, 59, 75)'
+    const muted = 'rgb(105, 115, 134)'
+    assert.equal(await color(theory), active)
+    assert.equal(await color(materials), muted)
+    const style = await group.evaluate((el) => {
+      const { fontSize, fontFamily, fontWeight } = getComputedStyle(el.querySelector('label > span')!)
+      const { backgroundColor, borderRadius } = getComputedStyle(el)
+      return { fontFamily, fontSize, fontWeight, backgroundColor, borderRadius }
+    })
+    assert.match(style.fontFamily, /^"?Segoe UI/)
+    assert.equal(style.fontSize, '13px')
+    assert.equal(style.fontWeight, '600')
+    assert.equal(style.backgroundColor, 'rgb(243, 244, 248)')
+    assert.equal(style.borderRadius, '9px')
+    await nav.locator('label').filter({ hasText: 'Материалы' }).hover()
+    assert.equal(await color(materials), active)
+    assert.ok(await theory.isChecked())
+    await page.mouse.move(0, 0)
+    await theory.press('ArrowRight')
+    await nav.locator('input[value="sources"]:checked').waitFor({ state: 'attached' })
+    assert.equal(await color(theory), muted)
+    assert.equal(await color(materials), active)
+    const selected = await group.evaluate((el) => {
+      const plate = el.querySelector(':scope > span[aria-hidden]')!
+      const box = plate.getBoundingClientRect()
+      const label = el.querySelector('input:checked + span')!.getBoundingClientRect()
+      return {
+        offset: Math.abs(box.left - label.left),
+        width: Math.abs(box.width - label.width),
+        background: getComputedStyle(plate).backgroundColor,
+        shadow: getComputedStyle(plate).boxShadow,
+      }
+    })
+    assert.ok(selected.offset < 1 && selected.width < 1)
+    assert.equal(selected.background, 'rgb(255, 255, 255)')
+    assert.notEqual(selected.shadow, 'none')
+    // В середине короткой вкладки нажатие должно попадать на подпись.
+    await nav.locator('label').filter({ hasText: 'Код' }).click()
+    await page.getByRole('region', { name: 'Исходный код' }).waitFor()
+    assert.equal(await page.getByRole('dialog').count(), 0)
+    assert.equal(await color(page.getByRole('radio', { name: 'Модуль' })), active)
+  } finally {
+    await browser.close()
+  }
+})
+
+test('Пояснение сохраняет вкладку, печать открывает окно печати', async () => {
   const browser = await openBrowser()
   try {
     const page = await browser.newPage({ reducedMotion: 'reduce' })
     const root = pathToFileURL('dist/index.html').href + '#/l5'
     await page.goto(root)
     const header = page.locator('main > header')
-    const help = header.getByRole('button', { name: 'Справка по вкладке «Расчёт»' })
-    const dialog = page.getByRole('dialog', { name: 'Справка' })
+    const help = header.getByRole('button', { name: 'О вкладке «Расчёт»' })
+    const dialog = page.getByRole('dialog', { name: 'Расчёт', exact: true })
     for (const width of [1920, 320]) {
       await page.setViewportSize({ width, height: 900 })
       await help.click()
-      await dialog.getByRole('heading', { name: 'Расчёт' }).waitFor()
+      await dialog.getByRole('heading', { name: 'Расчёт', exact: true }).waitFor()
+      assert.match(await dialog.innerText(), /Якоби и Гаусса — Зейделя/)
+      assert.match(await dialog.innerText(), /Печать расчёта/)
       await page.keyboard.press('Escape')
       await dialog.waitFor({ state: 'hidden' })
       assert.equal(page.url(), root)
@@ -520,7 +580,7 @@ test('Шапки глав сохраняют положение вкладок �
     await page.goto(root + '#/map')
     const sample = await appearance(page.getByRole('link', { name: 'Программа экзамена (PDF)' }))
     const positions = new Map<string, number[]>()
-    // Три, четыре и две вкладки, в том числе самое длинное название главы.
+    // В зависимости от главы перед «Нотацией» стоят от двух до пяти вкладок.
     for (const n of [1, 2, 6, 12]) {
       await page.goto(root + '#/l' + n)
       await page
@@ -530,6 +590,13 @@ test('Шапки глав сохраняют положение вкладок �
         await tab.click()
         await tab.locator('input:checked').waitFor({ state: 'attached' })
         await page.evaluate(() => document.fonts.ready)
+        const mode = await tab.locator('input').inputValue()
+        const hasVariant = n > 1 && (mode === 'solution' || mode === 'lab')
+        assert.doesNotMatch(await header.innerText(), /Вариант 2/, page.url())
+        const variant = page
+          .locator('#practice > h2:visible, [data-lab] > h2:visible')
+          .getByText('Вариант 2', { exact: true })
+        assert.equal(await variant.count(), hasVariant ? 1 : 0, page.url())
         for (const width of [320, 390, 768, 1366, 1536, 1920]) {
           await page.setViewportSize({ width, height: 900 })
           // После изменения ширины React переносит оглавление в мобильное меню и обратно.
@@ -542,7 +609,15 @@ test('Шапки глав сохраняют положение вкладок �
             const tabs = [...h.querySelectorAll<HTMLElement>('label > span')].filter(
               (s) => s.clientWidth,
             )
+            const nav = h.querySelector('nav')!
+            const labels = [...nav.querySelectorAll('label')]
+            const active = nav.querySelector('input:checked')!.closest('label')!.getBoundingClientRect()
+            const plate = nav.querySelector('[role="radiogroup"] > span')!.getBoundingClientRect()
             return {
+              tabCount: labels.length,
+              rows: new Set(labels.map((label) => label.getBoundingClientRect().top)).size,
+              navFits: nav.scrollWidth <= nav.clientWidth + 1,
+              aligned: Math.abs(plate.top - active.top) < 1 && Math.abs(plate.height - active.height) < 1,
               height: box.height,
               titleTop: h.querySelector('h1')!.getBoundingClientRect().top - box.top,
               pads: tabs.flatMap((s) => {
@@ -551,23 +626,33 @@ test('Шапки глав сохраняют положение вкладок �
               }),
               items: [...controls].map((el) => {
                 const r = el.getBoundingClientRect()
+                const nav = el.closest('nav')
+                const x = r.x + (nav?.scrollLeft ?? 0)
                 const name = el.getAttribute('aria-label') ?? el.innerText
-                const fits = r.width > 0 && r.left >= box.left && r.right <= box.right + 1
-                return { name, rect: [r.x, r.y, r.width, r.height], fits }
+                const key = nav ? name + ':' + [...nav.querySelectorAll<HTMLElement>('label')].indexOf(el) : name
+                const edge = nav ? nav.getBoundingClientRect().left + nav.scrollWidth : box.right
+                const fits = r.width > 0 && x >= box.left && x + r.width <= edge + 1
+                return { name: key, rect: [x, r.y, r.width, r.height], fits }
               }),
             }
           })
           const where = `${width} px ${page.url()}`
-          if (width >= 1366) assert.equal(layout.height, sample.height, where)
+          assert.ok(layout.navFits, where)
+          assert.equal(layout.rows, width <= 390 && n !== 12 ? 2 : 1, where)
+          assert.ok(layout.aligned, where)
+          if (width >= 1536) assert.equal(layout.height, sample.height, where)
+          if (width === 1366) assert.equal(layout.height, 2 * sample.height + 6, where)
           if (width >= 1536 && page.url().endsWith('#/l1/sources')) {
-            assert.equal(layout.pads.length, 12, 'У всех шести вкладок видны оба боковых отступа')
+            assert.equal(layout.pads.length, 14, 'У всех семи вкладок видны оба боковых отступа')
           }
           assert.ok(layout.titleTop >= 0, where)
           assert.ok(layout.pads.length && Math.min(...layout.pads) >= 8, where)
           assert.equal(new Set(layout.pads).size, 1, where)
           for (const { name, rect, fits } of layout.items) {
             assert.ok(fits, where + ' ' + name)
-            const key = width + ' ' + name
+            // На телефоне вкладки делят ширину поровну, действия зависят лишь от числа рядов.
+            const group: number = width <= 390 && name.includes(':') ? layout.tabCount : layout.rows
+            const key = `${width} ${group} ${name}`
             if (positions.has(key)) assert.deepEqual(rect, positions.get(key), where + ' ' + name)
             else positions.set(key, rect)
           }
@@ -600,6 +685,77 @@ test('Статика', () => {
   for (const path of css.matchAll(/url\(\s*['"]?([^)'"\s]+)/g)) assert.match(path[1], /^(data:|#)/)
   for (const file of ['linear', 'approx', 'roots', 'minimum', 'search', 'constraints', 'populations']) {
     assert.ok(html.includes(file + '.ts'))
+  }
+})
+
+test('Вкладки глав', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' })
+    const root = pathToFileURL('dist/index.html').href
+    const tabs = page.locator('main header nav')
+    for (let n = 1; n <= 12; n++) {
+      await page.goto(root + '#/l' + n + '/notation')
+      await tabs.locator('input[value="notation"]:checked').waitFor({ state: 'attached' })
+      assert.deepEqual(await tabs.locator('input').evaluateAll(inputs => inputs.map(i => i.getAttribute('value'))), [
+        'theory', 'sources', ...(n === 12 ? [] : ['solution']),
+        ...(n >= 5 && n <= 11 ? ['lab', 'code'] : []), 'notation',
+      ], String(n))
+      assert.ok(await page.locator('main article table tbody tr').count(), String(n))
+      assert.equal(await page.getByRole('dialog').count(), 0)
+    }
+    await page.goto(root + '#/l12/code')
+    await tabs.locator('input[value="theory"]:checked').waitFor({ state: 'attached' })
+    assert.equal(await tabs.locator('input[value="code"]').count(), 0)
+  } finally {
+    await browser.close()
+  }
+})
+
+test('Код и расчёт', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' })
+    const root = pathToFileURL('dist/index.html').href + '#/l7/'
+    const tabs = page.locator('main header nav')
+    const code = page.getByRole('region', { name: 'Исходный код' })
+    const slider = page.getByRole('slider', { name: 'Пара корней' })
+    await page.goto(root + 'lab')
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 900 })
+      await slider.fill('4')
+      await tabs.locator('label:has(input[value="code"])').click()
+      await code.waitFor()
+      assert.equal(page.url(), root + 'code')
+      assert.equal(await page.getByRole('dialog').count(), 0)
+      assert.ok(await slider.isHidden())
+      await code.getByText('Файл целиком', { exact: true }).first().click()
+      await code.getByText('root()', { exact: true }).click()
+      const source = readFileSync('src/math/roots.ts', 'utf8')
+      assert.equal(await code.locator('[data-line]').first().getAttribute('data-line'), String(source.split('export function root')[0].split('\n').length))
+      assert.doesNotMatch(await code.locator('pre').innerText(), /import \{/)
+      assert.equal(decodeURIComponent((await code.locator('a[download]').getAttribute('href'))!.split(',')[1]), source)
+      await page.keyboard.press('Escape')
+      assert.ok(await code.isVisible())
+      await code.getByText('Общие', { exact: true }).click()
+      assert.equal(await code.locator('a[download]').getAttribute('download'), 'common.ts')
+      assert.match(await code.locator('pre').innerText(), /function bisect/)
+      await code.getByText('Пример', { exact: true }).click()
+      assert.equal(await code.locator('a[download]').getAttribute('download'), 'example.json')
+      assert.equal(JSON.parse(await code.locator('pre').innerText()).eps, 0.0001)
+      await tabs.locator('label:has(input[value="notation"])').click()
+      const search = page.getByRole('searchbox', { name: 'Поиск по словарю' })
+      await search.fill('H_l')
+      assert.equal(page.url(), root + 'notation')
+      await page.locator('main article tbody').getByText(/Левая ветвь/).waitFor()
+      assert.equal(await page.getByRole('dialog').count(), 0)
+      await tabs.locator('label:has(input[value="lab"])').click()
+      assert.equal(await slider.inputValue(), '4')
+      await page.getByRole('button', { name: 'Сбросить параметры' }).click()
+      assert.equal(await slider.inputValue(), '1')
+    }
+  } finally {
+    await browser.close()
   }
 })
 

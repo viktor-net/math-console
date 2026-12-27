@@ -1,16 +1,19 @@
+.source > figure {
+  width: 100%;
+}
 .row {
   composes: choices from './Reon.module.css';
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 8px 18px;
   flex-wrap: wrap;
   min-width: 0;
 }
-.row > div:last-child {
+.row > details {
   max-width: 100%;
 }
 .hint {
+  margin-top: 8px;
   color: #51687b;
   font-size: 13px;
   line-height: 1.55;
@@ -20,6 +23,11 @@
   display: inline-block;
   font-size: 13px;
   color: var(--blue-deep);
-  margin-bottom: 8px;
+  margin-left: auto;
   font-weight: 700;
+}
+@media print {
+  .row, .hint {
+    display: none;
+  }
 }

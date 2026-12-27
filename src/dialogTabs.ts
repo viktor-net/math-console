@@ -1,5 +1,4 @@
 export const dialogTitles = {
-  source: 'Исходный код',
   connections: 'Связи тем',
   legend: 'Легенда',
 }
@@ -10,6 +9,8 @@ export const modes = {
   sources: 'Материалы',
   solution: 'Решение',
   lab: 'Расчёт',
+  code: 'Код',
+  notation: 'Нотация',
 }
 
 export const notationTabs = [

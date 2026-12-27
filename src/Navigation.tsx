@@ -42,7 +42,9 @@ function useOutline(path: string, mode: Mode) {
             : mode === 'lab'
               ? 'h2'
               : '[data-section-title]'
-      list = Array.from(main.querySelectorAll<HTMLElement>(selector), (el) => {
+      list = Array.from(main.querySelectorAll<HTMLElement>(selector))
+        .filter((el) => mode === 'lab' || !el.closest('[data-lab]'))
+        .map((el) => {
         const section = el.dataset.tocLabel || el.getAttribute('aria-label')
         if (section) return { el, label: section }
         const copy = el.cloneNode(true) as HTMLElement
@@ -71,7 +73,7 @@ function useOutline(path: string, mode: Mode) {
       )
         collect()
     })
-    if (mode === 'lab' || mode === 'sources' || path === '#/notation')
+    if (mode === 'lab' || mode === 'sources' || mode === 'notation' || mode === 'code' || path === '#/notation')
       observer.observe(main, { childList: true, subtree: true })
     window.addEventListener('scroll', update, { passive: true })
     return () => {

@@ -5,6 +5,8 @@ import { HelpButton } from '@reon-iam/ui-kit/HelpButton/HelpButton'
 import type { Chapter, Mode } from './chapters'
 import { Text } from './course/Lesson'
 import { chapterGuides } from './course/chapterGuides'
+import { M } from './course/components/Tex'
+import { findNotation } from './course/notation/search'
 import { chapterFiles, type Original } from './course/originals'
 import { modes } from './dialogTabs'
 import styles from './App.module.css'
@@ -39,9 +41,9 @@ function Documents({ chapter, file }: { chapter: Chapter; file?: Original }) {
         </section>
       ))}
       <p>
-        {files.length > 1 && 'Выберите документ в верхней части страницы. '}
-        В «Содержании» можно перейти к разделу, а по Ctrl+F найти слово в тексте. Кнопка
-        «Посмотреть оригинал» откроет PDF выбранного документа в новой вкладке.
+        {files.length > 1 && 'Выберите документ в верхней части страницы. '}В «Содержании» можно перейти
+        к разделу, а по Ctrl+F найти слово в тексте. Кнопка «Посмотреть оригинал» откроет PDF выбранного
+        документа в новой вкладке.
       </p>
     </>
   )
@@ -86,6 +88,53 @@ function Guide({ chapter, tab }: Props) {
           </p>
         </>
       )
+    case 'notation': {
+      const entry = findNotation(guide.query, '', chapter.n)[0]?.rows[0]
+      return (
+        <>
+          <h3>Обозначения главы {chapter.n}</h3>
+          <p>
+            Введите в поле поиска символ, его название или фрагмент кода. В таблице можно узнать, как
+            читается запись, что она означает и как её используют в вычислениях.
+          </p>
+          {entry && (
+            <section>
+              <h4>Пример поиска по запросу «{guide.query}»</h4>
+              <p>
+                <M>{entry[0]}</M> — {entry[1]}.
+              </p>
+              <p>{entry[2]}</p>
+            </section>
+          )}
+          <p>
+            Чтобы сравнить значения одного знака в разных главах, откройте «Словарь нотации» и выберите
+            «Весь словарь». Для букв важны регистр и положение индекса.
+          </p>
+        </>
+      )
+    }
+    case 'code':
+      return (
+        <>
+          <h3>Как проверить алгоритм на примере</h3>
+          <p>
+            Откройте «Модуль» и выберите функцию в списке «Файл целиком». Номера строк совпадают с
+            номерами в исходном файле {chapter.lab?.file}.ts.
+          </p>
+          <p>{guide.experiment?.code}</p>
+          <section>
+            <h4>Файлы для запуска</h4>
+            <p>
+              Сохраните модуль и файл common.ts из вкладки «Общие» в одной папке. Ссылка «Скачать»
+              сохраняет весь файл, даже если на экране одна функция.
+            </p>
+          </section>
+          <p>
+            Вкладка «Пример» показывает данные с фиксированными параметрами. Если вы меняли параметры в
+            «Расчёте», при возвращении к нему они сохранятся.
+          </p>
+        </>
+      )
     case 'lab':
       return (
         <>
@@ -122,7 +171,11 @@ export function ChapterTabHelp({ chapter, tab }: Props) {
       />
       {open &&
         createPortal(
-          <Dialog title={label} size={{ width: '560px', maxHeight: '90dvh' }} onClose={() => setOpen(false)}>
+          <Dialog
+            title={label}
+            size={{ width: '560px', maxHeight: '90dvh' }}
+            onClose={() => setOpen(false)}
+          >
             <div className={styles.tabGuide}>
               <Guide chapter={chapter} tab={tab} />
             </div>

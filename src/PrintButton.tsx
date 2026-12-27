@@ -17,6 +17,8 @@ const printLabels = {
   theory: 'Печать теории',
   solution: 'Печать решения',
   lab: 'Печать расчёта',
+  code: 'Печать кода',
+  notation: 'Печать нотации',
 }
 
 export function PrintTabButton({ mode }: { mode: Exclude<Mode, 'sources'> }) {
