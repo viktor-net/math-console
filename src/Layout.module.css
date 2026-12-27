@@ -13,18 +13,33 @@
 }
 .tabs {
   composes: segments from './Reon.module.css';
-  max-width: 100%;
+  max-width: calc(100% + 16px);
   min-width: 0;
   display: flex;
   overflow: auto;
   scrollbar-width: thin;
-  padding: 1px 2px 4px 0;
+  /* Внутри прокручиваемой области оставляем место для тени выбранной вкладки. */
+  padding: 5px 8px 10px;
+  margin: -5px -8px -10px;
 }
-.tabs > [role='radiogroup'] {
-  overflow: clip;
+@container page (width < 540px) {
+  .tabs > [role='radiogroup'] {
+    max-width: 100%;
+    --segmented-padding-inline: clamp(6px, 2cqi, 12px);
+  }
+  .tabs label {
+    flex-shrink: 1;
+  }
+  .tabs label > span {
+    height: 100%;
+    white-space: normal;
+    text-wrap: balance;
+  }
 }
-.tabs label {
-  font-size: 14px;
+@container page (width < 340px) {
+  .tabs > [role='radiogroup'] {
+    font-size: 12px;
+  }
 }
 .split {
   display: grid;
@@ -287,9 +302,6 @@
   .split > .card:last-child {
     padding: 18px;
   }
-  .tabs label {
-    font-size: 13px;
-  }
 }
 @media (max-width: 820px) {
   .split {
@@ -331,12 +343,6 @@
   }
   .scroll :is(td, th):last-child {
     padding-right: 16px;
-  }
-  .tabs {
-    --segmented-padding-inline: 12px;
-  }
-  .tabs label {
-    font-size: 13px;
   }
   .split > .card:nth-child(2) {
     display: flex;

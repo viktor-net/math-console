@@ -5,19 +5,68 @@
   --subtle-hover-bg: color-mix(in srgb, var(--blue) 8%, transparent);
 }
 
-/* Ширину всех вкладок в группе задаёт самая длинная подпись. */
-.segments > [role='radiogroup'] {
-  display: inline-grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-}
-
+.segments > [role='radiogroup'],
+:global(dialog[data-dialog-surface] > header),
 .choices {
   --ink: #323b4b;
   --muted: #697386;
+  font-family: 'Segoe UI', Arial, sans-serif;
+}
+
+/* Палитра вкладок консоли REON не зависит от цветов учебного текста. */
+.segments > [role='radiogroup'] {
+  --ui-control-bg: #f3f4f8;
+  --blue-soft: #eef1fa;
+  line-height: normal;
+}
+
+/* В главах и расчётах встречаются группы из четырёх, пяти и шести вкладок.
+   На телефоне делим их на два ряда по две или три вкладки. */
+@container page (width < 540px) {
+  .segments > [role='radiogroup']:has(label:nth-of-type(4)) {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2, 1fr);
+    grid-auto-rows: 1fr;
+
+    &:has(label:nth-of-type(5):last-of-type) {
+      grid-template-columns: repeat(6, 1fr);
+      & label {
+        grid-column: span 2;
+      }
+      & label:nth-last-of-type(-n + 2) {
+        grid-column: span 3;
+      }
+    }
+    &:has(label:nth-of-type(6)) {
+      grid-template-columns: repeat(3, minmax(max-content, 1fr));
+    }
+
+    /* REON вычисляет ширину и смещение плашки по горизонтали. Здесь задаём её ряд. */
+    & > span {
+      height: calc(50% - 2px);
+      transition-property: transform, width, top;
+    }
+    &:has(label:nth-of-type(4) input:checked, label:nth-last-of-type(-n + 2) input:checked) > span {
+      top: 50%;
+    }
+  }
+}
+
+:global(dialog[data-dialog-surface] > header) {
+  color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .segments > [role='radiogroup'] > span,
+  .segments label > span {
+    transition: none;
+  }
+}
+
+.choices {
   --ui-control-bg: #eef3fa;
   --action-font-size: 13px;
-  font-family: 'Segoe UI', Arial, sans-serif;
 }
 
 .toolbar {

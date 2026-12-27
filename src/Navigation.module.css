@@ -6,7 +6,7 @@
   height: 100dvh;
   padding: clamp(12px, 2.4dvh, 26px) 15px 0 19px;
   border-right: 1px solid var(--border);
-  background: #f8fafd;
+  background: var(--bg);
   font: 400 13.5px/1.35 var(--sans);
   --row: clamp(21px, 3.05dvh, 28px);
   --section-row: clamp(22px, 3dvh, 27px);
@@ -183,7 +183,7 @@
   align-items: center;
   gap: 12px;
   padding: 8px 14px;
-  background: white;
+  background: var(--bg);
   border-bottom: 1px solid var(--border);
   font-size: 13px;
   color: var(--muted);
