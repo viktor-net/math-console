@@ -5,7 +5,7 @@
    цветом: смысл несут линии и текст, а не плашки.
    ------------------------------------------------------------------ */
 :root {
-  --bg: #f6f8fc;
+  --bg: #fafbfd;
   --bg-elev: #ffffff;
   --bg-card: #ffffff;
   --bg-soft: #f2f5fa;
@@ -170,7 +170,7 @@
   }
 
   .katex {
-    font-size: 1.06em;
+    font-size: 1.2em;
   }
 
   /* MathML-копия формулы нужна только машинам: на экране всегда показываем HTML-версию KaTeX */
@@ -187,9 +187,15 @@
 
   .katex-display {
     margin: 0.6em 0;
-    overflow-x: auto;
-    overflow-y: hidden;
-    padding: 2px 0;
+  }
+
+  .katex-display > .katex {
+    white-space: normal;
+    text-wrap: balance;
+  }
+
+  .katex-display .katex-html > .katex-base {
+    margin-block: 0.14em;
   }
 }
 [data-reading] :is(section, article, div) {

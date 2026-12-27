@@ -2,6 +2,11 @@
   white-space: nowrap;
 }
 
+:where(.inline, .formula) :global(.katex) {
+  -webkit-user-select: all;
+  user-select: all;
+}
+
 @container (max-width: 620px) {
   .inline {
     white-space: normal;
@@ -9,22 +14,50 @@
 }
 
 .block {
-  position: relative;
   margin: 0.6em 0 0.9em;
   padding: 0.2em 0.5em;
-  overflow-x: auto;
-  overflow-y: hidden;
+}
+
+/* У вынесенных формул один кегль и в определении, и в обычном тексте. */
+.formula {
+  font-size: 1.2rem;
 }
 
 .formula :global(.katex-display) {
   margin: 0.4em 0;
 }
 
+.block:has(.label) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: 10px;
+}
 .label {
-  position: absolute;
-  right: 0.5em;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--text-mute);
+  color: var(--text-dim);
   font-size: 0.85em;
+  justify-self: end;
+}
+@container (max-width: 620px) {
+  .formula {
+    font-size: 1.1rem;
+  }
+  .block:has(.label) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
+@media print {
+  p + .block {
+    break-before: avoid;
+  }
+  .block {
+    break-inside: avoid;
+  }
+}
+[data-book] .block {
+  margin-block: 0.35em;
+}
+:is(th, td, [data-book]) .inline {
+  white-space: normal;
 }
