@@ -236,6 +236,7 @@ function indexEntry(title: string, [symbol, read, meaning, extra]: Entry) {
   )
   return {
     text,
+    snippets: examples.flatMap(({ cs, sql }) => (sql ? [cs, sql] : [cs])),
     code: compactCode(code.join('\0')),
     tokens: text.split(/[^\p{L}\d]+/u),
     display,
@@ -273,6 +274,8 @@ function matches(input: string) {
   // Any() не должно совпадать с окончанием SelectMany().
   const method = /^([a-z]\w{2,})\(\)$/i.exec(text)?.[1]
   return (item: ReturnType<typeof indexEntry>) => {
+    // Скопированный пример может выглядеть как формула, например a = b или (x / r, y / r).
+    if (item.snippets.includes(input)) return true
     if (key && ((indexed ? item.display : item.simple).includes(key) || item.aliases.includes(key)))
       return true
     if (method) return item.tokens.includes(method) && item.code.includes(method + '(')
@@ -304,7 +307,10 @@ export function findNotation(query: string, topic = '', scope?: Source): Group[]
     const rows = group.rows.filter(([, , , extra], i) => {
       const sources = extra?.sources ?? group.sources
       // Общие знаки доступны при поиске по всему курсу, в главе показываем её собственные обозначения.
-      if (scope !== undefined && (!sources.includes(scope) || (scope !== 'base' && sources.includes('base'))))
+      if (
+        scope !== undefined &&
+        (!sources.includes(scope) || (scope !== 'base' && sources.includes('base')))
+      )
         return false
       if (source && !sources.includes(Number(source[1]))) return false
       if (topic && topic !== group.title && !sources.some((s) => sourceKey(s) === topic)) return false

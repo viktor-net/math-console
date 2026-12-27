@@ -50,8 +50,14 @@ test('Примеры всех глав', () => {
 
 test('Операции над множествами', () => {
   const bySymbol = (s: string) => examples(s, 'Множества')
-  assert.deepEqual(bySymbol('A⊆B').map((e) => e.cs), ['A.IsSubsetOf(B)'])
-  assert.deepEqual(bySymbol('B⊇A').map((e) => e.cs), ['B.IsSupersetOf(A)'])
+  assert.deepEqual(
+    bySymbol('A⊆B').map((e) => e.cs),
+    ['A.IsSubsetOf(B)'],
+  )
+  assert.deepEqual(
+    bySymbol('B⊇A').map((e) => e.cs),
+    ['B.IsSupersetOf(A)'],
+  )
   assert.equal(bySymbol('A⊈B')[0].cs, '!A.IsSubsetOf(B)')
   assert.equal(bySymbol('A⊊B')[0].cs, 'A.IsProperSubsetOf(B)')
   assert.equal(bySymbol('A⊋B')[0].cs, 'A.IsProperSupersetOf(B)')
@@ -83,7 +89,10 @@ test('Логика и числовые примеры', () => {
   assert.match(threshold.cs, /Any\(N => .*n > N.*\.All\(p\)/)
   assert.match(threshold.note ?? '', /пустом хвосте/)
   assert.equal(logic('∴')[0].output, '—')
-  assert.deepEqual(logic('✓').map((e) => e.cs), ['Debug.Assert(ok);'])
+  assert.deepEqual(
+    logic('✓').map((e) => e.cs),
+    ['Debug.Assert(ok);'],
+  )
   assert.equal(logic('под фигурной скобкой')[0].cs, 'var z = x + y;')
   const signs = (s: string) => examples(s, 'Знаки и элементарные функции')
   assert.match(signs('≪')[0].note ?? '', /битовый сдвиг/)
@@ -100,8 +109,10 @@ test('Логика и числовые примеры', () => {
 
 test('Стрелки и логические операции', () => {
   const topic = 'Логика и кванторы'
-  assert.deepEqual(results('⟶', topic).map(([, read]) => read),
-    ['икс стремится к а', 'эф отображает икс в игрек'])
+  assert.deepEqual(
+    results('⟶', topic).map(([, read]) => read),
+    ['икс стремится к а', 'эф отображает икс в игрек'],
+  )
   for (const [sign, meaning, cs, output, sql] of [
     ['x→a', 'предела', 'Math.Abs(x - a) < eps', 'bool', 'ABS(x - a) < eps'],
     ['X→Y', 'Функция', 'x => x * x', 'Func<double, double>', 'x * x AS y'],
@@ -114,17 +125,24 @@ test('Стрелки и логические операции', () => {
     const matches = results(sign, topic)
     assert.equal(matches.length, 1, sign)
     assert.ok(matches[0][2].includes(meaning), sign)
-    assert.deepEqual(examples(sign, topic).map(e => [e.cs, e.output, e.sql]), [[cs, output, sql]], sign)
+    assert.deepEqual(
+      examples(sign, topic).map((e) => [e.cs, e.output, e.sql]),
+      [[cs, output, sql]],
+      sign,
+    )
   }
 })
 
 test('Нотация по главам', () => {
-  const common = findNotation('', '', 'base').flatMap(g => g.rows)
+  const common = findNotation('', '', 'base').flatMap((g) => g.rows)
   assert.deepEqual(common, results('', sourceKey('base')))
   for (let n = 1; n <= 12; n++) {
-    const local = findNotation('', '', n).flatMap(g => g.rows)
+    const local = findNotation('', '', n).flatMap((g) => g.rows)
     assert.ok(local.length, String(n))
-    assert.deepEqual(local, results('', sourceKey(n)).filter(row => !common.includes(row)))
+    assert.deepEqual(
+      local,
+      results('', sourceKey(n)).filter((row) => !common.includes(row)),
+    )
   }
   assert.deepEqual(findNotation('∀', '', 1), [])
   assert.deepEqual(findNotation('Ψᵣ', '', 5), [])
@@ -139,28 +157,52 @@ test('Разные понятия в словаре', () => {
     ['Знаки и элементарные функции', 'косинус икс', 'косинус икс', 'Math.Cos(x)'],
     ['Знаки и элементарные функции', 'тангенс икс', 'тангенс икс', 'Math.Tan(x)'],
     ['Операторы и функционалы', 'X^*', 'икс со звёздочкой', 'g => g(0)'],
+    [
+      'Анализ и УрЧП',
+      'граница области',
+      'эс — граница области жэ',
+      'Math.Abs(Math.Sqrt(x*x + y*y) - r) <= eps',
+    ],
+    ['Анализ и УрЧП', 'внешняя нормаль', 'внешняя нормаль эн', '(x / r, y / r)'],
+    ['Гаусс, прогонка и итерации', 'r_k', 'эр с индексом ка', 'b - A * x  // MathNet'],
+    ['Гаусс, прогонка и итерации', 'p_k', 'пэ с индексом ка', 'r + beta * prev  // MathNet'],
     ['Выборка и описательная статистика', 'медиана', 'медиана', 'xs.Median()'],
     ['Выборка и описательная статистика', 'VAR_SAMP', 'эс в квадрате', 'xs.Variance()'],
     ['Линейная алгебра', '‖x‖_2', 'евклидова норма икс', 'x.L2Norm()'],
     ['Оптимизация', 'f(x)→max', 'максимизировать эф', 'xs.Max(f)'],
+    ['Ограничения, проекция и штрафы', 'φᵢ', 'фи с индексом и', 'Math.Pow(Math.Max(0, g), 2)'],
+    ['Ограничения, проекция и штрафы', 'ωₗ', 'омега с индексом эль', 'h * h'],
     ['Экономические модели', 'C(q)', 'цэ от ку', 'q*q + 2*q + 5'],
     ['Вычислительный эксперимент', 'SIMD', 'симд', 'u + v'],
     ['Вычислительный эксперимент', 'PLINQ', 'пи-линк', 'xs.AsParallel().Select(x => x*x).ToArray()'],
   ]) {
     const [row] = results(query, topic)
     assert.equal(row?.[1], reading, query)
-    assert.deepEqual(examples(query, topic).map(e => e.cs), [code], query)
+    assert.deepEqual(
+      examples(query, topic).map((e) => e.cs),
+      [code],
+      query,
+    )
     assert.ok(results(code, topic).includes(row), code)
   }
+  const methods = 'Многомерный поиск'
+  assert.match(examples('BFGS', methods)[0].cs, /bs\.OuterProduct\(bs\)/)
+  assert.match(examples('DFP', methods)[0].cs, /hy\.OuterProduct\(hy\)/)
+  assert.deepEqual(
+    results('m_k', 'Выборка и описательная статистика'),
+    results('νₖ', 'Выборка и описательная статистика'),
+  )
 })
 
 test('Варианты одной операции', () => {
-  assert.deepEqual(examples('⋃', 'Множества').map(e => e.cs), [
-    'U.Where(x => sets.Any(s => s.Contains(x)))', 'sets.SelectMany(s => s).ToHashSet()',
-  ])
-  assert.deepEqual(examples('⋂', 'Множества').map(e => e.cs), [
-    'U.Where(x => sets.All(s => s.Contains(x)))',
-  ])
+  assert.deepEqual(
+    examples('⋃', 'Множества').map((e) => e.cs),
+    ['U.Where(x => sets.Any(s => s.Contains(x)))', 'sets.SelectMany(s => s).ToHashSet()'],
+  )
+  assert.deepEqual(
+    examples('⋂', 'Множества').map((e) => e.cs),
+    ['U.Where(x => sets.All(s => s.Contains(x)))'],
+  )
   assert.deepEqual(results('A÷B', 'Множества'), results('A⊕B', 'Множества'))
   for (const [symbol, logic, sets] of [
     ['A+B', 'a || b', 'A.Union(B)'],
@@ -171,7 +213,10 @@ test('Варианты одной операции', () => {
     const example = row?.[3]
     assert.ok(example?.cs, symbol)
     assert.equal(example.cs, logic)
-    assert.deepEqual(example.variants?.map(e => e.cs), [sets])
+    assert.deepEqual(
+      example.variants?.map((e) => e.cs),
+      [sets],
+    )
   }
 })
 
@@ -193,6 +238,19 @@ test('Поиск по коду и типам', () => {
   )
   assert.ok(results('прямой аналог').length)
   assert.deepEqual(results('p(a)'), [])
+})
+
+test('Поиск по скопированному примеру', () => {
+  for (const { title, rows } of findNotation('')) {
+    for (const row of rows) {
+      const extra = row[3]
+      if (!extra?.cs) continue
+      for (const { cs, sql } of [extra, ...(extra.variants ?? [])]) {
+        assert.ok(results(cs, title).includes(row), cs)
+        if (sql) assert.ok(results(sql, title).includes(row), sql)
+      }
+    }
+  }
 })
 
 test('Вход, операция и выход', () => {
@@ -403,7 +461,10 @@ test('Символы и индексы', () => {
   }
   const upper = results('Δ').map(([s]) => s)
   const lower = results('δ').map(([s]) => s)
-  assert.deepEqual(upper.filter((s) => lower.includes(s)), [])
+  assert.deepEqual(
+    upper.filter((s) => lower.includes(s)),
+    [],
+  )
   assert.equal(examples('Δx', 'Вычислительный эксперимент')[0].cs, 'Math.Abs(xHat - x)')
   assert.equal(examples('δx', 'Вычислительный эксперимент')[0].cs, 'Math.Abs(xHat - x) / Math.Abs(x)')
   assert.ok(upper.includes('\\Delta=B^2-AC'))
