@@ -286,19 +286,22 @@
     --chapter-gap: 5px;
   }
   .chapterHead [role='radiogroup'] label {
-    font-size: 13px;
+    font-size: 12px;
+    letter-spacing: -0.035em;
   }
   .actions .action {
     font-size: 12px;
     padding-block: 3px;
   }
   .actions {
-    grid-template-columns: max-content 56px 115px max-content;
+    grid-template-columns: max-content 82px 143px max-content;
+    gap: 1px;
   }
-  .codeSlot .action,
+  .actions .fileTag {
+    padding-inline: 3px;
+  }
   .actions .fileLabel {
-    flex-direction: column;
-    gap: 2px;
+    gap: 2px 3px;
   }
   .codeSlot .action > svg {
     width: 17px;
@@ -310,6 +313,14 @@
     font-size: 13px;
   }
 }
+@container page (960px <= width < 1210px) {
+  .actions:has(.codeSlot:empty + a) {
+    grid-template-columns: 0 0 176px max-content;
+  }
+  .actions a {
+    justify-self: end;
+  }
+}
 /* Часть боковых полей отдаём вкладкам, не меняя ширину текста главы. */
 @container page (width >= 960px) {
   .chapterHead {
@@ -318,11 +329,22 @@
 }
 @container page (960px <= width < 1080px) {
   .chapterHead {
-    grid-template-columns: min(206px, 100% - 806px) minmax(0, 1fr) max-content;
+    margin-inline: -30px;
+    grid-template-columns: min(206px, 100% - 845px) minmax(0, 1fr) max-content;
     --chapter-gap: 4px;
   }
   .chapterHead h1 {
-    font-size: 16px;
+    font-size: 15px;
+  }
+  .variant {
+    padding-inline: 3px;
+  }
+  .actions {
+    grid-template-columns: max-content 77px 138px max-content;
+  }
+  .actions .fileTag {
+    padding-inline: 2px;
+    font-size: 9px;
   }
 }
 
@@ -371,15 +393,19 @@
     grid-area: 1 / 2;
   }
 }
-@container page (width < 500px) {
+@container page (width < 450px) {
   .actions {
-    grid-template-columns: 39px 56px minmax(0, 115px) minmax(0, 129px);
+    grid-template-columns: 61px 55px minmax(0, 143px) 156px;
+    gap: 0;
+    grid-template-rows: 55px;
     align-items: stretch;
   }
   .codeSlot {
     display: grid;
   }
   .actions .fileLabel {
+    flex-wrap: wrap;
+    justify-content: center;
     white-space: normal;
     text-align: center;
     text-wrap: balance;
@@ -387,6 +413,15 @@
   }
   .actions .action {
     min-width: 0;
+  }
+}
+@container page (width < 349px) {
+  .actions {
+    grid-template-columns: 39px 55px minmax(0, 115px) minmax(0, 129px);
+  }
+  .codeSlot .action {
+    flex-direction: column;
+    gap: 2px;
   }
 }
 @container page (width < 370px) {

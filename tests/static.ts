@@ -50,14 +50,21 @@ test('Кнопки главы сохраняют подписи и равные 
               .filter((b) => b.width)
             const left = Math.min(...content.map((b) => b.left)) - r.left
             const right = r.right - Math.max(...content.map((b) => b.right))
-            return { fit, left, right }
+            const tag = item.querySelector('span[aria-hidden="true"]')
+            const inline =
+              !tag ||
+              tag.getBoundingClientRect().right <= tag.nextElementSibling!.getBoundingClientRect().left
+            return { fit, left, right, inline }
           })
         })
-        for (const [i, { fit, left, right }] of layout.entries()) {
+        for (const [i, { fit, left, right, inline }] of layout.entries()) {
           const button = where + ' ' + expected[i]
           assert.ok(fit, button)
           assert.ok(left >= 8 && left <= 12, button + ' слева ' + left)
           assert.ok(Math.abs(left - right) < 1, button + ' справа ' + right)
+          if (width >= 500 || (mode === 'theory' && width >= 390)) {
+            assert.ok(inline, button + ' — значок PDF должен быть слева от подписи')
+          }
         }
       }
     }
@@ -105,7 +112,6 @@ test('Справка не переключает вкладку, а печать
   }
 })
 
-// Синтетический буфер не перезаписывает данные пользователя при запуске тестов.
 function copySelection(locator: Locator) {
   return locator.evaluate((el) => {
     const selection = document.getSelection()!
