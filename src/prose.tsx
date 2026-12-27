@@ -5,9 +5,8 @@ import { bookMode } from './print/bookMode'
 // Словарь браузера для русского языка есть не на всех устройствах.
 // В DOM оставляем исходные буквы. Знак переноса рисует только CSS.
 function words(text: string) {
-  // С обеих сторон переноса оставляем хотя бы три буквы.
-  const marked = text.replace(/[А-ЯЁа-яё][а-яё]{6,}/g, (word) =>
-    hyphenateSync(word).replace(/^(.{1,2})\u00ad|\u00ad(?=.{1,2}$)/g, '$1'),
+  const marked = text.replace(/[А-ЯЁа-яё][а-яё]{4,}/g, (word) =>
+    hyphenateSync(word).replace(/^(.)\u00ad|\u00ad(?=.$)/g, '$1'),
   )
   if (!marked.includes('\u00ad')) return text
   const parts = marked.split('\u00ad')

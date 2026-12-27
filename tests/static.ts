@@ -801,8 +801,13 @@ test('Переносы при чтении и копировании', async () 
     )
     assert.match(mixed.html, /<b>квазилинейном<\/b> уравнении/)
     assert.doesNotMatch(mixed.html, /data-shy|&shy;|\u00ad|katex/)
+    // Термин встречается в теории и в кратком повторении к экзамену.
+    await waitForMaterial(page)
     const compound = page.locator('article b').filter({ hasText: /^начально-краевой задаче$/ })
-    assert.equal((await copySelection(compound)).plain, 'начально-краевой задаче')
+    assert.equal(await compound.count(), 2)
+    for (const occurrence of await compound.all()) {
+      assert.equal((await copySelection(occurrence)).plain, 'начально-краевой задаче')
+    }
     assert.equal(await page.locator(':is(code, pre, .katex) [data-shy]').count(), 0)
     await page.emulateMedia({ media: 'print' })
     assert.equal(
