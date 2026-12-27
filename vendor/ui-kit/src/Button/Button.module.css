@@ -6,6 +6,17 @@
   composes: button actionLabel from '../TextControl.module.css';
 }
 
+.toolbarButton {
+  composes: primaryButton;
+  --action-min-height: 42px;
+  --text-control-hover-background: #e9f4ff;
+  --action-padding-block: 11px;
+}
+
+.toolbarButton:focus-visible {
+  background-color: var(--text-control-hover-background);
+}
+
 .dangerButton {
   composes: button actionLabel danger from '../TextControl.module.css';
 }
