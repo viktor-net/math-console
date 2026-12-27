@@ -390,6 +390,7 @@ enum PdeType { Elliptic, Parabolic, Hyperbolic }`}
           В задаче о нагреве стержня из работы № 2 заданы температура на обоих концах и начальное
           распределение температуры по длине стержня.
         </p>
+        <StudyFigure models={['heat']} />
       </Section>
 
       <Section number={5} title="Корректность по Адамару">
@@ -808,7 +809,7 @@ y(x,0)&=0+(\tfrac23+\tfrac13)\sin x=\sin x\ \checkmark,\qquad y(0,t)=y(\pi,t)=t^
             ]}
           />
         </Sub>
-        <StudyFigure models={['heat']} />
+        <StudyFigure solution models={['heat']} />
         <Plot
           title="Профили решения y(x, t) в разные моменты времени"
           xLabel="x"

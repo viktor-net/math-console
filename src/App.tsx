@@ -33,6 +33,7 @@ import { SourceCode } from './SourceCode'
 import { available, link, modes, parse, type Chapter, type Mode } from './chapters'
 import Roadmap from './course/pages/Roadmap'
 import { SurfaceGallery } from './SurfaceGallery'
+import { GraphTarget } from './GraphLinks'
 import { graphKey, graphAnchor } from './surface/catalog.ts'
 import Notation from './course/pages/Notation'
 import ExamRest from './course/pages/ExamRest'
@@ -92,7 +93,7 @@ function scrollToTarget(selector: string) {
         target.scrollIntoView({ block: 'start' })
     })
   }
-  observer.observe(main, { childList: true, subtree: true })
+  observer.observe(main, { childList: true, subtree: true, attributeFilter: ['data-surface'] })
   find()
   return () => {
     active = false
@@ -290,9 +291,12 @@ export default function App() {
   }, [])
   useEffect(() => {
     if (showSheets) return scrollToTarget('#sheets')
-    if (anchor && chapter) return scrollToTarget(`[data-surface="${anchor}"]`)
+    if (anchor && chapter) {
+      const scope = mode === 'lab' ? '[data-lab]' : 'article'
+      return scrollToTarget(`${scope} [data-surface="${anchor}"]`)
+    }
     if (review?.anchor) return scrollToTarget(`[id="${review.anchor}"]`)
-  }, [hash, showSheets, chapter, anchor, review?.anchor])
+  }, [hash, showSheets, chapter, mode, anchor, review?.anchor])
   useEffect(() => {
     document.title = tabTitle
   }, [tabTitle])
@@ -310,7 +314,9 @@ export default function App() {
         {graph ? (
           <SurfaceGallery current={graph} />
         ) : chapter ? (
-          <ChapterPage key={chapter.n} chapter={chapter} mode={mode} />
+          <GraphTarget value={anchor}>
+            <ChapterPage key={chapter.n} chapter={chapter} mode={mode} />
+          </GraphTarget>
         ) : review ? (
           <ExamRest chapter={review.chapter} />
         ) : path === '#/map' ? (

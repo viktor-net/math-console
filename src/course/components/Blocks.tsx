@@ -1,5 +1,6 @@
 import { Button } from '@reon-iam/ui-kit/Button/Button'
 import { CodeBlock } from '../../CodeBlock'
+import { ChapterGraphs } from '../../GraphLinks'
 import { Progressive } from '../../Progressive'
 import { prose } from '../../prose'
 import { bookMode } from '../../print/bookMode'
@@ -19,7 +20,13 @@ export function Lecture({ children }: Children) {
 }
 
 export function Lead({ children }: Children) {
-  return <div className={styles.lead}>{prose(children)}</div>
+  const reading = useContext(ReadingContext)
+  return (
+    <div className={styles.lead}>
+      {prose(children)}
+      {!bookMode && reading && !reading.solution && <ChapterGraphs chapter={reading.chapter} />}
+    </div>
+  )
 }
 
 export function PageHeader({

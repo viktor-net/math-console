@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useContext, useLayoutEffect, useState } from 'react'
 import { Button } from '@reon-iam/ui-kit/Button/Button'
-import { ArrowDown, ArrowUpLeft, Boxes } from 'lucide-react'
+import { ArrowDown, ArrowUpLeft } from 'lucide-react'
 import {
   Choice,
   LabSections,
@@ -18,7 +18,7 @@ import {
 } from '../Controls'
 import { Plot, curve, palette, type Curve } from '../Plot'
 import { StudyFigure } from '../StudyFigure'
-import figure from '../StudyFigure.module.css'
+import { GraphLinks, GraphTarget } from '../GraphLinks'
 import { OptimizationSurface, useSearchPath } from '../OptimizationSurface'
 import { bookMode } from '../print/bookMode'
 import { grid, type Point } from '../math/common.ts'
@@ -309,6 +309,10 @@ const contours: Curve[] = [-1.15, -0.65, -0.14, 0.5, 1.6, 3, 6, 11, 18].flatMap(
 })
 function TwoVariables() {
   const [view, setView] = useState(0)
+  const target = useContext(GraphTarget)
+  useLayoutEffect(() => {
+    if (target === 'search') setView(0)
+  }, [target])
   const { surface, choose, steps } = useSearchPath()
   const { results, chosen, step } = surface
   const r = results[chosen],
@@ -333,7 +337,7 @@ function TwoVariables() {
   )
   return (
     <>
-      <div className={s.split}>
+      <div className={s.split} data-surface={!bookMode && view === 0 ? 'search' : undefined}>
         <Card
           title={<span className={s.formula}>f(x, y) = x⁴ + y² − 3xy</span>}
           extra={
@@ -350,10 +354,7 @@ function TwoVariables() {
             <div>
               <div className={views.screen}>
                 <OptimizationSurface {...surface} />
-                <a className={figure.link} href="#/graphs/search">
-                  <Boxes size={17} aria-hidden="true" />
-                  Все 3D-графики
-                </a>
+                <GraphLinks id="search" from="practice" />
               </div>
               <div className={views.forPrint}>{projection}</div>
             </div>

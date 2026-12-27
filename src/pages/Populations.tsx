@@ -4,7 +4,6 @@ import { Plot, type Curve } from '../Plot'
 import { competition, generations, predator } from '../math/populations.ts'
 import { StudyFigure } from '../StudyFigure'
 import { growth, invariant } from '../surface/models.ts'
-import { graphAnchor } from '../surface/catalog.ts'
 import s from '../Layout.module.css'
 
 function Discrete({ mode }: { mode: number }) {
@@ -270,18 +269,8 @@ function Predator() {
   )
 }
 export function Populations() {
-  const anchor = graphAnchor(location.hash)
   return (
     <LabSections
-      initial={
-        anchor === 'generations'
-          ? 1
-          : anchor === 'first' || anchor === 'second'
-            ? 3
-            : anchor === 'cycles'
-              ? 4
-              : 0
-      }
       sections={[
         ['Параметр a', <Discrete key="a" mode={0} />],
         ['Параметр b', <Discrete key="b" mode={1} />],

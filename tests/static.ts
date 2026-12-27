@@ -1,5 +1,6 @@
 import { sheetPages, pageImage } from '../src/sheets.ts'
 import { graphUrl, sections } from '../src/surface/catalog.ts'
+import { graphExamples } from '../src/course/graphExamples.ts'
 import { topics } from '../src/course/exam.ts'
 import { reviewChapters, reviewLink } from '../src/course/reviews.ts'
 import { chapterFiles, originalPage } from '../src/course/originals.ts'
@@ -1607,6 +1608,53 @@ test('Загрузка продолжается только в выбранно
     assert.ok(await page.locator('header input[value="solution"]').isChecked())
     const toc = page.getByRole('navigation', { name: 'Содержание' })
     assert.equal(await toc.locator(':scope > button').count(), 3 + 1 + sheetPages[0])
+  } finally {
+    await browser.close()
+  }
+})
+
+test('Графики открываются в нужных разделах теории и практики', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 860 }, reducedMotion: 'reduce' })
+    const root = pathToFileURL('dist/index.html').href
+    const shortcuts = page.getByRole('navigation', { name: '3D-графики главы' })
+    for (const { chapter, topics } of sections) {
+      await page.goto(root + '#/l' + chapter)
+      for (const { models, section, title, practice } of topics) {
+        for (const id of models) {
+          const shortcut = shortcuts.locator(`a[href="#/l${chapter}?graph=${id}"]`)
+          const figure = page.locator(`article [data-surface="${id}"]`)
+          await shortcut.click()
+          await figure.locator('canvas').waitFor()
+          await page.waitForFunction((id) => {
+            const box = document.querySelector(`article [data-surface="${id}"]`)?.getBoundingClientRect()
+            return box && box.top >= -2 && box.top < innerHeight / 2
+          }, id)
+          assert.equal(await figure.locator('h3').textContent(), await shortcut.textContent(), id)
+          assert.equal(await figure.locator('p').first().textContent(), graphExamples[id], id)
+          const topic = await figure.evaluate(
+            (el) => el.closest('section')?.querySelector('h2')?.textContent,
+          )
+          assert.equal(topic, section + '. ' + title, id)
+          const gallery = figure.getByRole('link', { name: 'Все 3D-графики' })
+          assert.equal(await gallery.getAttribute('href'), graphUrl(id))
+          assert.ok(await figure.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), id)
+          if (practice) {
+            const [mode, label] = practice
+            const name = (mode === 'lab' ? 'Расчёт' : 'Решение') + ' · ' + label
+            await figure.getByRole('link', { name }).click()
+            const scope = mode === 'lab' ? '[data-lab]' : '#practice'
+            const example = page.locator(`${scope} [data-surface="${id}"]`)
+            await example.locator('canvas').waitFor()
+            assert.equal(page.url(), root + `#/l${chapter}/${mode}?graph=${id}`)
+            await example.getByRole('link', { name: /^Теория ·/ }).click()
+            await figure.locator('canvas').waitFor()
+            assert.equal(page.url(), root + `#/l${chapter}?graph=${id}`)
+          }
+        }
+      }
+    }
   } finally {
     await browser.close()
   }

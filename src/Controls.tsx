@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState, type ReactNode } from 'react'
+import { Fragment, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
 import { Button } from '@reon-iam/ui-kit/Button/Button'
 import { SingleChoiceField, SegmentedControl } from '@reon-iam/ui-kit/controls'
 import { TableHead, TableBody, TableColumn } from '@reon-iam/ui-kit/DataTable/TableParts'
@@ -7,6 +7,8 @@ import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, Download } from 'luc
 import s from './Layout.module.css'
 import { bookMode } from './print/bookMode'
 import { Progressive } from './Progressive'
+import { GraphTarget } from './GraphLinks'
+import { graphTopic } from './surface/catalog.ts'
 import { prose } from './prose'
 
 export function fmt(v: number, d = 6) {
@@ -45,14 +47,15 @@ export function Tabs({
     </div>
   )
 }
-export function LabSections({
-  sections,
-  initial = 0,
-}: {
-  sections: [string, ReactNode][]
-  initial?: number
-}) {
-  const [tab, set] = useState(initial)
+export function LabSections({ sections }: { sections: [string, ReactNode][] }) {
+  const [tab, set] = useState(0)
+  const target = useContext(GraphTarget)
+  const label = target && graphTopic(target).practice?.[1]
+  const requested = sections.findIndex(([title]) => title === label)
+  // Расчёт мог остаться открытым на другом разделе при переходе к теории.
+  useLayoutEffect(() => {
+    if (requested >= 0) set(requested)
+  }, [target, requested])
   if (bookMode) {
     return sections.map(([title, content]) => (
       <section key={title} data-experiment="">

@@ -1,12 +1,23 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useContext, useEffect, useMemo, useState } from 'react'
 import { Button } from '@reon-iam/ui-kit/Button/Button'
-import { Boxes, Play, Pause, RotateCcw } from 'lucide-react'
-import { fmt, Range, Tabs } from './Controls'
+import { Play, Pause, RotateCcw } from 'lucide-react'
+import { Choice, fmt, Range, Steps, Tabs } from './Controls'
+import { graphExamples } from './course/graphExamples'
+import { GraphLinks, GraphTarget } from './GraphLinks'
+import { OptimizationSurface, useSearchPath } from './OptimizationSurface'
 import { Surface } from './Surface'
 import { bookMode } from './print/bookMode'
 import { prose } from './prose'
 import { makeField, type Study } from './surface/field.ts'
-import { graphUrl, graphAnchor, shortNames, studies, type StudyKey } from './surface/catalog.ts'
+import {
+  chapterGraphUrl,
+  graphTitle,
+  graphUrl,
+  shortNames,
+  studies,
+  type GraphKey,
+  type StudyKey,
+} from './surface/catalog.ts'
 import s from './StudyFigure.module.css'
 
 type Props = {
@@ -15,20 +26,55 @@ type Props = {
   selected?: StudyKey
   parameter?: { value: number; set: (v: number) => void }
   lab?: boolean
+  solution?: boolean
 }
 export function StudyFigure(props: Props) {
   if (bookMode) return null
   return <StudyContent {...props} />
 }
 
-function StudyContent({ models, selected, overrides, lab, parameter }: Props) {
-  const [index, select] = useState(() =>
-    Math.max(
-      0,
-      models.findIndex((k) => k === graphAnchor(location.hash)),
-    ),
+export function TopicFigure({ models, selected }: { models: GraphKey[]; selected?: GraphKey }) {
+  if (bookMode) return null
+  if (selected === 'search' || models[0] === 'search') return <SearchFigure gallery={!!selected} />
+  return <StudyFigure models={models.filter((id) => id !== 'search')} selected={selected} />
+}
+
+function SearchFigure({ gallery }: { gallery: boolean }) {
+  const { surface, choose, steps } = useSearchPath()
+  const title = graphTitle('search')
+  return (
+    <figure className={s.figure} data-surface="search">
+      <figcaption className={s.caption}>
+        <h3 data-section-title="" data-toc-label={'3D · ' + title}>
+          {prose(title)}
+        </h3>
+        <GraphLinks id="search" from={gallery ? 'gallery' : 'theory'} />
+      </figcaption>
+      <p className={s.note}>{prose(graphExamples.search)}</p>
+      <div className={s.equation}>f(x, y) = x⁴ + y² − 3xy</div>
+      <OptimizationSurface {...surface} />
+      <div className={s.method}>
+        <Choice
+          label="Метод"
+          items={surface.results.map((r) => r.name)}
+          index={surface.chosen}
+          set={choose}
+        />
+        <Steps {...steps} />
+      </div>
+      <p className={s.note}>
+        Из точки (−1, 3) метод Ньютона приходит в левый минимум, два других метода — в правый. При высоте
+        сечения 0 линии уровня встречаются в седловой точке.
+      </p>
+    </figure>
   )
-  const id = selected ?? models[index]
+}
+
+function StudyContent({ models, selected, overrides, lab, solution, parameter }: Props) {
+  const target = useContext(GraphTarget)
+  const [index, select] = useState(0)
+  const requested = models.find((key) => key === target)
+  const id = selected ?? requested ?? models[index]
   const study = overrides?.[id] ?? studies[id]
   const { title, formula, axes, note, control } = study
   const { label, min, max, step, initial } = control
@@ -69,6 +115,7 @@ function StudyContent({ models, selected, overrides, lab, parameter }: Props) {
   function change(i: number) {
     play(false)
     if (selected) location.hash = graphUrl(models[i])
+    else if (requested) location.hash = chapterGraphUrl(models[i], lab ? 'lab' : 'theory')
     else select(i)
   }
   const action = playing ? 'Остановить движение' : 'Двигать сечение'
@@ -78,13 +125,9 @@ function StudyContent({ models, selected, overrides, lab, parameter }: Props) {
         <Heading data-section-title="" data-toc-label={'3D · ' + title}>
           {prose(title)}
         </Heading>
-        {!selected && (
-          <a href={graphUrl(id)} className={s.link}>
-            <Boxes size={17} aria-hidden="true" />
-            Все 3D-графики
-          </a>
-        )}
+        <GraphLinks id={id} from={selected ? 'gallery' : lab || solution ? 'practice' : 'theory'} />
       </figcaption>
+      {!lab && !solution && <p className={s.note}>{prose(graphExamples[id])}</p>}
       <div className={s.equation}>{formula}</div>
       {models.length > 1 && (
         <Tabs

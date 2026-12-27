@@ -25,12 +25,44 @@
   flex-wrap: wrap;
   justify-content: space-between;
 }
-.caption :is(h2, h3) {
+.figure .caption :is(h2, h3) {
   margin: 0;
   font-size: clamp(17px, 3cqi, 21px);
   line-height: 1.24;
   letter-spacing: -0.4px;
   color: var(--text-strong);
+}
+.shortcuts,
+.links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+.shortcuts {
+  margin-top: 12px;
+  font: 500 14px/1.5 var(--sans);
+}
+.shortcuts a {
+  padding-block: 3px;
+}
+.shortcuts .link {
+  color: var(--ink);
+  font-size: 14px;
+}
+.links {
+  gap: 5px 16px;
+}
+.method {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(265px, 1fr);
+  gap: 18px;
+  align-items: center;
+}
+@container (width < 600px) {
+  .method {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .equation {
   font:
@@ -48,6 +80,9 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+.link svg {
+  flex: none;
 }
 .link:hover {
   text-decoration: underline;
@@ -100,6 +135,7 @@
 }
 .figure .note {
   margin: 0;
+  text-align: left;
   text-indent: 0;
   font-size: 14px;
   color: #425673;
@@ -120,7 +156,9 @@
   }
 }
 @media print {
-  .figure {
+  .figure,
+  .shortcuts,
+  .links {
     display: none;
   }
 }

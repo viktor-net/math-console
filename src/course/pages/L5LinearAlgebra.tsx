@@ -20,6 +20,7 @@ import {
 import { Plot } from '../components/Plot'
 import { M, MB, tex } from '../components/Tex'
 import { Symbols } from '../Lesson'
+import { StudyFigure } from '../../StudyFigure'
 import s from './Page.module.css'
 
 const jacobi: [number, string, string, string, string, string][] = [
@@ -438,6 +439,7 @@ export default function L5LinearAlgebra() {
             ],
           ]}
         />
+        <StudyFigure models={['residual']} />
       </Section>
 
       <Section number={5} title="Итерационные методы">

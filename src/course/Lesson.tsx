@@ -1,8 +1,9 @@
-import { Section, Sub, Lead, Lecture, Answer, Thm } from './components/Blocks'
+import { useContext } from 'react'
+import { Section, Sub, Lead, Lecture, Answer, Thm, ReadingContext } from './components/Blocks'
 import { M, MB } from './components/Tex'
-import { StudyFigure } from '../StudyFigure'
+import { TopicFigure } from '../StudyFigure'
 import { prose } from '../prose'
-import type { StudyKey } from '../surface/catalog.ts'
+import { sections } from '../surface/catalog.ts'
 import styles from './components/Blocks.module.css'
 
 export type SymbolList = [notation: string, meaning: string][]
@@ -16,7 +17,6 @@ type Part = {
   detail: string
   term?: string
   example?: string
-  graph?: StudyKey
 }
 export type LessonData = {
   lead: string
@@ -81,12 +81,13 @@ function Content({ part }: { part: Part }) {
           <strong>Пример.</strong> <Text value={part.example} />
         </p>
       )}
-      {part.graph && <StudyFigure models={[part.graph]} />}
     </>
   )
 }
 
 export function Lesson({ data, solution }: { data: LessonData; solution: boolean }) {
+  const reading = useContext(ReadingContext)
+  const topics = sections.find((s) => s.chapter === reading?.chapter)?.topics
   if (solution)
     return (
       <Section id="practice" title="Условие и решение">
@@ -110,11 +111,15 @@ export function Lesson({ data, solution }: { data: LessonData; solution: boolean
       <Lead>
         <Text value={data.lead} />
       </Lead>
-      {data.parts.map((part, i) => (
-        <Section key={part.title} number={i + 1} title={part.title}>
-          <Content part={part} />
-        </Section>
-      ))}
+      {data.parts.map((part, i) => {
+        const topic = topics?.find((t) => t.section === i + 1)
+        return (
+          <Section key={part.title} number={i + 1} title={part.title}>
+            <Content part={part} />
+            {topic && <TopicFigure models={topic.models} />}
+          </Section>
+        )
+      })}
     </Lecture>
   )
 }

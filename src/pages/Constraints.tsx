@@ -15,7 +15,6 @@ import {
 import { bookMode } from '../print/bookMode'
 import { Plot, type Curve } from '../Plot'
 import { StudyFigure } from '../StudyFigure'
-import { graphAnchor } from '../surface/catalog.ts'
 import { patterns, stated, waste, cutting, direct, cost, penalties } from '../math/constraints.ts'
 import s from '../Layout.module.css'
 
@@ -237,7 +236,6 @@ export function Constraints() {
   )
   return (
     <LabSections
-      initial={graphAnchor(location.hash) === 'constraints' ? 1 : 0}
       sections={[
         [
           'Раскрой',

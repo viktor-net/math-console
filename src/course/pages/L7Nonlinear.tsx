@@ -18,6 +18,7 @@ import {
 import { Plot } from '../components/Plot'
 import { M, MB, tex } from '../components/Tex'
 import { Symbols } from '../Lesson'
+import { StudyFigure } from '../../StudyFigure'
 import s from './Page.module.css'
 
 /* ---------------- данные для графиков ---------------- */
@@ -157,6 +158,7 @@ export default function L7Nonlinear() {
             ],
           ]}
         />
+        <StudyFigure models={['roots']} />
       </Section>
 
       <Section number={2} title="Метод дихотомии (деления отрезка пополам)">
