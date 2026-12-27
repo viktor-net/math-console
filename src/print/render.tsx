@@ -136,10 +136,10 @@ function Contents({ entries }: { entries: Entry[] }) {
 }
 
 const root = createRoot(document.getElementById('root')!)
-async function show(item: Part | Entry[]) {
+async function show(item: Part | Entry[], compact = false) {
   flushSync(() =>
     root.render(
-      <div data-book="" className={styles.book}>
+      <div data-book="" data-compact={compact || undefined} className={styles.book}>
         {Array.isArray(item) ? <Contents entries={item} /> : <Content part={item} />}
       </div>,
     ),

@@ -49,8 +49,11 @@ export async function openBrowser() {
   }
 }
 
-async function render(page: Page, item: Part | Entry[]) {
-  const { links, formulas } = await page.evaluate((data) => window.book.show(data), item)
+async function render(page: Page, item: Part | Entry[], compact = false) {
+  const { links, formulas } = await page.evaluate(
+    ({ item, compact }) => window.book.show(item, compact),
+    { item, compact },
+  )
   async function print() {
     const bytes = await page.pdf({ preferCSSPageSize: true, printBackground: true, tagged: false })
     return PDFDocument.load(bytes, { parseSpeed: ParseSpeeds.Fastest })
@@ -110,7 +113,10 @@ function bookmarks(pdf: PDFDocument, entries: Entry[], titles: string[]) {
 }
 
 async function addContents(page: Page, pdf: PDFDocument, entries: Entry[]) {
-  const { doc, links } = await render(page, entries)
+  let contents = await render(page, entries)
+  // При переносах длинных названий уменьшаем интервалы и заново измеряем ссылки.
+  if (contents.doc.getPageCount() > 1) contents = await render(page, entries, true)
+  const { doc, links } = contents
   if (doc.getPageCount() !== 1) throw Error('Содержание не помещается на странице')
   const [index] = await pdf.copyPages(doc, [0])
   pdf.removePage(0)

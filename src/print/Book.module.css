@@ -134,6 +134,13 @@
   padding: 0.9mm 0;
   line-height: 1.32;
 }
+.book[data-compact] .row {
+  padding-block: 0.45mm;
+  line-height: 1.22;
+}
+.book[data-compact] .contents h2 {
+  margin: 2mm 0 1mm;
+}
 .row[data-page] {
   display: flex;
   justify-content: space-between;
