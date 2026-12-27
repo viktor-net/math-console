@@ -13,7 +13,8 @@ import { TeacherMaterials } from './course/TeacherMaterials'
 import { blobUrl } from './course/materials'
 import { chapterFiles } from './course/originals'
 import { Navigation, references } from './Navigation'
-import { sheetPages, pageImage } from './sheets'
+import { sheetTitles } from './sheets'
+import { SheetPage } from './SheetPage'
 import { Code } from './SourceDialog'
 import { available, link, modes, parse, type Chapter, type Mode } from './chapters'
 import Roadmap from './course/pages/Roadmap'
@@ -69,8 +70,6 @@ function PdfLinks({ url, file }: { url: string; file: string }) {
 
 function Sheet({ n }: { n: number }) {
   const url = './sheets/' + n + '.pdf'
-  const length = sheetPages[n - 1]
-  const title = 'Листы решения № ' + n + ' · А4'
   return (
     <section id="sheets" className={`${a.sheet} ${a.solutionSheets}`} aria-labelledby="sheets-title">
       <div className={a.sheetBar}>
@@ -79,18 +78,10 @@ function Sheet({ n }: { n: number }) {
         </h2>
         <PdfLinks url={url} file={'Работа № ' + n + '.pdf'} />
       </div>
-      {Array.from({ length }, (_, i) => (
+      {sheetTitles[n - 1].map((title, i) => (
         <figure className={a.paper} key={i}>
-          <figcaption data-section-title>
-            Страница {i + 1} из {length}
-          </figcaption>
-          <img
-            src={pageImage(n, i + 1)}
-            alt={title + ', страница ' + (i + 1)}
-            width="1584"
-            height="2240"
-            loading="lazy"
-          />
+          <figcaption data-section-title>{title}</figcaption>
+          <SheetPage work={n} page={i + 1} />
         </figure>
       ))}
     </section>

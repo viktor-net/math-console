@@ -210,3 +210,28 @@ test('Оглавление по темам', async () => {
     await browser.close()
   }
 })
+
+test('Выделение на чистовых листах', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' })
+    const root = pathToFileURL('dist/index.html').href
+    for (const [i, count] of sheetPages.entries()) {
+      await page.goto(root + '#/l' + (i + 1) + '/solution')
+      await page.locator('#sheets a[href="./sheets/' + (i + 1) + '.pdf"]').waitFor({ state: 'attached' })
+      const layers = page.locator('#sheets figure svg')
+      assert.equal(await layers.count(), count)
+      for (const layer of await layers.all()) {
+        const text = await layer.evaluate((el) => {
+          const selection = getSelection()!
+          selection.selectAllChildren(el)
+          return selection.toString()
+        })
+        assert.ok(text.trim().length > 60)
+        if (i === 0) assert.match(text, /Практическая работа № 1\s+1\) Пусть x, y ∈ X/)
+      }
+    }
+  } finally {
+    await browser.close()
+  }
+})
