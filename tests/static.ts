@@ -1,5 +1,6 @@
 import { sheetPages, pageImage } from '../src/sheets.ts'
 import { topics } from '../src/course/exam.ts'
+import { reviewChapters, reviewLink } from '../src/course/reviews.ts'
 import { chapterFiles, originalPage } from '../src/course/originals.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -7,7 +8,12 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { openBrowser } from '../scripts/print.ts'
 import katex from 'katex'
-import type { Locator } from 'playwright-core'
+import type { Locator, Page } from 'playwright-core'
+
+// Сначала ждём признак выбранной вкладки, затем её последний фрагмент.
+async function waitForMaterial(page: Page) {
+  await page.getByRole('progressbar', { name: 'Загрузка материала' }).waitFor({ state: 'hidden' })
+}
 
 test('Темы карты занимают одну строку и плавно исчезают перед пометкой или краем', async () => {
   const browser = await openBrowser()
@@ -114,6 +120,138 @@ test('Легенда карты объясняет цвета, а отметки
   }
 })
 
+test('Три разделителя по центру меню', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' })
+    await page.goto(pathToFileURL('dist/index.html').href + '#/exam/verification')
+    const open = page.getByRole('button', { name: 'Меню', exact: true })
+    const drawer = page.getByRole('dialog', { name: 'Навигация по курсу' })
+    const nav = page.locator('aside nav')
+    await nav.waitFor()
+    await page.evaluate(() => document.fonts.ready)
+    const labels = ['ПО ЛЕКЦИЯМ', 'САМОСТОЯТЕЛЬНЫЕ РАЗБОРЫ', 'СПЕЦИАЛЬНАЯ ЧАСТЬ']
+    const titles = [
+      'Случайные процессы и оценки', 'Системы и оптимизация', 'Численный анализ',
+      'ОДУ и разностные схемы', 'Построение моделей', 'Нелинейная динамика',
+      'Комплексы программ', 'Вычислительный эксперимент',
+    ]
+    for (const [width, height] of [[1920,1080], [1366,768], [1280,551], [390,844], [320,540]]) {
+      await page.setViewportSize({ width, height })
+      if (width <= 960) await open.click()
+      await nav.waitFor()
+      const links = nav.locator('a')
+      assert.equal(await links.count(), 22)
+      assert.deepEqual(await links.locator('small').allTextContents(), Array.from({length: 12}, (_,i) => String(i+1)))
+      assert.deepEqual(await nav.locator('a[href^="#/exam/"]').allTextContents(), titles)
+      assert.equal(await nav.locator('a[aria-current="page"]').innerText(),titles[7])
+      const menu = await nav.evaluate((el) => {
+        const links = Array.from(el.querySelectorAll('a'))
+        return {
+          bottom: el.getBoundingClientRect().bottom,
+          overflow: el.parentElement!.closest('aside')!.scrollHeight - window.innerHeight,
+          cut: el.querySelectorAll('[data-overflow]').length,
+          dividers: Array.from(el.querySelectorAll('h2'), (h) => {
+            const before = getComputedStyle(h, '::before')
+            const after = getComputedStyle(h, '::after')
+            const range = document.createRange()
+            range.selectNodeContents(h)
+            const text = range.getBoundingClientRect()
+            const box = el.getBoundingClientRect()
+            return {
+              label: h.innerText,
+              start: links.indexOf(h.nextElementSibling as HTMLAnchorElement),
+              centered: Math.abs(text.left+text.right-box.left-box.right) < 2,
+              lines: [before,after].every((line) => parseFloat(line.width)>0 && line.height === '1px'
+                && line.backgroundColor !== 'rgba(0, 0, 0, 0)'),
+            }
+          }),
+        }
+      })
+      assert.ok(menu.bottom <= height && menu.overflow <= 0, width + '×' + height)
+      assert.equal(menu.cut,0)
+      assert.deepEqual(menu.dividers, labels.map((label,i)=>({
+        label,start:[2,14,20][i],centered:true,lines:true,
+      })))
+      if (width <= 960) await drawer.getByRole('button', {name:'Закрыть меню'}).click()
+    }
+
+    await page.setViewportSize({width:844,height:390})
+    await open.click()
+    await drawer.locator('summary').click()
+    for (const label of labels) {
+      await drawer.getByRole('group',{name:label,exact:false}).first().waitFor()
+    }
+    await drawer.getByRole('button',{name:titles[5],exact:true}).click()
+    await drawer.waitFor({state:'hidden'})
+    await page.locator('main article h2').getByText(titles[5],{exact:true}).waitFor()
+  } finally {
+    await browser.close()
+  }
+})
+
+test('Восемь глав и переходы с карты', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' })
+    const root = pathToFileURL('dist/index.html').href
+    await page.goto(root + '#/exam')
+    const nav = page.locator('aside nav')
+    const outline = page.getByRole('navigation', { name: 'Содержание' })
+    const article = page.locator('main article')
+    const current = nav.locator('a[aria-current="page"]')
+    await article.getByRole('heading', { name:'Случайные процессы и оценки',exact:true }).waitFor()
+    for (const [i,chapter] of reviewChapters.entries()) {
+      const { key, title } = chapter
+      await nav.locator('a[href="'+ reviewLink(key)+'"]').click()
+      await article.getByRole('heading', { name: title, exact: true }).waitFor()
+      await waitForMaterial(page)
+      assert.deepEqual(await article.locator('h2').allTextContents(), [title])
+      assert.equal(await current.innerText(),title)
+      assert.equal(await page.title(),title)
+      assert.equal(await page.locator('main > nav, main a[href="#/map"]').count(), 0)
+      const names = await article.locator('section > div > h3:first-child').allTextContents()
+      assert.deepEqual(
+        await outline.locator(':scope > button').evaluateAll((buttons) =>
+          buttons.map((button) => button.getAttribute('aria-label')),
+        ),
+        [title, ...names],
+      )
+      const targets = await article.locator('section > [id] > h3').evaluateAll((headings) =>
+        headings.map((el) => el.parentElement!.id),
+      )
+      assert.deepEqual(targets, [...chapter.topics])
+      assert.equal(await article.locator('.katex-error').count(),0)
+      const next = article.getByRole('link',{name:/^Далее/})
+      if(i+1 < reviewChapters.length) {
+        assert.equal(await next.getAttribute('href'), reviewLink(reviewChapters[i+1].key))
+      } else assert.equal(await next.count(),0)
+    }
+    for (const [key, id] of [
+      ['analysis','differentiation'],
+      ['nonlinear-dynamics','dynamics'],
+      ['programs','parallel'],
+      ['experiment','verification'],
+    ]) {
+      await page.goto(root + '#/map')
+      await page.locator('#program a[href="#/exam/'+id+'"]').click()
+      const target = article.locator('#'+id+' > h3')
+      await target.waitFor()
+      const label = await target.textContent()
+      const selected = outline.locator('[aria-label="'+label+'"][aria-current]')
+      await selected.waitFor()
+      assert.equal(await current.getAttribute('href'), '#/exam/'+key)
+      assert.equal(page.url(), root + '#/exam/'+id)
+      await page.reload()
+      await selected.waitFor()
+      assert.ok(await target.isVisible())
+      assert.equal(await article.locator('.katex-error').count(), 0)
+    }
+  } finally {
+    await browser.close()
+  }
+})
+
 test('Кнопки главы сохраняют подписи и равные боковые отступы', async () => {
   const browser = await openBrowser()
   try {
@@ -162,17 +300,20 @@ test('Кнопки главы сохраняют подписи и равные 
             const inline =
               !tag ||
               tag.getBoundingClientRect().right <= tag.nextElementSibling!.getBoundingClientRect().left
-            return { fit, left, right, inline }
+            const label = tag?.parentElement
+            const labelFits =
+              !label ||
+              (label.scrollWidth <= label.clientWidth + 1 && label.clientHeight <= item.clientHeight)
+            return { fit, left, right, inline, labelFits }
           })
         })
-        for (const [i, { fit, left, right, inline }] of layout.entries()) {
+        for (const [i, { fit, left, right, inline, labelFits }] of layout.entries()) {
           const button = where + ' ' + expected[i]
           assert.ok(fit, button)
           assert.ok(left >= 8 && left <= 12, button + ' слева ' + left)
           assert.ok(Math.abs(left - right) < 1, button + ' справа ' + right)
-          if (width >= 500 || mode === 'theory') {
-            assert.ok(inline, button + ' — значок PDF должен быть слева от подписи')
-          }
+          assert.ok(labelFits, button + ' — подпись должна помещаться в кнопке')
+          assert.ok(inline, button + ' — значок PDF должен быть слева от подписи')
         }
       }
     }
@@ -232,6 +373,44 @@ test('Оформление вкладок REON', async () => {
     await page.getByRole('region', { name: 'Исходный код' }).waitFor()
     assert.equal(await page.getByRole('dialog').count(), 0)
     assert.equal(await color(page.getByRole('radio', { name: 'Модуль' })), active)
+  } finally {
+    await browser.close()
+  }
+})
+
+test('На телефоне видны все вкладки расчёта', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce', viewport: { width: 320, height: 800 } })
+    const root = pathToFileURL('dist/index.html').href
+    for (const [chapter, name, count] of [
+      [5, 'Раздел работы', 3],
+      [7, 'Метод', 4],
+      [10, 'Расчёт отходов', 2],
+      [11, 'Раздел работы', 5],
+    ] as const) {
+      await page.goto(root + '#/l' + chapter + '/lab')
+      const group = page.locator('[data-lab]').getByRole('radiogroup', { name, exact: true })
+      await group.getByRole('radio').nth(count - 1).waitFor({ state: 'attached' })
+      const fits = await group.evaluate((el) => {
+        const container = el.parentElement!
+        const labels = [...el.querySelectorAll('label > span')]
+        return (
+          container.scrollWidth <= container.clientWidth + 1 &&
+          el.scrollWidth <= el.clientWidth + 1 &&
+          labels.every((s) => s.clientWidth > 0 && s.scrollWidth <= s.clientWidth + 1)
+        )
+      })
+      assert.ok(fits, page.url() + ' ' + name)
+      await group.locator('label').last().click()
+      assert.ok(await group.getByRole('radio').nth(count - 1).isChecked())
+      const aligned = await group.evaluate((el) => {
+        const plate = el.querySelector(':scope > span')!.getBoundingClientRect()
+        const label = el.querySelector('input:checked + span')!.getBoundingClientRect()
+        return Math.abs(plate.top - label.top) < 1 && Math.abs(plate.left - label.left) < 1
+      })
+      assert.ok(aligned, page.url() + ' ' + name)
+    }
   } finally {
     await browser.close()
   }
@@ -322,6 +501,41 @@ test('Пояснение сохраняет вкладку, печать отк�
   }
 })
 
+test('Масштаб поверхности управляется слева и сохраняется при смене ракурса', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' })
+    await page.goto(pathToFileURL('dist/index.html').href + '#/graphs/gaussian')
+    const main = page.locator('main')
+    const canvas = main.locator('canvas')
+    const slider = main.getByRole('slider', { name: 'Масштаб графика' })
+    const button = (name: string) => main.getByRole('button', { name, exact: true })
+    await slider.waitFor()
+    const track = (await slider.boundingBox())!
+    assert.ok(track.height > track.width && track.x + track.width <= (await canvas.boundingBox())!.x + 1)
+    assert.equal(await slider.inputValue(), '100')
+    await button('Приблизить').click()
+    await slider.press('ArrowUp')
+    await button('Вид сверху').click()
+    assert.equal(await slider.inputValue(), '111')
+    await slider.press('End')
+    assert.ok(await button('Приблизить').isDisabled())
+    await button('Перемещать график').click()
+    await button('Вернуть масштаб 100 %').click()
+    assert.equal(await slider.inputValue(), '100')
+    assert.equal(await button('Вид сверху').getAttribute('aria-pressed'), 'true')
+    await button('Отдалить').click()
+    assert.equal(await slider.inputValue(), '90')
+    await slider.press('Home')
+    assert.ok(await button('Отдалить').isDisabled())
+    await canvas.press('Home')
+    assert.equal(await slider.inputValue(), '100')
+    assert.equal(await button('Вид сверху').getAttribute('aria-pressed'), 'false')
+  } finally {
+    await browser.close()
+  }
+})
+
 test('В главе 9 сечение проходит через седло, а на печати видны линии уровня', async () => {
   const browser = await openBrowser()
   try {
@@ -383,6 +597,160 @@ function copySelection(locator: Locator, useExisting = false) {
   }, useExisting)
 }
 
+test('Переносы при чтении и копировании', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 840 } })
+    await page.goto(pathToFileURL('dist/index.html').href + '#/l2')
+    const word = page.locator('article b').filter({ hasText: /^квазилинейном$/ })
+    await word.waitFor()
+    await page.evaluate(() => document.fonts.ready)
+
+    // Задаём ширину одного слова, чтобы проверка не зависела от соседних строк.
+    const lines = await word.evaluate((el) => {
+      el.style.cssText = 'display:block; width:7ch; overflow-wrap:normal'
+      return el.clientHeight / parseFloat(getComputedStyle(el).lineHeight)
+    })
+    const visibleHyphens = () =>
+      word
+        .locator('[data-shy]')
+        .evaluateAll((marks) => marks.filter((el) => el.getBoundingClientRect().width > 0).length)
+    assert.ok(lines > 1.5)
+    assert.equal(await visibleHyphens(), Math.round(lines) - 1)
+    assert.deepEqual(await copySelection(word), {
+      handled: true,
+      unchanged: true,
+      plain: 'квазилинейном',
+      html: 'квазилинейном',
+    })
+    await word.evaluate((el) => {
+      const end = el.lastChild!
+      getSelection()!.setBaseAndExtent(el.firstChild!, 1, end, end.textContent!.length - 1)
+    })
+    assert.equal((await copySelection(word, true)).plain, 'вазилинейно')
+    await word.evaluate((el) => el.removeAttribute('style'))
+    await page.setViewportSize({ width: 1440, height: 900 })
+    assert.equal(await visibleHyphens(), 0)
+    assert.equal((await copySelection(word)).plain, 'квазилинейном')
+
+    const mixed = await copySelection(word.locator('..'))
+    assert.match(
+      mixed.plain,
+      /^В квазилинейном уравнении .* от u и производных более низких порядков\.$/,
+    )
+    assert.match(mixed.html, /<b>квазилинейном<\/b> уравнении/)
+    assert.doesNotMatch(mixed.html, /data-shy|&shy;|\u00ad|katex/)
+    const compound = page.locator('article b').filter({ hasText: /^начально-краевой задаче$/ })
+    assert.equal((await copySelection(compound)).plain, 'начально-краевой задаче')
+    assert.equal(await page.locator(':is(code, pre, .katex) [data-shy]').count(), 0)
+    await page.emulateMedia({ media: 'print' })
+    assert.equal(
+      await word
+        .locator('[data-shy]')
+        .first()
+        .evaluate((el) => getComputedStyle(el, '::after').content),
+      'none',
+    )
+  } finally {
+    await browser.close()
+  }
+})
+
+test('Ширина текста в консоли', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' })
+    const root = pathToFileURL('dist/index.html').href
+    await page.goto(root + '#/l1')
+    const rail = page.getByRole('navigation', { name: 'Содержание' })
+    const paragraph = page.locator('main article p').first()
+    await rail.waitFor()
+    for (const width of [320, 390, 1100, 1440, 1920, 2560]) {
+      await page.setViewportSize({ width, height: 900 })
+      const box = (await paragraph.boundingBox())!
+      const nav = (await rail.boundingBox())!
+      const viewport = await page.evaluate(() => document.documentElement.offsetWidth)
+      assert.ok(nav.x + nav.width <= box.x, 'Содержание не перекрывает текст при ' + width)
+      assert.ok(box.x + box.width < viewport)
+      if (width <= 390) assert.ok(box.width >= viewport - 55)
+      if (width === 1440) assert.ok(box.width >= 960)
+      if (width >= 1920) assert.ok(box.width > 1120 && box.width < 1160)
+    }
+    await page.goto(root + '#/l1/sources')
+    const documentText = page
+      .getByRole('article', { name: 'Материалы преподавателя' })
+      .locator('p')
+      .first()
+    await documentText.waitFor()
+    await page.evaluate(() => document.fonts.ready)
+    const measure = await documentText.evaluate((el) => {
+      const unit = document.createElement('span')
+      unit.style.cssText = 'display:inline-block; width:1ch'
+      el.append(unit)
+      const width = el.clientWidth / unit.getBoundingClientRect().width
+      unit.remove()
+      return width
+    })
+    assert.ok(measure >= 89 && measure <= 91)
+  } finally {
+    await browser.close()
+  }
+})
+
+test('Система из работы 2 сохраняет размер и восстанавливается после расширения окна', async () => {
+  const browser = await openBrowser()
+  try {
+    // При первой загрузке ширина формулы меняется после получения шрифтов KaTeX.
+    const page = await browser.newPage({
+      reducedMotion: 'reduce',
+      viewport: { width: 1024, height: 900 },
+    })
+    await page.goto(pathToFileURL('dist/index.html').href + '#/l2/solution')
+    const system = page
+      .locator('#practice .katex-display')
+      .filter({ has: page.locator('annotation', { hasText: '\\partial^2 y' }) })
+      .locator('.katex-html')
+    await system.waitFor()
+    await page.evaluate(() => document.fonts.ready)
+    for (const [width, media = 'screen'] of [
+      [1024],
+      [1600],
+      [1024],
+      [320],
+      [794, 'print'],
+      [320],
+      [1600],
+    ] as const) {
+      await page.emulateMedia({ media })
+      await page.setViewportSize({ width, height: 900 })
+      const { initial, final, available, fullSize } = await system.evaluate(async (html) => {
+        const part = html.querySelector(':scope > .katex-base')!
+        const line = html.closest('.katex-display')!.parentElement!.parentElement!
+        const button = line.querySelector('button')!
+        const css = getComputedStyle(line)
+        const measure = () => part.getBoundingClientRect().width
+        // После первой подгонки изменение высоты строки снова вызывает ResizeObserver.
+        for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame)
+        const initial = measure()
+        for (let i = 0; i < 8; i++) await new Promise(requestAnimationFrame)
+        const reserved = button.offsetWidth ? button.offsetWidth + parseFloat(css.columnGap) : 0
+        return {
+          initial,
+          final: measure(),
+          available: line.clientWidth - parseFloat(css.paddingRight) - reserved,
+          fullSize: getComputedStyle(html).fontSize === getComputedStyle(html.parentElement!).fontSize,
+        }
+      })
+      assert.ok(Math.abs(final - initial) < 1, width + ' px, ширина системы ' + initial + ' → ' + final)
+      assert.ok(final <= available + 1, width + ' px')
+      if (width === 1600 || media === 'print') assert.ok(fullSize, media + ' ' + width)
+      else assert.ok(final >= available * 0.95, width + ' px')
+    }
+  } finally {
+    await browser.close()
+  }
+})
+
 test('Формулы в главе и словаре видны целиком без прокрутки', async () => {
   const browser = await openBrowser()
   try {
@@ -393,6 +761,7 @@ test('Формулы в главе и словаре видны целиком �
       ['notation', '\\underbrace{x+y}'],
       ['l5/solution', '\\begin{array}{ccc|c}'],
       ['l2/sources', '\\partial^{k}u'],
+      ['l2', '=\\chi(x,t)'],
     ]) {
       await page.goto(root + '#/' + route)
       const math = page
@@ -403,11 +772,20 @@ test('Формулы в главе и словаре видны целиком �
         .first()
       await math.waitFor()
       await page.evaluate(() => document.fonts.ready)
-      for (const width of [1366, 320, 1024]) {
+      for (const width of [1600, 1366, 320, 1024, 1600]) {
         await page.setViewportSize({ width, height: 900 })
-        const visible = await math.evaluate(async (el) => {
-          // Изменение ширины вызывает ResizeObserver, затем обновляется кегль.
-          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+        // При переносе строк aligned React заменяет разметку формулы.
+        await page.evaluate(async () => {
+          for (let i = 0; i < 5; i++) await new Promise(requestAnimationFrame)
+        })
+        const visible = await math.evaluate(async (el, wide) => {
+          const html = el.querySelector('.katex-html')!
+          const size = getComputedStyle(html).fontSize
+          for (let i = 0; i < 5; i++) {
+            await new Promise(requestAnimationFrame)
+            if (getComputedStyle(html).fontSize !== size) return false
+          }
+          if (wide && size !== getComputedStyle(el).fontSize) return false
           const box = el.closest('td') ?? el.closest('.katex-display')!.parentElement!.parentElement!
           const bounds = box.getBoundingClientRect()
           for (let node: Element | null = el; node; node = node.parentElement) {
@@ -430,7 +808,7 @@ test('Формулы в главе и словаре видны целиком �
               )
             })
           )
-        })
+        }, width === 1600)
         assert.ok(visible, route + ' ' + width)
       }
     }
@@ -457,15 +835,79 @@ test('Копирование формул в консоли', async () => {
   }
 })
 
+test('Отдельные обозначения выделены цветом, кнопки есть только у формул', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' })
+    await page.goto(pathToFileURL('dist/index.html').href + '#/l2')
+    const first = page.locator('main p').filter({ hasText: 'Порядок производной равен' }).first()
+    const second = page.locator('main p').filter({ hasText: 'Порядком уравнения' }).first()
+    await first.waitFor()
+    await waitForMaterial(page)
+    assert.equal(await first.locator('[data-formula-copy]').count(), 0)
+    assert.deepEqual(await first.locator('[data-notation] annotation').allTextContents(), [
+      'u_{xxt}',
+      'x',
+      't',
+    ])
+    assert.deepEqual(await second.locator('[data-notation] annotation').allTextContents(), ['m', 'u'])
+    assert.equal(await second.locator('[data-formula-copy]').count(), 2)
+    assert.ok(
+      await first.evaluate((p) =>
+        [...p.querySelectorAll('.katex')].every(
+          (el) => getComputedStyle(el).color !== getComputedStyle(p).color,
+        ),
+      ),
+    )
+    assert.match((await copySelection(first)).plain, /по x и одним по t\./)
+    assert.ok(
+      (await page.locator('main [data-notation] annotation').allTextContents()).includes('\\tau'),
+    )
+  } finally {
+    await browser.close()
+  }
+})
+
+function mockClipboard() {
+  Object.defineProperty(navigator, 'clipboard', {
+    value: { writeText: async (s: string) => (document.body.dataset.copied = s) },
+  })
+}
+
+test('Каждое граничное условие копируется отдельно', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' })
+    await page.addInitScript(mockClipboard)
+    await page.goto(pathToFileURL('dist/index.html').href + '#/l2')
+    const table = page.getByRole('table', { name: 'Граничные условия' })
+    await table.waitFor()
+    assert.equal(await table.getByRole('button').count(), 3)
+    for (const width of [1440, 320]) {
+      await page.setViewportSize({ width, height: 900 })
+      for (const [name, expected] of [
+        ['Дирихле', 'u|_S = μ(x, t)'],
+        ['Нейман', '((∂u)/(∂n))|_S = ν(x, t)'],
+        ['Робен', '((∂u)/(∂n) + hu)|_S = χ(x, t)'],
+      ]) {
+        const row = table.getByRole('row').filter({ hasText: name })
+        await row.getByRole('button').click()
+        assert.equal(await page.locator('body').getAttribute('data-copied'), expected)
+      }
+    }
+    await page.emulateMedia({ media: 'print' })
+    assert.equal(await table.locator('.katex:visible').count(), 3)
+    assert.equal(await table.locator('[data-formula-copy]:visible').count(), 0)
+  } finally {
+    await browser.close()
+  }
+})
+
 test('Выделение части формулы и копирование целиком по значку', async () => {
   const browser = await openBrowser()
   try {
     const page = await browser.newPage({ reducedMotion: 'reduce' })
-    await page.addInitScript(() => {
-      Object.defineProperty(navigator, 'clipboard', {
-        value: { writeText: async (s: string) => (document.body.dataset.copied = s) },
-      })
-    })
+    await page.addInitScript(mockClipboard)
     await page.goto(pathToFileURL('dist/index.html').href + '#/l10')
     const formula = page.locator('main .katex-display .katex-html').first()
     await formula.waitFor()
@@ -500,8 +942,9 @@ test('Выделение части формулы и копирование ц�
     assert.ok((await button.boundingBox())!.x < (await formula.boundingBox())!.x)
     await button.click()
     assert.equal(await page.locator('body').getAttribute('data-copied'), 'min cᵀx, Ax = b, x ≥ 0.')
-    await page.locator('main dt [data-formula-copy]').first().click()
-    assert.equal(await page.locator('body').getAttribute('data-copied'), 'xⱼ')
+    const variable = page.locator('main dt').first()
+    assert.equal(await variable.locator('[data-formula-copy]').count(), 0)
+    assert.equal((await copySelection(variable)).plain, 'xⱼ')
 
     await page.mouse.move(0, 0)
     await page.goto(pathToFileURL('dist/index.html').href + '#/l10/solution')
@@ -609,6 +1052,65 @@ test('Структура формул в буфере обмена', async () =>
   }
 })
 
+test('Во вкладке браузера видны краткие названия глав, при печати — полные', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' })
+    const root = pathToFileURL('dist/index.html').href
+    for (const [route, title, tabTitle = title] of [
+      ['l1', 'Функциональный анализ'],
+      ['l2', 'Уравнения математической физики', 'Уравнения матфизики'],
+      ['l3/solution', 'Теория вероятностей'],
+      ['notation', 'Словарь нотации'],
+      ['exam', 'Случайные процессы и оценки'],
+      ['exam/parallel', 'Комплексы программ'],
+    ]) {
+      await page.goto(root + '#/' + route)
+      const heading = page.getByRole('heading', { level: 1, name: title, exact: true })
+      await heading.waitFor({ state: 'attached' })
+      assert.equal(await page.title(), tabTitle, route)
+      assert.equal(await page.locator('main header h1').count(), 0, route)
+      assert.ok(await heading.evaluate((el) => el.clientHeight <= 1 && el.clientWidth <= 1), route)
+      assert.ok(await page.locator('main article h2').first().isVisible(), route)
+      await page.emulateMedia({ media: 'print' })
+      assert.ok(await heading.evaluate((el) => el.clientHeight > 1 && el.clientWidth > 1), route)
+      assert.equal(await page.locator('main > header:visible').count(), 0, route)
+      await page.emulateMedia({ media: 'screen' })
+    }
+  } finally {
+    await browser.close()
+  }
+})
+
+test('Панели лекций и словаря выровнены', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' })
+    const root = pathToFileURL('dist/index.html').href
+    const positions = new Map<number, number[]>()
+    for (const [route, name] of [
+      ['l2', 'Материалы главы'],
+      ['notation', 'Обозначения'],
+    ]) {
+      await page.goto(root + '#/' + route)
+      const tabs = page.getByRole('radiogroup', { name, exact: true })
+      await tabs.waitFor()
+      await page.evaluate(() => document.fonts.ready)
+      for (const width of [320, 768, 1366, 1920]) {
+        await page.setViewportSize({ width, height: 900 })
+        await page.locator('aside nav').waitFor({ state: width <= 960 ? 'hidden' : 'visible' })
+        const { x, y, height } = (await tabs.boundingBox())!
+        const position = [x, y]
+        if (width >= 768) position.push(height)
+        if (route === 'l2') positions.set(width, position)
+        else assert.deepEqual(position, positions.get(width), name + ' ' + width)
+      }
+    }
+  } finally {
+    await browser.close()
+  }
+})
+
 test('Шапки глав сохраняют положение вкладок и кнопок', async () => {
   const browser = await openBrowser()
   try {
@@ -641,9 +1143,9 @@ test('Шапки глав сохраняют положение вкладок �
           .locator('#practice > h2:visible, [data-lab] > h2:visible')
           .getByText('Вариант 2', { exact: true })
         assert.equal(await variant.count(), hasVariant ? 1 : 0, page.url())
-        for (const width of [320, 390, 768, 1366, 1536, 1920]) {
+        for (const width of [320, 390, 768, 1280, 1366, 1536, 1920]) {
           await page.setViewportSize({ width, height: 900 })
-          // После изменения ширины React переносит оглавление в мобильное меню и обратно.
+          // После изменения ширины React переносит список глав в мобильное меню и обратно.
           await page.locator('aside nav').waitFor({ state: width <= 960 ? 'hidden' : 'visible' })
           const layout = await header.evaluate((h) => {
             const box = h.getBoundingClientRect()
@@ -663,7 +1165,9 @@ test('Шапки глав сохраняют положение вкладок �
               navFits: nav.scrollWidth <= nav.clientWidth + 1,
               aligned: Math.abs(plate.top - active.top) < 1 && Math.abs(plate.height - active.height) < 1,
               height: box.height,
-              titleTop: h.querySelector('h1')!.getBoundingClientRect().top - box.top,
+              navLeft: nav.getBoundingClientRect().left - box.left,
+              navTop: nav.getBoundingClientRect().top - box.top,
+              fits: h.scrollWidth <= h.clientWidth + 1,
               pads: tabs.flatMap((s) => {
                 const css = getComputedStyle(s)
                 return [parseFloat(css.paddingLeft), parseFloat(css.paddingRight)]
@@ -684,12 +1188,13 @@ test('Шапки глав сохраняют положение вкладок �
           assert.ok(layout.navFits, where)
           assert.equal(layout.rows, width <= 390 && n !== 12 ? 2 : 1, where)
           assert.ok(layout.aligned, where)
-          if (width >= 1536) assert.equal(layout.height, sample.height, where)
-          if (width === 1366) assert.equal(layout.height, 2 * sample.height + 6, where)
+          assert.ok(layout.fits, where)
+          assert.equal(layout.navLeft, 0, where)
+          assert.equal(layout.navTop, 0, where)
+          if (width >= 1280) assert.equal(layout.height, sample.height, where)
           if (width >= 1536 && page.url().endsWith('#/l1/sources')) {
             assert.equal(layout.pads.length, 14, 'У всех семи вкладок видны оба боковых отступа')
           }
-          assert.ok(layout.titleTop >= 0, where)
           assert.ok(layout.pads.length && Math.min(...layout.pads) >= 8, where)
           assert.equal(new Set(layout.pads).size, 1, where)
           for (const { name, rect, fits } of layout.items) {
@@ -732,6 +1237,191 @@ test('Статика', () => {
   }
 })
 
+// Фиксируем первый кадр без зависимости от скорости браузера и длительности расчётов.
+async function openFirstFrame(page: Page, route: string) {
+  const time = new Date('2026-01-01T00:00:00Z')
+  await page.clock.install({ time })
+  await page.clock.pauseAt(new Date(time.getTime() + 60_000))
+  await page.goto(pathToFileURL('dist/index.html').href + route)
+}
+
+test('Сетка меню занимает место подписи и сохраняет цвет и ширину после сброса', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ viewport: { width: 1428, height: 826 }, deviceScaleFactor: 1.5 })
+    await openFirstFrame(page, '#/map')
+    const grid = page.locator('aside canvas')
+    await grid.waitFor()
+    await page.evaluate(() => document.fonts.ready)
+    await page.clock.runFor(64)
+    const area = await grid.evaluate((el) => {
+      const footer = el.parentElement!
+      return { label: footer.textContent!.trim(), gap: footer.clientHeight - el.clientHeight }
+    })
+    assert.equal(area.label, '')
+    assert.equal(area.gap, 0)
+    assert.ok(await page.locator('aside nav a[href="#/exam/programs"]').isVisible())
+
+    await grid.evaluate((el) => {
+      const canvas = el as HTMLCanvasElement
+      const ctx = canvas.getContext('2d')!
+      ctx.reset()
+      // След старого кадра за пределами ширины в CSS-пикселях.
+      ctx.fillRect(canvas.width - 4, 0, 4, 4)
+    })
+    await page.clock.runFor(64)
+    const edge = await grid.evaluate((el) => {
+      const canvas = el as HTMLCanvasElement
+      const ctx = canvas.getContext('2d')!
+      const pixels = ctx.getImageData(canvas.width - 1, 0, 1, canvas.height).data
+      return {
+        cleared: pixels[3] === 0,
+        blue: pixels.some((alpha, i) => i % 4 === 3 && alpha > 100 && pixels[i - 1] > pixels[i - 3]),
+      }
+    })
+    assert.ok(edge.cleared)
+    assert.ok(edge.blue)
+  } finally {
+    await browser.close()
+  }
+})
+
+test('Главы открываются сверху', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' })
+    await openFirstFrame(page, '#/l1')
+    const chapters = page.locator('aside nav')
+    const first = page.locator('main article')
+    await first.locator('p').first().waitFor()
+    assert.match((await first.textContent()) ?? '', /Связи между пространствами/)
+    assert.equal(await first.locator('section').count(), 1)
+    assert.ok(await page.getByRole('progressbar', { name: 'Загрузка материала' }).isVisible())
+    await chapters.locator('a[href="#/l3"]').evaluate((link) => (link as HTMLElement).click())
+    await chapters.locator('a[href="#/l3"][aria-current="page"]').waitFor()
+    assert.equal(await page.evaluate(() => window.scrollY), 0)
+    assert.equal(await first.locator('section').count(), 1)
+    assert.match((await first.textContent()) ?? '', /Испытанием/)
+    const paragraph = await first.locator('p').first().elementHandle()
+    await page.clock.resume()
+    await waitForMaterial(page)
+    assert.ok(await paragraph!.evaluate((p) => p.isConnected))
+    assert.match((await first.textContent()) ?? '', /Случайные процессы и марковские цепи/)
+    assert.doesNotMatch((await first.textContent()) ?? '', /Уточнения к лекции 1/)
+    assert.equal(await first.locator('#practice').count(), 0)
+  } finally {
+    await browser.close()
+  }
+})
+
+test('Загрузка продолжается только в выбранной вкладке', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' })
+    await openFirstFrame(page, '#/l1')
+    const select = (value: string) =>
+      page
+        .locator(`header input[value="${value}"]`)
+        .evaluate((input) => (input as HTMLInputElement).click())
+    const loading = page.getByRole('progressbar', { name: 'Загрузка материала' })
+    await loading.waitFor()
+    await select('sources')
+    const material = page.getByRole('article', { name: 'Материалы преподавателя' })
+    await material.waitFor()
+    assert.equal(await material.locator('h2').count(), 1)
+    assert.ok(await loading.isVisible())
+    await select('2')
+    await material.getByText(/Задачник по функциональному анализу/).waitFor()
+    assert.ok(await loading.isVisible())
+    await select('solution')
+    await page.locator('#practice').waitFor()
+    assert.ok(await material.isHidden())
+    assert.equal(await page.locator('#sheets').count(), 0)
+    await page
+      .getByRole('button', { name: 'Листы PDF', exact: true })
+      .evaluate((el) => (el as HTMLButtonElement).click())
+    await page.clock.resume()
+    await waitForMaterial(page)
+    await page.waitForFunction(() => window.scrollY > 0)
+    assert.equal(await page.locator('#sheets figure').count(), sheetPages[0])
+    assert.equal(await page.locator('#practice [data-task]').count(), 3)
+    assert.equal(await page.locator('article section').count(), 1)
+    assert.ok(await material.isHidden())
+    assert.ok(await page.locator('header input[value="solution"]').isChecked())
+    const toc = page.getByRole('navigation', { name: 'Содержание' })
+    assert.equal(await toc.locator(':scope > button').count(), 3 + 1 + sheetPages[0])
+  } finally {
+    await browser.close()
+  }
+})
+
+test('Ссылка на график ждёт нужный раздел', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' })
+    await openFirstFrame(page, '#/l1?graph=sum')
+    const figure = page.locator('article [data-surface="sum"]')
+    await page.getByRole('progressbar', { name: 'Загрузка материала' }).waitFor()
+    assert.equal(await figure.count(), 0)
+    await page.clock.resume()
+    await waitForMaterial(page)
+    await figure.waitFor()
+    await page.waitForFunction(() => window.scrollY > 0)
+    const box = (await figure.boundingBox())!
+    assert.ok(box.y >= -2 && box.y < 100)
+    await page.getByRole('link', { name: 'Теория вероятностей 3' }).click()
+    await page.getByRole('heading', { name: 'Теория вероятностей', exact: true }).waitFor()
+    assert.equal(await page.evaluate(() => window.scrollY), 0)
+  } finally {
+    await browser.close()
+  }
+})
+
+test('Словарь меняет область поиска во время загрузки', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' })
+    await openFirstFrame(page, '#/notation')
+    const dictionary = page.getByRole('radiogroup', { name: 'Обозначения' })
+    const rows = page.locator('article tbody tr')
+    const total = page.locator('header [role="status"]').filter({ hasText: 'Всего записей' })
+    const count = async () => Number((await total.textContent())!.match(/\d+$/)![0])
+    const base = await count()
+    assert.ok((await rows.count()) > 0 && (await rows.count()) < base)
+    const switchTo = (name: string) =>
+      dictionary.getByText(name, { exact: true }).evaluate((el) => (el as HTMLElement).click())
+    await switchTo('Весь словарь')
+    assert.ok((await count()) > base)
+    assert.ok(await page.getByRole('progressbar', { name: 'Загрузка материала' }).isVisible())
+    await switchTo('Общие')
+    await page.clock.resume()
+    await waitForMaterial(page)
+    assert.equal(await count(), base)
+    assert.equal(await page.locator('article tbody tr:not([data-column-offset])').count(), base)
+    assert.ok(await page.locator('#notation-guide').isVisible())
+  } finally {
+    await browser.close()
+  }
+})
+
+test('Печать во время загрузки включает всю вкладку', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' })
+    await openFirstFrame(page, '#/l1')
+    await page.getByRole('progressbar', { name: 'Загрузка материала' }).waitFor()
+    const text = await page.evaluate(() => {
+      window.dispatchEvent(new Event('beforeprint'))
+      return document.querySelector('main article')!.textContent
+    })
+    assert.match(text, /Уточнения к лекции 1/)
+    assert.doesNotMatch(text, /Практическое задание 1/)
+    assert.equal(await page.locator('main [aria-busy="true"]').count(), 0)
+  } finally {
+    await browser.close()
+  }
+})
+
 test('Вкладки глав', async () => {
   const browser = await openBrowser()
   try {
@@ -741,10 +1431,17 @@ test('Вкладки глав', async () => {
     for (let n = 1; n <= 12; n++) {
       await page.goto(root + '#/l' + n + '/notation')
       await tabs.locator('input[value="notation"]:checked').waitFor({ state: 'attached' })
-      assert.deepEqual(await tabs.locator('input').evaluateAll(inputs => inputs.map(i => i.getAttribute('value'))), [
-        'theory', 'sources', ...(n === 12 ? [] : ['solution']),
-        ...(n >= 5 && n <= 11 ? ['lab', 'code'] : []), 'notation',
-      ], String(n))
+      assert.deepEqual(
+        await tabs.locator('input').evaluateAll((inputs) => inputs.map((i) => i.getAttribute('value'))),
+        [
+          'theory',
+          'sources',
+          ...(n === 12 ? [] : ['solution']),
+          ...(n >= 5 && n <= 11 ? ['lab', 'code'] : []),
+          'notation',
+        ],
+        String(n),
+      )
       assert.ok(await page.locator('main article table tbody tr').count(), String(n))
       assert.equal(await page.getByRole('dialog').count(), 0)
     }
@@ -776,9 +1473,15 @@ test('Код и расчёт', async () => {
       await code.getByText('Файл целиком', { exact: true }).first().click()
       await code.getByText('root()', { exact: true }).click()
       const source = readFileSync('src/math/roots.ts', 'utf8')
-      assert.equal(await code.locator('[data-line]').first().getAttribute('data-line'), String(source.split('export function root')[0].split('\n').length))
+      assert.equal(
+        await code.locator('[data-line]').first().getAttribute('data-line'),
+        String(source.split('export function root')[0].split('\n').length),
+      )
       assert.doesNotMatch(await code.locator('pre').innerText(), /import \{/)
-      assert.equal(decodeURIComponent((await code.locator('a[download]').getAttribute('href'))!.split(',')[1]), source)
+      assert.equal(
+        decodeURIComponent((await code.locator('a[download]').getAttribute('href'))!.split(',')[1]),
+        source,
+      )
       await page.keyboard.press('Escape')
       assert.ok(await code.isVisible())
       await code.getByText('Общие', { exact: true }).click()
@@ -791,12 +1494,87 @@ test('Код и расчёт', async () => {
       const search = page.getByRole('searchbox', { name: 'Поиск по словарю' })
       await search.fill('H_l')
       assert.equal(page.url(), root + 'notation')
-      await page.locator('main article tbody').getByText(/Левая ветвь/).waitFor()
+      await page
+        .locator('main article tbody')
+        .getByText(/Левая ветвь/)
+        .waitFor()
       assert.equal(await page.getByRole('dialog').count(), 0)
       await tabs.locator('label:has(input[value="lab"])').click()
       assert.equal(await slider.inputValue(), '4')
       await page.getByRole('button', { name: 'Сбросить параметры' }).click()
       assert.equal(await slider.inputValue(), '1')
+    }
+  } finally {
+    await browser.close()
+  }
+})
+
+test('Короткие числовые массивы в JSON занимают одну строку', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' })
+    const code = page.getByRole('region', { name: 'Исходный код' })
+    async function example(chapter: number) {
+      await page.goto(pathToFileURL('dist/index.html').href + '#/l' + chapter + '/code')
+      await code.getByText('Пример', { exact: true }).click()
+      await waitForMaterial(page)
+      const text = (await code.locator('pre').textContent())!.trimEnd()
+      const href = await code.locator('a[download]').getAttribute('href')
+      assert.equal(decodeURIComponent(href!.split(',')[1]), text)
+      return text
+    }
+
+    const linear = await example(5)
+    assert.ok(linear.includes('    [31, 28, 19, 2],\n    [19, 31, 21, 21],\n    [75, 38, 48, 56]'))
+    assert.match(linear, /"solution": \[[^\n]+\]/)
+    assert.deepEqual(
+      JSON.parse(linear).solution,
+      [-1.2359692534484572, -1.4310835000526485, 4.230809729388228],
+    )
+
+    const populations = await example(11)
+    assert.match(populations, /"firstTen": \[\n/)
+    assert.equal(JSON.parse(populations).firstTen.length, 10)
+  } finally {
+    await browser.close()
+  }
+})
+
+test('Вкладки, поиск и печать словаря помещаются в панели', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' })
+    await page.goto(pathToFileURL('dist/index.html').href + '#/notation')
+    const header = page.locator('main > header')
+    await header.getByRole('searchbox').waitFor()
+    await page.evaluate(() => document.fonts.ready)
+    for (const width of [320, 390, 768, 1024, 1366, 1920]) {
+      await page.setViewportSize({ width, height: 900 })
+      const layout = await header.evaluate((h) => {
+        const box = h.getBoundingClientRect()
+        const tabs = h.querySelector('[role="radiogroup"]')!.getBoundingClientRect()
+        const print = h.querySelector('button[aria-label="Печать словаря"]')!.getBoundingClientRect()
+        const filter = h.querySelector('summary')!.getBoundingClientRect()
+        const input = h.querySelector('input[type="search"]')!.getBoundingClientRect()
+        // У поля поиска есть отдельный скрытый счётчик для экранных дикторов.
+        const count = [...h.querySelectorAll('[role="status"]')]
+          .find((el) => el.clientWidth > 1)!
+          .getBoundingClientRect()
+        return {
+          fits: h.scrollWidth <= h.clientWidth + 1 && tabs.right <= print.left,
+          aligned: tabs.left === box.left && tabs.top === print.top,
+          ordered: filter.right <= input.left && input.width > 0 && input.right <= count.left,
+          inline:
+            filter.left - tabs.right === 8 &&
+            print.left - count.right === 8 &&
+            input.top < tabs.bottom,
+          below: print.right === box.right && input.top >= tabs.bottom && input.top >= print.bottom,
+        }
+      })
+      assert.ok(layout.fits, String(width))
+      assert.ok(layout.aligned, String(width))
+      assert.ok(layout.ordered, String(width))
+      assert.ok(width >= 768 ? layout.inline : layout.below, String(width))
     }
   } finally {
     await browser.close()
@@ -942,6 +1720,8 @@ test('В главах и решениях знаки не заменяют сл�
         const previous = await page.$('article[data-reading]')
         await page.goto(root + route)
         if (previous) await previous.waitForElementState('hidden')
+        await reading.waitFor()
+        await waitForMaterial(page)
         const validSymbols = await reading.evaluate((article) => {
           const lists = article.querySelectorAll('dl[aria-label="Обозначения"]')
           return (
@@ -1100,6 +1880,7 @@ test('Текст и формулы материалов', async () => {
             .locator('header input[value="' + i + '"]')
             .evaluate((el) => (el as HTMLInputElement).click())
         await article.getByRole('heading', { name: titles[0], exact: true }).waitFor()
+        await waitForMaterial(page)
         await page.evaluate(() => document.fonts.ready)
         assert.deepEqual(await article.locator('h2[data-section-title]').allTextContents(), titles, name)
         assert.equal(
@@ -1148,7 +1929,7 @@ test('Текст и формулы материалов', async () => {
   }
 })
 
-test('Оглавление по темам', async () => {
+test('Содержание вне меню глав', async () => {
   const browser = await openBrowser()
   try {
     const page = await browser.newPage({
@@ -1156,27 +1937,110 @@ test('Оглавление по темам', async () => {
       viewport: { width: 1366, height: 590 },
     })
     await page.goto(pathToFileURL('dist/index.html').href + '#/l1/sources')
-    const toc = page.locator('aside')
-    const section = toc.locator('button[title="Метрические пространства"]')
-    await section.click()
-    await toc.locator('button[aria-current="location"][title="Метрические пространства"]').waitFor()
+    const toc = page.getByRole('navigation', { name: 'Содержание' })
+    const marks = toc.locator(':scope > button')
+    const section = toc.getByRole('button', { name: 'Метрические пространства', exact: true })
+    await section.waitFor()
+    await waitForMaterial(page)
+    assert.equal(await marks.count(), 13)
+    assert.equal(await page.locator('aside [aria-current="location"]').count(), 0)
+    assert.doesNotMatch(await page.locator('aside').innerText(), /содержание/i)
+    const menu = (await page.locator('aside').boundingBox())!
+    const rail = (await toc.boundingBox())!
     const heading = page.getByRole('heading', { name: 'Метрические пространства', exact: true })
+    assert.ok(rail.x >= menu.x + menu.width && rail.x + rail.width <= (await heading.boundingBox())!.x)
+    assert.ok(rail.y > 0 && rail.y + rail.height < 590)
+    const card = toc.getByRole('button', { name: /Перейти к разделу/ })
+    assert.ok(await card.isHidden())
+    await section.hover()
+    assert.match(await card.innerText(), /Метрические пространства\s+Метрическим пространством/)
+    assert.ok((await card.boundingBox())!.x >= rail.x + rail.width - 1)
+    const lengths = await marks.locator('span').evaluateAll((spans) =>
+      spans.map((span) => span.getBoundingClientRect().width),
+    )
+    assert.ok(lengths[3] > lengths[4] && lengths[4] > lengths[5] && lengths[5] > lengths[6])
+    await page.keyboard.press('Escape')
+    assert.ok(await card.isHidden())
+    await section.click()
+    await toc.locator('[aria-current="location"][aria-label="Метрические пространства"]').waitFor()
     assert.ok(Math.abs((await heading.boundingBox())!.y - 28) < 2)
+    assert.deepEqual(await toc.boundingBox(), rail)
     await page.evaluate(() => window.scrollTo(0, 0))
-    await toc.locator('button[aria-current="location"][title="Элементы теории множеств"]').waitFor()
-    await toc.getByRole('button', { name: 'Следующие разделы' }).click()
+    await toc.locator('[aria-current="location"][aria-label="Элементы теории множеств"]').waitFor()
+    await marks.first().focus()
+    await page.keyboard.press('ArrowDown')
+    assert.match(await card.innerText(), /Операции над множествами/)
+    await page.keyboard.press('Enter')
+    await toc.locator('[aria-current="location"][aria-label="Операции над множествами"]').waitFor()
     await page.locator('header input[value="1"]').evaluate((el) => (el as HTMLInputElement).click())
-    await toc.locator('button[title="1. Неравенство для нормы"]').waitFor()
+    await toc.getByRole('button', { name: '1. Неравенство для нормы' }).waitFor()
+    await waitForMaterial(page)
     assert.deepEqual(
-      await toc
-        .locator('button[title]')
-        .evaluateAll((items) => items.map((el) => el.getAttribute('title'))),
+      await marks.evaluateAll((items) => items.map((el) => el.getAttribute('aria-label'))),
       ['1. Неравенство для нормы', '2. Выбор нормы функции', '3. Расстояние до множества'],
     )
+    await page.emulateMedia({ media: 'print' })
+    assert.ok(await toc.isHidden())
+  } finally {
+    await browser.close()
+  }
+})
+
+test('Закладки одноимённых разделов', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' })
+    await page.goto(pathToFileURL('dist/index.html').href + '#/l10/solution')
+    const toc = page.getByRole('navigation', { name: 'Содержание' })
+    const entries = toc.getByRole('button', { name: 'Прямые методы', exact: true })
+    const bookmark = toc.getByRole('button', { name: 'Закладка' })
+    await entries.first().waitFor()
+    await waitForMaterial(page)
+    await entries.first().hover()
+    assert.equal(await entries.count(), 2)
+    await bookmark.click()
+    assert.equal(await bookmark.getAttribute('aria-pressed'), 'true')
+    await page.reload()
+    await entries.first().waitFor()
+    await waitForMaterial(page)
+    await entries.last().hover()
+    assert.equal(await bookmark.getAttribute('aria-pressed'), 'false')
+    await entries.first().hover()
+    assert.equal(await bookmark.getAttribute('aria-pressed'), 'true')
+    await bookmark.click()
+    assert.equal(await bookmark.getAttribute('aria-pressed'), 'false')
+  } finally {
+    await browser.close()
+  }
+})
+
+test('Содержание на сенсорном экране', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({
+      hasTouch: true,
+      reducedMotion: 'reduce',
+      viewport: { width: 390, height: 844 },
+    })
+    await page.goto(pathToFileURL('dist/index.html').href + '#/l1/sources')
+    const toc = page.getByRole('navigation', { name: 'Содержание' })
     await page.locator('header input[value="2"]').evaluate((el) => (el as HTMLInputElement).click())
-    await page.setViewportSize({ width: 390, height: 844 })
-    await page.getByRole('button', { name: 'Меню', exact: true }).click()
-    await toc.locator('button[title="20–23. Обратные операторы"]').click()
+    const section = toc.getByRole('button', { name: '20–23. Обратные операторы', exact: true })
+    await section.waitFor()
+    await waitForMaterial(page)
+    assert.equal((await toc.boundingBox())!.x, 0)
+    await page.getByRole('button', { name: 'Меню', exact: true }).tap()
+    const drawer = page.getByRole('dialog', { name: 'Навигация по курсу' })
+    assert.equal(await drawer.locator('nav a[href^="#/l"]').count(), 12)
+    assert.equal(await drawer.locator('[aria-label="Содержание"]').count(), 0)
+    await drawer.getByRole('button', { name: 'Закрыть меню' }).tap()
+    await section.tap()
+    const card = toc.getByRole('button', { name: /Перейти к разделу/ })
+    assert.match(await card.innerText(), /20–23. Обратные операторы/)
+    const box = (await card.boundingBox())!
+    assert.ok(box.x > 0 && box.x + box.width <= 390 && box.y > 0 && box.y + box.height <= 844)
+    await card.tap()
+    assert.ok(await card.isHidden())
     assert.equal(await page.locator('dialog[open]').count(), 0)
     const target = page.getByRole('heading', { name: '20–23. Обратные операторы' })
     assert.ok(Math.abs((await target.boundingBox())!.y - 28) < 2)
