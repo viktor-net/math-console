@@ -289,8 +289,8 @@ export function sourceKey(source: Source) {
   return 'source-' + source
 }
 
-export function findNotation(query: string, topic = ''): Group[] {
-  if (!query.trim() && !topic) return groups
+export function findNotation(query: string, topic = '', scope?: Source): Group[] {
+  if (!query.trim() && !topic && scope === undefined) return groups
   const source = /^(?:глава|лекция|работа|практика)\s*№?\s*(1[0-2]|[1-9])(?=\s|$)/i.exec(query.trim())
   const input = query
     .trim()
@@ -303,6 +303,9 @@ export function findNotation(query: string, topic = ''): Group[] {
   return index.flatMap(({ group, entries }) => {
     const rows = group.rows.filter(([, , , extra], i) => {
       const sources = extra?.sources ?? group.sources
+      // Общие знаки доступны при поиске по всему курсу, в главе показываем её собственные обозначения.
+      if (scope !== undefined && (!sources.includes(scope) || (scope !== 'base' && sources.includes('base'))))
+        return false
       if (source && !sources.includes(Number(source[1]))) return false
       if (topic && topic !== group.title && !sources.some((s) => sourceKey(s) === topic)) return false
       return complete?.(entries[i]) || filters.every((match) => match(entries[i]))
