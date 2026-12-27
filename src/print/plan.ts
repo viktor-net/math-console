@@ -1,17 +1,27 @@
 import { chapterFiles } from '../course/originals.ts'
-import type { ReviewKey } from '../course/reviews.ts'
+import { reviewModes, type ReviewChapter, type ReviewKey } from '../course/reviews.ts'
+import { reviewSheets } from '../course/reviewTasks.ts'
+import { modes } from '../dialogTabs.ts'
 import { sheetPages } from '../sheets.ts'
 
 export type Part = {
   title: string
   chapter?: number
   review?: ReviewKey
-  kind: 'map' | 'notation' | 'exam' | 'theory' | 'solution' | 'lab' | 'code' | 'original' | 'sheets'
+  kind: 'map' | 'notation' | 'sources' | 'theory' | 'solution' | 'lab' | 'code' | 'original' | 'sheets'
   file?: string
   pages?: number
 }
 
 export type Entry = Part & { start: number; pages: number }
+
+export function reviewParts(chapter: ReviewChapter): Part[] {
+  const review = chapter.key
+  return [
+    ...reviewModes.map((kind) => ({ kind, title: modes[kind], review })),
+    { kind: 'sheets', title: 'Чистовые листы', review, pages: reviewSheets(chapter).length },
+  ]
+}
 
 export function chapterParts(n: number, hasLab: boolean): Part[] {
   const parts: Part[] = [{ kind: 'theory', title: 'Теория' }]

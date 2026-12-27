@@ -1,5 +1,13 @@
 import { existsSync, readdirSync, statSync } from 'node:fs'
 import type { Plugin } from 'vite'
+import { reviewChapters } from '../src/course/reviews.ts'
+
+const reviewPaths = new Set(
+  reviewChapters.flatMap(({ key }) => [
+    '/print/review-' + key + '.pdf',
+    '/print/sheets-' + key + '.pdf',
+  ]),
+)
 
 function stale() {
   const path = 'dist/print/course.pdf'
@@ -20,7 +28,10 @@ export function printPreview(): Plugin {
     apply: 'serve',
     configureServer(server) {
       server.middlewares.use(async (req, _res, next) => {
-        if (!/^\/print\/(course|notation|chapter-([1-9]|1[0-2]))\.pdf$/.test(req.url ?? ''))
+        if (
+          !reviewPaths.has(req.url ?? '') &&
+          !/^\/print\/(course|notation|chapter-([1-9]|1[0-2]))\.pdf$/.test(req.url ?? '')
+        )
           return next()
         try {
           if (!pending && (!existsSync('dist' + req.url) || stale())) {

@@ -11,10 +11,11 @@ import { reviewChapters, reviewGroups } from '../course/reviews'
 import Roadmap from '../course/pages/Roadmap'
 import Notation from '../course/pages/Notation'
 import ExamRest from '../course/pages/ExamRest'
+import { ReviewMaterials, ReviewSolution, ReviewSheet } from '../course/ReviewPractice'
 import { CodeBlock } from '../CodeBlock'
 import { sourceTabs } from '../dialogTabs'
 import { sourceText, type ModuleName } from '../SourceCode'
-import { chapterParts, type Part, type Entry } from './plan'
+import { chapterParts, reviewParts, type Part, type Entry } from './plan'
 import a from '../App.module.css'
 import styles from './Book.module.css'
 
@@ -23,7 +24,7 @@ const parts: Part[] = [
   ...GENERAL_MATERIALS.map((doc) => ({ ...doc, kind: 'original' as const })),
   { kind: 'notation', title: 'Словарь нотации' },
   ...chapters.flatMap(({ n, lab }) => chapterParts(n, !!lab)),
-  ...reviewChapters.map(({ key, title }) => ({ kind: 'exam' as const, review: key, title })),
+  ...reviewChapters.flatMap(reviewParts),
 ]
 
 function Sources({ file }: { file: ModuleName }) {
@@ -41,20 +42,31 @@ function Content({ part }: { part: Part }) {
   const { kind, title, chapter } = part
   const c = chapter ? chapters[chapter - 1] : undefined
   const review = reviewChapters.find(({ key }) => key === part.review)
-  const heading = c ? `Глава ${chapter}   /   ${title}` : 'Вычислительная консоль'
-  const footer = c ? `${chapter}. ${c.short}   /   ${title}` : title
+  const group = review && (review.section === 4 ? 'Специальная часть' : 'Самостоятельные разборы')
+  const heading = c
+    ? `Глава ${chapter}   /   ${title}`
+    : group
+      ? group + '   /   ' + title
+      : 'Вычислительная консоль'
+  const footer = c
+    ? `${chapter}. ${c.short}   /   ${title}`
+    : review
+      ? review.title + '   /   ' + title
+      : title
   return (
     <>
       <style>{`@page course { @bottom-left { content: ${JSON.stringify(footer)} } }`}</style>
-      {!review && <div className={styles.label}>{heading}</div>}
-      <h1>{c?.title ?? title}</h1>
+      <div className={styles.label}>{heading}</div>
+      <h1>{c?.title ?? review?.title ?? title}</h1>
       {kind === 'map' && (
         <article data-reading="">
           <Roadmap />
         </article>
       )}
-      {kind === 'notation' && <Notation />}
-      {review && <ExamRest chapter={review} />}
+      {kind === 'notation' && <Notation key={review?.key} chapter={review?.key} />}
+      {review && kind === 'theory' && <ExamRest chapter={review} />}
+      {review && kind === 'sources' && <ReviewMaterials chapter={review} />}
+      {review && kind === 'solution' && <ReviewSolution chapter={review} />}
       {c && (kind === 'theory' || kind === 'solution') && (
         <article data-reading="">
           {kind === 'solution' && c.note && <div className={a.note}>{c.note}</div>}
@@ -111,37 +123,50 @@ function Contents({ entries }: { entries: Entry[] }) {
           </div>
         )
       })}
-      <div className={styles.columns}>
-        {reviewGroups.map(({ label, chapters }) => (
-          <div key={label} className={styles.reviewGroup}>
+      {reviewGroups.map(({ label, chapters }) => (
+        <div key={label} className={styles.reviewGroup}>
+          <div className={styles.reviewRow}>
             <h2>{label}</h2>
-            {chapters.map(({ key, title }) => {
-              const { start } = entries.find((entry) => entry.review === key)!
-              return (
-                <div key={key} className={styles.row} data-page={start}>
-                  <b>{title}</b>
-                  <strong>{start}</strong>
-                </div>
-              )
-            })}
+            {reviewParts(chapters[0]).map(({ kind, title }) => (
+              <span key={kind}>{kind === 'sheets' ? 'Листы' : title}</span>
+            ))}
           </div>
-        ))}
-        <p>
-          Номера страниц указаны по PDF. Каждая глава и каждый комплект чистовых листов начинаются с
-          лицевой стороны. При двусторонней печати сохраняйте пустые обороты.
-        </p>
-      </div>
+          {chapters.map(({ key, title }) => {
+            const items = entries.filter((entry) => entry.review === key)
+            return (
+              <div key={key} className={styles.row + ' ' + styles.reviewRow}>
+                <b data-page={items[0].start}>{title}</b>
+                {items.map(({ kind, start }) => (
+                  <strong key={kind} data-page={start}>
+                    {start}
+                  </strong>
+                ))}
+              </div>
+            )
+          })}
+        </div>
+      ))}
+      <p>
+        Главы и комплекты листов начинаются с лицевой стороны. При двусторонней печати сохраняйте пустые
+        обороты.
+      </p>
     </div>
   )
 }
 
 const root = createRoot(document.getElementById('root')!)
-async function show(item: Part | Entry[], compact = false) {
+async function show(item: Part | Entry[], compact = false, side = 0) {
+  const sheet =
+    !Array.isArray(item) && item.kind === 'sheets' && reviewChapters.find((c) => c.key === item.review)
   flushSync(() =>
     root.render(
-      <div data-book="" data-compact={compact || undefined} className={styles.book}>
-        {Array.isArray(item) ? <Contents entries={item} /> : <Content part={item} />}
-      </div>,
+      sheet ? (
+        <ReviewSheet chapter={sheet} index={side} />
+      ) : (
+        <div data-book="" data-compact={compact || undefined} className={styles.book}>
+          {Array.isArray(item) ? <Contents entries={item} /> : <Content part={item} />}
+        </div>
+      ),
     ),
   )
   // Ссылки на маршруты приложения в автономном документе не работают.
@@ -155,11 +180,20 @@ async function show(item: Part | Entry[], compact = false) {
     }
   }
   if (
-    !document.querySelector('article section, main figure, [data-page], .' + styles.lab + ' section') ||
+    !document.querySelector(
+      'article section, main figure, [data-page], [data-review-sheet] section, .' +
+        styles.lab +
+        ' section',
+    ) ||
     document.querySelector('.katex-error')
   ) {
     const section = Array.isArray(item) ? 'Содержание' : [item.chapter, item.title].join(' ')
     throw new Error('Проверьте содержимое и формулы раздела «' + section + '»')
+  }
+  if (sheet && (document.body.scrollHeight > 1123 || document.body.scrollWidth > 794)) {
+    throw new Error(
+      `На листе ${side + 1} главы «${sheet.title}» не хватает места (${document.body.scrollHeight} px)`,
+    )
   }
   const links = Array.from(document.querySelectorAll<HTMLElement>('[data-page]'), (el) => {
     const { left, top, right, bottom } = el.getBoundingClientRect()

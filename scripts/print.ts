@@ -13,6 +13,7 @@ import {
   type PDFRef,
 } from 'pdf-lib'
 import type { Entry, Part } from '../src/print/plan.ts'
+import { reviewChapters } from '../src/course/reviews.ts'
 import { pdfFormulas } from './pdfFormulas.ts'
 
 // Используем тот же Vite, шрифты, компоненты и данные, что и для сайта.
@@ -49,10 +50,10 @@ export async function openBrowser() {
   }
 }
 
-async function render(page: Page, item: Part | Entry[], compact = false) {
+async function render(page: Page, item: Part | Entry[], compact = false, side = 0) {
   const { links, formulas } = await page.evaluate(
-    ({ item, compact }) => window.book.show(item, compact),
-    { item, compact },
+    ({ item, compact, side }) => window.book.show(item, compact, side),
+    { item, compact, side },
   )
   async function print() {
     const bytes = await page.pdf({ preferCSSPageSize: true, printBackground: true, tagged: false })
@@ -97,13 +98,15 @@ function bookmarks(pdf: PDFDocument, entries: Entry[], titles: string[]) {
   }
   const items = titles.length
     ? entries.flatMap<Bookmark>((entry) => {
-        if (!entry.chapter) return [entry]
+        if (!entry.chapter && !entry.review) return [entry]
         if (entry.kind !== 'theory') return []
         return [
           {
-            title: titles[entry.chapter - 1],
+            title: entry.chapter
+              ? titles[entry.chapter - 1]
+              : reviewChapters.find((c) => c.key === entry.review)!.title,
             start: entry.start,
-            children: entries.filter((e) => e.chapter === entry.chapter),
+            children: entries.filter((e) => e.chapter === entry.chapter && e.review === entry.review),
           },
         ]
       })
@@ -151,8 +154,8 @@ async function save(
   bookmarks(pdf, entries, titles)
   const font = await pdf.embedFont(StandardFonts.Helvetica)
   // Нумеруем только страницы, созданные из приложения. У оригиналов свои поля и нумерация.
-  for (const { file, start, pages } of entries) {
-    if (file) continue
+  for (const { file, start, pages, kind } of entries) {
+    if (file || kind === 'sheets') continue
     for (let n = start; n < start + pages; n++) {
       const page = pdf.getPage(n - 1)
       const text = String(n)
@@ -178,7 +181,34 @@ async function append(target: PDFDocument, source: PDFDocument) {
   for (const page of await target.copyPages(source, source.getPageIndices())) target.addPage(page)
 }
 
-async function assemble(page: Page) {
+async function cleanSheets(page: Page, part: Part) {
+  const pdf = await PDFDocument.create()
+  for (let side = 0; side < part.pages!; side++) {
+    const { doc } = await render(page, part, false, side)
+    if (doc.getPageCount() !== 1) throw Error('Проверьте размер листа ' + part.review)
+    await page.evaluate(() => {
+      document.querySelectorAll<HTMLElement>('.katex').forEach((el) => el.style.removeProperty('color'))
+    })
+    // Снимок и слой выделения получены из одного набора строк. На странице
+    // видна одна готовая сторона, под ней сохраняется копируемый текст.
+    const image = await doc.embedPng(await page.screenshot())
+    if (image.width !== 2100 || image.height !== 2970) {
+      throw Error(`Размер изображения ${image.width} × ${image.height} вместо 2100 × 2970`)
+    }
+    const sheet = doc.getPage(0)
+    sheet.setSize(...PageSizes.A4)
+    sheet.drawImage(image, { x: 0, y: 0, ...sheet.getSize() })
+    await append(pdf, doc)
+  }
+  finishSheet(pdf)
+  const title = reviewChapters.find((c) => c.key === part.review)!.title
+  await save(pdf, 'sheets-' + part.review, title + ' · Листы', [
+    { ...part, start: 1, pages: part.pages! },
+  ])
+  return pdf
+}
+
+async function assemble(page: Page, sheetPage: Page) {
   const { parts, titles } = await page.evaluate(() => ({
     parts: window.book.parts,
     titles: window.book.titles,
@@ -189,33 +219,53 @@ async function assemble(page: Page) {
   let chapter = await PDFDocument.create()
   let entries: Entry[] = []
   for (const [i, part] of parts.entries()) {
-    const { chapter: n, file, kind } = part
-    const target = n ? chapter : course
-    if (kind === 'sheets' || kind === 'exam') finishSheet(target)
+    const { chapter: n, review, file, kind } = part
+    const target = n || review ? chapter : course
+    if (kind === 'sheets') finishSheet(target)
     const start = target.getPageCount() + 1
     const folder = kind === 'sheets' ? 'static/sheets' : 'public/materials'
     const doc = file
       ? await PDFDocument.load(await readFile(folder + '/' + file), { parseSpeed: ParseSpeeds.Fastest })
-      : (await render(page, part)).doc
+      : kind === 'sheets'
+        ? await cleanSheets(sheetPage, part)
+        : (await render(page, part)).doc
     const pages = doc.getPageCount()
-    if (!pages || (part.pages && pages !== part.pages)) throw Error('Проверьте страницы ' + part.title)
+    const expected = review && kind === 'sheets' ? part.pages! + (part.pages! % 2) : part.pages
+    if (!pages || (expected && pages !== expected)) throw Error('Проверьте страницы ' + part.title)
     await append(target, doc)
     const entry = { ...part, start, pages }
-    if (!n) {
+    if (!n && !review) {
       contents.push(entry)
       // Курс уже получил копию страниц без локальной нумерации словаря.
       if (kind === 'notation') await save(doc, kind, part.title, [{ ...entry, start: 1 }])
       continue
     }
     entries.push(entry)
-    if (parts[i + 1]?.chapter === n) continue
+    const next = parts[i + 1]
+    if (next?.chapter === n && next?.review === review) continue
     finishSheet(chapter)
     finishSheet(course)
     const offset = course.getPageCount()
     contents.push(...entries.map((e) => ({ ...e, start: e.start + offset })))
     // Сначала копируем главу в курс, затем добавляем локальные номера и закладки.
     await append(course, chapter)
-    await save(chapter, 'chapter-' + n, titles[n - 1], entries)
+    if (review) {
+      // Общие оригиналы уже стоят в начале курса. Добавляем их только в отдельную главу.
+      for (const original of contents.filter((e) => !e.chapter && !e.review && e.kind === 'original')) {
+        entries.push({ ...original, start: chapter.getPageCount() + 1 })
+        const indices = Array.from({ length: original.pages }, (_, j) => original.start - 1 + j)
+        for (const copy of await chapter.copyPages(course, indices)) chapter.addPage(copy)
+      }
+      finishSheet(chapter)
+      await save(
+        chapter,
+        'review-' + review,
+        reviewChapters.find((c) => c.key === review)!.title,
+        entries,
+      )
+    } else if (n) {
+      await save(chapter, 'chapter-' + n, titles[n - 1], entries)
+    }
     chapter = await PDFDocument.create()
     entries = []
   }
@@ -228,12 +278,15 @@ export async function makeBooks() {
   await mkdir('dist/print', { recursive: true })
   const browser = await openBrowser()
   try {
-    const page = await browser.newPage({ viewport: { width: 794, height: 1123 } })
-    page.on('pageerror', (error) => console.error(error))
-    await page.emulateMedia({ media: 'print', reducedMotion: 'reduce' })
-    await page.setContent(html)
-    await page.waitForFunction(() => !!window.book)
-    await assemble(page)
+    async function template(deviceScaleFactor: number) {
+      const page = await browser.newPage({ viewport: { width: 794, height: 1123 }, deviceScaleFactor })
+      page.on('pageerror', (error) => console.error(error))
+      await page.emulateMedia({ media: 'print', reducedMotion: 'reduce' })
+      await page.setContent(html)
+      await page.waitForFunction(() => !!window.book)
+      return page
+    }
+    await assemble(await template(1), await template(2100 / 794))
   } finally {
     await browser.close()
   }

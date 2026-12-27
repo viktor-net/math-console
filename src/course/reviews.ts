@@ -53,6 +53,8 @@ export const reviewChapters = [
 export type ReviewChapter = (typeof reviewChapters)[number]
 export type ReviewKey = ReviewChapter['key']
 export type ReviewTopic = ReviewChapter['topics'][number]
+export const reviewModes = ['theory', 'sources', 'solution', 'notation'] as const
+export type ReviewMode = (typeof reviewModes)[number]
 
 export const reviewGroups = [
   { label: 'Самостоятельные разборы', chapters: reviewChapters.filter((c) => c.section !== 4) },

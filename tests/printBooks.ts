@@ -15,6 +15,7 @@ import {
   type PDFPage,
 } from 'pdf-lib'
 import { reviewChapters } from '../src/course/reviews.ts'
+import { reviewSheets } from '../src/course/reviewTasks.ts'
 import { chapterParts } from '../src/print/plan.ts'
 import { chapterFiles } from '../src/course/originals.ts'
 import { openBrowser } from '../scripts/print.ts'
@@ -68,7 +69,12 @@ async function checkOriginal(pdf: PDFDocument, start: number, path: string) {
 }
 
 test('Печать главы', async () => {
-  const names = ['course', 'notation', ...chapters.map((n) => 'chapter-' + n)]
+  const names = [
+    'course',
+    'notation',
+    ...chapters.map((n) => 'chapter-' + n),
+    ...reviewChapters.flatMap(({ key }) => ['review-' + key, 'sheets-' + key]),
+  ]
   assert.deepEqual(readdirSync('dist/print').sort(), names.map((name) => name + '.pdf').sort())
   for (const n of chapters) {
     const pdf = await load(`dist/print/chapter-${n}.pdf`)
@@ -165,7 +171,7 @@ test('Печать всего курса', async () => {
     titles.map((entry) => parseInt(entry.title)),
     chapters,
   )
-  const reviews = entries.slice(-reviewChapters.length)
+  const reviews = entries.filter(e => reviewChapters.some(c => c.title === e.title))
   assert.deepEqual(reviews.map((e) => e.title), reviewChapters.map((c) => c.title))
   for (const { start, title } of reviews) assert.equal(start % 2, 0, title)
   for (const [i, { start }] of titles.entries()) {
@@ -194,17 +200,72 @@ test('Печать всего курса', async () => {
   }
 })
 
+test('Печать восьми разборов', async () => {
+  const sections = ['Теория', 'Материалы', 'Решение', 'Нотация', 'Чистовые листы']
+  for (const chapter of reviewChapters) {
+    const pdf = await load('dist/print/review-' + chapter.key + '.pdf')
+    const sheets = await load('dist/print/sheets-' + chapter.key + '.pdf')
+    const marks = outline(pdf)
+    assert.deepEqual(
+      marks.map((m) => m.title),
+      [...sections, 'Программа экзамена', 'Вопросы и литература'],
+    )
+    assert.equal(marks[0].start, 0)
+    for (const [i, mark] of marks.entries()) {
+      if (i) assert.ok(mark.start > marks[i - 1].start)
+      assert.ok(pdf.getPage(mark.start).node.Contents())
+    }
+    const first = entries.findIndex((e) => e.title === chapter.title)
+    const start = entries[first].start
+    assert.deepEqual(
+      entries.slice(first + 1, first + 1 + sections.length),
+      marks.slice(0, sections.length).map((m) => ({ ...m, start: start + m.start })),
+    )
+    assert.equal(pdf.getPageCount() % 2, 0)
+    await checkOriginal(pdf, marks[5].start, 'public/materials/program.pdf')
+    await checkOriginal(pdf, marks[6].start, 'public/materials/questions.pdf')
+    const offset = marks[4].start
+    const filled = reviewSheets(chapter).length
+    assert.equal(sheets.getPageCount(), filled + (filled % 2))
+    assert.equal(offset % 2, 0)
+    assert.equal(marks[5].start, offset + sheets.getPageCount())
+    for (const [j, side] of sheets.getPages().entries()) {
+      for (const copy of [side, pdf.getPage(offset + j), course.getPage(start + offset + j)]) {
+        if (j === filled) {
+          assert.equal(copy.node.Contents(), undefined)
+          continue
+        }
+        assert.ok(
+          Math.abs(copy.getWidth() - 595.28) < 0.01 && Math.abs(copy.getHeight() - 841.89) < 0.01,
+        )
+        const resources = copy.node.Resources()!
+        const images = resources
+          .lookup(PDFName.of('XObject'), PDFDict)
+          .values()
+          .map((ref) => copy.doc.context.lookup(ref, PDFStream))
+          .filter((stream) => stream.dict.get(PDFName.of('Subtype')) === PDFName.of('Image'))
+        assert.equal(images.length, 1)
+        assert.equal(String(images[0].dict.get(PDFName.of('Width'))), '2100')
+        assert.equal(String(images[0].dict.get(PDFName.of('Height'))), '2970')
+        assert.ok(resources.lookup(PDFName.of('Font'), PDFDict).has(PDFName.of('Math')))
+        assert.deepEqual(streams(copy), streams(side))
+      }
+    }
+  }
+})
+
 test('Двусторонняя печать', () => {
   const sheets = entries.filter((e) => e.title === 'Чистовые листы')
-  assert.equal(sheets.length, 11)
+  const filled = [...sheetPages, ...reviewChapters.map(c => reviewSheets(c).length)]
+  assert.equal(sheets.length, 19)
   for (const { title, start } of entries) {
     // Внутренние индексы начинаются с нуля.
     if (/^\d+\. /.test(title) || title === 'Чистовые листы') assert.equal(start % 2, 0, title)
   }
   for (const [i, { start }] of sheets.entries()) {
-    const count = sheetPages[i]
-    const next = entries.find((e) => e.start > start)!
-    assert.equal(next.start, start + count + (count % 2))
+    const count = filled[i]
+    const next = entries.find((e) => e.start > start)
+    assert.equal(next?.start ?? course.getPageCount(), start + count + (count % 2))
     if (count % 2) assert.equal(course.getPage(start + count).node.Contents(), undefined)
   }
 })

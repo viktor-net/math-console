@@ -16,6 +16,17 @@
     content: none;
   }
 }
+@page clean {
+  size: A4;
+  margin: 0;
+  @bottom-right {
+    content: none;
+  }
+}
+:global(html:has([data-review-sheet])) {
+  page: clean;
+  background: white;
+}
 :global(html) {
   font-size: 14px;
   page: course;
@@ -150,8 +161,25 @@
   grid-template-columns: 1fr 1fr;
   column-gap: 7mm;
 }
-.reviewGroup:first-child {
-  grid-row: span 2;
+.reviewRow {
+  display: grid;
+  grid-template-columns: 1fr 17mm 24mm 19mm 19mm 15mm;
+  align-items: baseline;
+}
+.reviewRow > :is(strong, span) {
+  text-align: center;
+  font-size: 9pt;
+}
+.reviewRow > span {
+  color: #445a70;
+  font-weight: 600;
+}
+.reviewGroup .row {
+  padding-block: 0.4mm;
+  font-size: 10pt;
+}
+.book[data-compact] .reviewRow.row {
+  padding-block: 0.22mm;
 }
 .row strong {
   font-variant-numeric: tabular-nums;
@@ -165,7 +193,7 @@
   color: #445a70;
 }
 .contents p {
-  margin-top: 5mm;
+  margin-top: 2mm;
   color: #52647a;
   font-size: 9pt;
 }

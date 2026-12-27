@@ -175,7 +175,7 @@ export default function Notation({ chapter }: { chapter?: number | ReviewKey }) 
   )
   return (
     <>
-      {chapter && (
+      {chapter && !bookMode && (
         <div className={styles.chapterTools}>
           {tools}
           <a href="#/notation">Общие обозначения</a>

@@ -6,6 +6,7 @@ import { questions, reviewGuides } from '../src/course/reviewSources.ts'
 import { exercises, reviewSheets } from '../src/course/reviewTasks.ts'
 import { reviewNotation } from '../src/course/notation/reviews.ts'
 import { findNotation } from '../src/course/notation/search.ts'
+import { reviewParts } from '../src/print/plan.ts'
 
 test('Задачи по 23 темам программы', () => {
   const ids = reviewChapters.flatMap((c) => [...c.topics])
@@ -19,6 +20,13 @@ test('Задачи по 23 темам программы', () => {
     assert.ok(lectures.length && lectures.every((n) => n >= 1 && n <= 12))
     assert.deepEqual(reviewSheets(chapter).flat(), [...chapter.topics])
     for (const page of reviewSheets(chapter)) assert.ok(page.length >= 2 && page.length <= 3)
+    const parts = reviewParts(chapter)
+    assert.deepEqual(
+      parts.map((p) => p.kind),
+      ['theory', 'sources', 'solution', 'notation', 'sheets'],
+    )
+    assert.ok(parts.every((p) => p.review === chapter.key && !p.chapter))
+    assert.equal(parts.at(-1)?.pages, reviewSheets(chapter).length)
   }
   for (const { title, task, steps, check, answer } of Object.values(exercises)) {
     assert.ok(steps.length >= 2 && check !== answer, title)
