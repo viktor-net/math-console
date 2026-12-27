@@ -189,7 +189,6 @@
 
 /* --------------------- список материалов (PDF) ------------------------ */
 .materialRow,
-.files,
 .material {
   display: flex;
   align-items: center;
@@ -197,7 +196,9 @@
 }
 
 .materialRow {
-  gap: 0.6rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 6px;
   font-size: 13px;
   line-height: 1.4;
 }
@@ -206,45 +207,25 @@
   font-size: 14px;
 }
 
+.material {
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  font-weight: 550;
+}
+
+.materialRow .material:hover,
+.materialRow .material:focus-visible {
+  background: var(--subtle-hover-bg);
+  text-decoration: none;
+}
+
 .materialTag {
-  align-self: flex-start;
-  margin-top: 6px;
   padding: 2px 5px;
   border-radius: 5px;
   background: var(--accent-soft);
   color: var(--accent);
   font: 600 10px/1.3 var(--mono);
-}
-
-.files {
-  flex-wrap: wrap;
-  gap: 2px 1rem;
-}
-
-.materialName {
-  padding: 5px 0;
-  font-weight: 550;
-}
-
-.materialMeta {
-  margin-left: 6px;
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-.materialAct {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: var(--radius-sm);
-}
-
-.materialAct:hover {
-  background: var(--accent-soft);
 }
 
 /* ----------------------------- сравнение ------------------------------ */

@@ -84,45 +84,22 @@ export function WideTable({ className, children }: { className: string } & Child
 export function MaterialRow({ items }: { items: Material[] }) {
   return (
     <span className={styles.materialRow}>
-      <span className={styles.materialTag}>PDF</span>
-      <span className={styles.files}>
-        {items.map((m) => {
-          const { title } = m
-          const url = blobUrl(m.file)
-          const size = fmtSize(m.size)
-          return (
-            <span key={m.file} className={styles.material}>
-              <a
-                className={styles.materialName}
-                href={url}
-                target="_blank"
-                rel="noopener"
-                aria-label={`${title} (PDF, ${size})`}
-                title={`Открыть PDF · ${title}`}
-              >
-                {m.title}
-                <span className={styles.materialMeta}>{size}</span>
-              </a>
-              <a
-                className={styles.materialAct}
-                href={url}
-                download={m.file}
-                title={`Скачать PDF · ${title}`}
-                aria-label={`Скачать PDF · ${title}`}
-              >
-                <Icon name="download" size={15} />
-              </a>
-            </span>
-          )
-        })}
-      </span>
+      {items.map(({ file, title }) => (
+        <a
+          key={file}
+          className={styles.material}
+          href={blobUrl(file)}
+          target="_blank"
+          rel="noopener"
+          aria-label={`${title} (PDF)`}
+          title={`Открыть PDF · ${title}`}
+        >
+          <span className={styles.materialTag}>PDF</span>
+          <span>{title}</span>
+        </a>
+      ))}
     </span>
   )
-}
-
-function fmtSize(bytes: number) {
-  if (bytes >= 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} МБ`
-  return `${Math.round(bytes / 1024)} КБ`
 }
 
 type BoxKind = 'def' | 'thm' | 'thesis' | 'example' | 'warn' | 'erratum' | 'note' | 'extra'

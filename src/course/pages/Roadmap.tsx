@@ -69,15 +69,15 @@ export default function Roadmap() {
         data-section-title
       >
         <div className={styles.toolbar}>
-          <div className={styles.legend}>
-            {(Object.keys(labels) as Coverage[]).map((state) => (
-              <span key={state}>
-                <Mark state={state} inLegend />
-                {labels[state]}
-              </span>
-            ))}
-          </div>
           <div className={styles.filters}>
+            <div className={styles.legend}>
+              {(Object.keys(labels) as Coverage[]).map((state) => (
+                <span key={state}>
+                  <Mark state={state} inLegend />
+                  {labels[state]}
+                </span>
+              ))}
+            </div>
             <SingleChoiceFilter
               groupLabel="Раздел программы экзамена"
               triggerLabel={'Раздел программы экзамена — ' + filter}
@@ -86,23 +86,23 @@ export default function Roadmap() {
               options={options}
               onChange={select}
             />
-            <div className={styles.searchGroup}>
-              <div className={styles.search}>
-                <SearchField
-                  label="Поиск по темам и лекциям"
-                  query={query}
-                  onQuery={search}
-                  count={count}
-                  showCount={false}
-                  placeholder="Поиск по темам и лекциям"
-                  shortPlaceholder="Поиск тем"
-                  fluid
-                />
-              </div>
-              <span className={styles.count} aria-hidden="true">
-                {count}
-              </span>
+          </div>
+          <div className={styles.searchGroup}>
+            <div className={styles.search}>
+              <SearchField
+                label="Поиск по темам и лекциям"
+                query={query}
+                onQuery={search}
+                count={count}
+                showCount={false}
+                placeholder="Поиск по темам и лекциям"
+                shortPlaceholder="Поиск тем"
+                fluid
+              />
             </div>
+            <span className={styles.count} aria-hidden="true">
+              {count}
+            </span>
           </div>
           <div className={styles.materials}>
             <MaterialRow items={GENERAL_MATERIALS} />

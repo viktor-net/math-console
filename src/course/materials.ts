@@ -4,11 +4,6 @@ export type Material = {
   /** имя файла в папке материалов, например `lecture-01-functional.pdf` */
   file: string
   title: string
-  size: number
-}
-
-function pdf(file: string, title: string, size: number): Material {
-  return { file, title, size }
 }
 
 /**
@@ -35,7 +30,7 @@ export function blobUrl(key: string) {
   return url
 }
 
-export const GENERAL_MATERIALS = [
-  pdf('program.pdf', 'Программа экзамена', 214_444),
-  pdf('questions.pdf', 'Вопросы и литература', 206_020),
+export const GENERAL_MATERIALS: Material[] = [
+  { file: 'program.pdf', title: 'Программа экзамена' },
+  { file: 'questions.pdf', title: 'Вопросы и литература' },
 ]
