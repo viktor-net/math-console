@@ -28,15 +28,23 @@ export function useSearchPath() {
   return { surface: { results, chosen, step, setStep, pause: () => play(false) }, choose, steps }
 }
 
-export function OptimizationSurface({ results, chosen, step, setStep, pause }: ReturnType<typeof useSearchPath>['surface']) {
+export function OptimizationSurface({
+  results,
+  chosen,
+  step,
+  setStep,
+  pause,
+}: ReturnType<typeof useSearchPath>['surface']) {
   const [section, setSection] = useState(false)
   const [level, setLevel] = useState(-0.5)
   const path = results[chosen].path
-  const pathTrack = useMemo(() => heightTrack(
-    heightScale(false),
-    { label: 'Шаг', min: 0, max: path.length - 1, step: 1 },
-    (i) => objective(path[i]),
-  ), [path])
+  const pathTrack = useMemo(
+    () =>
+      heightTrack(heightScale(false), { label: 'Шаг', min: 0, max: path.length - 1, step: 1 }, (i) =>
+        objective(path[i]),
+      ),
+    [path],
+  )
   const contour =
     level < 0
       ? 'Две замкнутые линии'
@@ -54,10 +62,13 @@ export function OptimizationSurface({ results, chosen, step, setStep, pause }: R
             : `Поверхность с двумя минимумами и седловой точкой. ${results[chosen].name}, шаг ${step}.`
         }
         controls={
-          <Button aria-pressed={section} onClick={() => {
-            pause()
-            setSection(!section)
-          }}>
+          <Button
+            aria-pressed={section}
+            onClick={() => {
+              pause()
+              setSection(!section)
+            }}
+          >
             Сечение
           </Button>
         }

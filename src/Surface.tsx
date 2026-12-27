@@ -43,10 +43,15 @@ function HeightLegend({ track, label, z, value, set }: LegendProps) {
       <div className={s.scale}>
         <div className={s.bar} style={{ background: gradient }}>
           {!track.fixed && (
-            <span className={s.available} style={{ left: track.low * 100 + '%', right: (1 - track.high) * 100 + '%' }} />
+            <span
+              className={s.available}
+              style={{ left: track.low * 100 + '%', right: (1 - track.high) * 100 + '%' }}
+            />
           )}
           <span className={s.marker} style={{ left: position(z) * 100 + '%' }} />
-          {track.fixed && <span className={s.knob} style={{ left: track.position(value) * 100 + '%' }} />}
+          {track.fixed && (
+            <span className={s.knob} style={{ left: track.position(value) * 100 + '%' }} />
+          )}
           <input
             type="range"
             min={0}
@@ -82,7 +87,9 @@ function HeightLegend({ track, label, z, value, set }: LegendProps) {
         ))}
       </div>
       {track.fixed && (
-        <span className={s.fixed}>Высота точки постоянна ({reading}). Круглый ползунок меняет параметр «{track.label}».</span>
+        <span className={s.fixed}>
+          Высота точки постоянна ({reading}). Круглый ползунок меняет параметр «{track.label}».
+        </span>
       )}
     </div>
   )

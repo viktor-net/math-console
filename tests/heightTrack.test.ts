@@ -28,7 +28,11 @@ test('Шкала выбирает допустимые значения во в�
         if (!track.fixed) assert.ok(Math.abs(height(p) - track.position(p)) < 1e-10)
         return track.position(p)
       })
-      assert.deepEqual(positions, [...positions].sort((a, b) => a - b), model.title)
+      assert.deepEqual(
+        positions,
+        [...positions].sort((a, b) => a - b),
+        model.title,
+      )
       assert.equal(positions[0], positions[1])
       assert.equal(positions[5], positions[6])
       assert.ok(positions[0] < positions[6], model.title)
@@ -83,7 +87,11 @@ test('При постоянной высоте меняется параметр
 })
 
 test('Неравномерная шкала учитывает высоты сечения и шагов поиска', () => {
-  const cut = heightTrack(heightScale(true), { label: 'Высота', min: -1.25, max: 1.25, step: 0.05 }, (z) => z)
+  const cut = heightTrack(
+    heightScale(true),
+    { label: 'Высота', min: -1.25, max: 1.25, step: 0.05 },
+    (z) => z,
+  )
   assert.equal(cut.select(0, 0), -1.25)
   assert.equal(cut.select(0.5, -0.5), 0)
   assert.equal(cut.select(0.6, -0.5), 0.5)

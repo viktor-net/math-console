@@ -133,19 +133,33 @@ test('Три разделителя по центру меню', async () => {
     await page.evaluate(() => document.fonts.ready)
     const labels = ['ПО ЛЕКЦИЯМ', 'САМОСТОЯТЕЛЬНЫЕ РАЗБОРЫ', 'СПЕЦИАЛЬНАЯ ЧАСТЬ']
     const titles = [
-      'Случайные процессы и оценки', 'Системы и оптимизация', 'Численный анализ',
-      'ОДУ и разностные схемы', 'Построение моделей', 'Нелинейная динамика',
-      'Комплексы программ', 'Вычислительный эксперимент',
+      'Случайные процессы и оценки',
+      'Системы и оптимизация',
+      'Численный анализ',
+      'ОДУ и разностные схемы',
+      'Построение моделей',
+      'Нелинейная динамика',
+      'Комплексы программ',
+      'Вычислительный эксперимент',
     ]
-    for (const [width, height] of [[1920,1080], [1366,768], [1280,551], [390,844], [320,540]]) {
+    for (const [width, height] of [
+      [1920, 1080],
+      [1366, 768],
+      [1280, 551],
+      [390, 844],
+      [320, 540],
+    ]) {
       await page.setViewportSize({ width, height })
       if (width <= 960) await open.click()
       await nav.waitFor()
       const links = nav.locator('a')
       assert.equal(await links.count(), 22)
-      assert.deepEqual(await links.locator('small').allTextContents(), Array.from({length: 12}, (_,i) => String(i+1)))
+      assert.deepEqual(
+        await links.locator('small').allTextContents(),
+        Array.from({ length: 12 }, (_, i) => String(i + 1)),
+      )
       assert.deepEqual(await nav.locator('a[href^="#/exam/"]').allTextContents(), titles)
-      assert.equal(await nav.locator('a[aria-current="page"]').innerText(),titles[7])
+      assert.equal(await nav.locator('a[aria-current="page"]').innerText(), titles[7])
       const menu = await nav.evaluate((el) => {
         const links = Array.from(el.querySelectorAll('a'))
         return {
@@ -162,30 +176,40 @@ test('Три разделителя по центру меню', async () => {
             return {
               label: h.innerText,
               start: links.indexOf(h.nextElementSibling as HTMLAnchorElement),
-              centered: Math.abs(text.left+text.right-box.left-box.right) < 2,
-              lines: [before,after].every((line) => parseFloat(line.width)>0 && line.height === '1px'
-                && line.backgroundColor !== 'rgba(0, 0, 0, 0)'),
+              centered: Math.abs(text.left + text.right - box.left - box.right) < 2,
+              lines: [before, after].every(
+                (line) =>
+                  parseFloat(line.width) > 0 &&
+                  line.height === '1px' &&
+                  line.backgroundColor !== 'rgba(0, 0, 0, 0)',
+              ),
             }
           }),
         }
       })
       assert.ok(menu.bottom <= height && menu.overflow <= 0, width + '×' + height)
-      assert.equal(menu.cut,0)
-      assert.deepEqual(menu.dividers, labels.map((label,i)=>({
-        label,start:[2,14,20][i],centered:true,lines:true,
-      })))
-      if (width <= 960) await drawer.getByRole('button', {name:'Закрыть меню'}).click()
+      assert.equal(menu.cut, 0)
+      assert.deepEqual(
+        menu.dividers,
+        labels.map((label, i) => ({
+          label,
+          start: [2, 14, 20][i],
+          centered: true,
+          lines: true,
+        })),
+      )
+      if (width <= 960) await drawer.getByRole('button', { name: 'Закрыть меню' }).click()
     }
 
-    await page.setViewportSize({width:844,height:390})
+    await page.setViewportSize({ width: 844, height: 390 })
     await open.click()
     await drawer.locator('summary').click()
     for (const label of labels) {
-      await drawer.getByRole('group',{name:label,exact:false}).first().waitFor()
+      await drawer.getByRole('group', { name: label, exact: false }).first().waitFor()
     }
-    await drawer.getByRole('button',{name:titles[5],exact:true}).click()
-    await drawer.waitFor({state:'hidden'})
-    await page.locator('main article h2').getByText(titles[5],{exact:true}).waitFor()
+    await drawer.getByRole('button', { name: titles[5], exact: true }).click()
+    await drawer.waitFor({ state: 'hidden' })
+    await page.locator('main article h2').getByText(titles[5], { exact: true }).waitFor()
   } finally {
     await browser.close()
   }
@@ -201,48 +225,48 @@ test('Восемь глав и переходы с карты', async () => {
     const outline = page.getByRole('navigation', { name: 'Содержание' })
     const article = page.locator('main article')
     const current = nav.locator('a[aria-current="page"]')
-    await article.getByRole('heading', { name:'Случайные процессы и оценки',exact:true }).waitFor()
-    for (const [i,chapter] of reviewChapters.entries()) {
+    await article.getByRole('heading', { name: 'Случайные процессы и оценки', exact: true }).waitFor()
+    for (const [i, chapter] of reviewChapters.entries()) {
       const { key, title } = chapter
-      await nav.locator('a[href="'+ reviewLink(key)+'"]').click()
+      await nav.locator('a[href="' + reviewLink(key) + '"]').click()
       await article.getByRole('heading', { name: title, exact: true }).waitFor()
       await waitForMaterial(page)
       assert.deepEqual(await article.locator('h2').allTextContents(), [title])
-      assert.equal(await current.innerText(),title)
-      assert.equal(await page.title(),title)
+      assert.equal(await current.innerText(), title)
+      assert.equal(await page.title(), title)
       assert.equal(await page.locator('main > nav, main a[href="#/map"]').count(), 0)
       const names = await article.locator('section > div > h3:first-child').allTextContents()
       assert.deepEqual(
-        await outline.locator(':scope > button').evaluateAll((buttons) =>
-          buttons.map((button) => button.getAttribute('aria-label')),
-        ),
+        await outline
+          .locator(':scope > button')
+          .evaluateAll((buttons) => buttons.map((button) => button.getAttribute('aria-label'))),
         [title, ...names],
       )
-      const targets = await article.locator('section > [id] > h3').evaluateAll((headings) =>
-        headings.map((el) => el.parentElement!.id),
-      )
+      const targets = await article
+        .locator('section > [id] > h3')
+        .evaluateAll((headings) => headings.map((el) => el.parentElement!.id))
       assert.deepEqual(targets, [...chapter.topics])
-      assert.equal(await article.locator('.katex-error').count(),0)
-      const next = article.getByRole('link',{name:/^Далее/})
-      if(i+1 < reviewChapters.length) {
-        assert.equal(await next.getAttribute('href'), reviewLink(reviewChapters[i+1].key))
-      } else assert.equal(await next.count(),0)
+      assert.equal(await article.locator('.katex-error').count(), 0)
+      const next = article.getByRole('link', { name: /^Далее/ })
+      if (i + 1 < reviewChapters.length) {
+        assert.equal(await next.getAttribute('href'), reviewLink(reviewChapters[i + 1].key))
+      } else assert.equal(await next.count(), 0)
     }
     for (const [key, id] of [
-      ['analysis','differentiation'],
-      ['nonlinear-dynamics','dynamics'],
-      ['programs','parallel'],
-      ['experiment','verification'],
+      ['analysis', 'differentiation'],
+      ['nonlinear-dynamics', 'dynamics'],
+      ['programs', 'parallel'],
+      ['experiment', 'verification'],
     ]) {
       await page.goto(root + '#/map')
-      await page.locator('#program a[href="#/exam/'+id+'"]').click()
-      const target = article.locator('#'+id+' > h3')
+      await page.locator('#program a[href="#/exam/' + id + '"]').click()
+      const target = article.locator('#' + id + ' > h3')
       await target.waitFor()
       const label = await target.textContent()
-      const selected = outline.locator('[aria-label="'+label+'"][aria-current]')
+      const selected = outline.locator('[aria-label="' + label + '"][aria-current]')
       await selected.waitFor()
-      assert.equal(await current.getAttribute('href'), '#/exam/'+key)
-      assert.equal(page.url(), root + '#/exam/'+id)
+      assert.equal(await current.getAttribute('href'), '#/exam/' + key)
+      assert.equal(page.url(), root + '#/exam/' + id)
       await page.reload()
       await selected.waitFor()
       assert.ok(await target.isVisible())
@@ -548,8 +572,10 @@ test('Поворот не зависит от места захвата', async 
         await reverse(24, 18)
       }
       if (id === 'heat') {
-        await figure.getByRole('button', { name: 'Вид сверху' }).click()
+        const top = figure.getByRole('button', { name: 'Вид сверху' })
+        await top.click()
         await reverse(24, 0)
+        await top.click()
       }
     }
   } finally {
