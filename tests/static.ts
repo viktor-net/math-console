@@ -237,6 +237,50 @@ test('Оформление вкладок REON', async () => {
   }
 })
 
+test('Заголовки и содержание пояснений', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce', viewport: { width: 1920, height: 900 } })
+    const root = pathToFileURL('dist/index.html').href
+    const header = page.locator('main > header')
+    async function check(label: string, ...passages: string[]) {
+      const help = header.getByRole('button', { name: 'О вкладке «' + label + '»', exact: true })
+      const dialog = page.getByRole('dialog', { name: label, exact: true })
+      const url = page.url()
+      await help.click()
+      await dialog.getByRole('heading', { name: label, level: 2, exact: true }).waitFor()
+      const body = await dialog.locator('[data-dialog-scroll]').innerText()
+      for (const text of passages) assert.ok(body.includes(text), label + ' — ' + text)
+      assert.equal(await dialog.locator('.katex-error').count(), 0)
+      assert.ok(await dialog.locator('[data-dialog-scroll]').evaluate((el) => el.scrollWidth <= el.clientWidth + 1))
+      await page.keyboard.press('Escape')
+      await dialog.waitFor({ state: 'hidden' })
+      assert.equal(page.url(), url)
+      assert.ok(await help.evaluate((el) => el === document.activeElement))
+      return body
+    }
+    await page.goto(root + '#/l5')
+    await check('Теория', 'малая невязка', 'Печать теории')
+    await check('Материалы', 'Лекция', 'Задание', 'Mathcad', 'Посмотреть оригинал')
+    await check('Решение', 'следу матрицы', 'варианта 2', 'Листы')
+    await check('Код', 'linear.ts', 'eliminate()', 'common.ts')
+    await check('Нотация', 'Ax=b', 'столбец неизвестных')
+    assert.ok(await header.getByRole('radio', { name: 'Теория' }).isChecked())
+    await page.goto(root + '#/l1/sources')
+    await check('Материалы', 'Задачник', 'Задание общее')
+    await check('Лекция', 'Метрические пространства', '14 стр.')
+    await check('Задание', 'аксиомам нормы', '1 стр.')
+    await check('Задачник', '51 задача', '36 стр.')
+    assert.ok(await header.getByRole('radio', { name: 'Лекция' }).isChecked())
+    await page.setViewportSize({ width: 320, height: 640 })
+    await page.goto(root + '#/l12')
+    const contents = await check('Материалы', 'Цепях Маркова', '13 стр.')
+    assert.doesNotMatch(contents, /Задание|Задачник|вариант/i)
+  } finally {
+    await browser.close()
+  }
+})
+
 test('Пояснение сохраняет вкладку, печать открывает окно печати', async () => {
   const browser = await openBrowser()
   try {
