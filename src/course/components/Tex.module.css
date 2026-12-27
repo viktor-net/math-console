@@ -52,8 +52,12 @@
   }
 }
 
-/* Кнопка переносится вместе с формулой. Базовую линию задаёт сама формула. */
 @media screen {
+  [data-notation] :global(.katex) {
+    color: #1d519c;
+    font-weight: 700;
+  }
+  /* Кнопка переносится вместе с формулой. Базовую линию задаёт сама формула. */
   .inText {
     display: inline-flex;
     align-items: center;
@@ -116,7 +120,8 @@
     display: none;
   }
   .line {
-    display: contents;
+    display: block;
+    padding-inline-end: 0;
   }
   p + .block {
     break-before: avoid;

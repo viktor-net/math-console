@@ -21,7 +21,11 @@ export function copyFormulas(event: ClipboardEvent) {
   if (end) range.setEndAfter(end)
   const fragment = range.cloneContents()
   const formulas = fragment.querySelectorAll('.katex')
-  if (!formulas.length) return
+  const breaks = fragment.querySelectorAll('[data-shy]')
+  if (!formulas.length && !breaks.length) return
+
+  // Вставка с форматированием тоже должна сохранять слово целиком.
+  breaks.forEach((mark) => mark.remove())
 
   // Редакторы с форматированием предпочитают HTML и превращают курсив KaTeX
   // в звёздочки Markdown. Заменяем формулу текстом в обоих форматах.
@@ -33,6 +37,11 @@ export function copyFormulas(event: ClipboardEvent) {
   const copy = document.createElement('div')
   copy.append(fragment)
   data.setData('text/html', copy.innerHTML)
+  if (!formulas.length) {
+    data.setData('text/plain', selection.toString())
+    event.preventDefault()
+    return
+  }
   for (const block of copy.querySelectorAll('p, div, section, li, h1, h2, h3, h4, tr, br, pre')) {
     block.before('\n')
     block.after('\n')

@@ -3,18 +3,34 @@ import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } fr
 import { Icon } from '@reon-iam/ui-kit/Icon'
 import { bookMode } from '../../print/bookMode'
 import { formulaText } from './formulaText'
+import { isNotation } from './isNotation'
 import { watchFormula } from './fitFormula'
 import styles from './Tex.module.css'
 
 export const tex = String.raw
 
+// Вкладки часто содержат одни и те же обозначения. Сохраняем исходную
+// разметку без DOM-узлов и без масштаба, зависящего от ширины колонки.
+const cache = new Map<string, { html: string; notation: boolean }>()
+const cacheLimit = 1024
+
 function render(src: string, displayMode: boolean) {
-  return katex.renderToString(src, {
+  const options = {
     displayMode,
     throwOnError: false,
     strict: false,
     trust: false,
-  })
+  } as const
+  if (bookMode) return { html: katex.renderToString(src, options), notation: false }
+  const key = (displayMode ? 'block:' : 'inline:') + src
+  const cached = cache.get(key)
+  if (cached) return cached
+  const output = document.createElement('span')
+  katex.render(src, output, options)
+  const result = { html: output.innerHTML, notation: isNotation(output) }
+  if (cache.size >= cacheLimit) cache.delete(cache.keys().next().value!)
+  cache.set(key, result)
+  return result
 }
 
 function CopyFormula() {
@@ -57,14 +73,14 @@ function CopyFormula() {
 
 /** Inline formula */
 export function M({ children }: { children: string }) {
-  const html = useMemo(() => render(children, false), [children])
+  const { html, notation } = useMemo(() => render(children, false), [children])
   const formula = (
     <span ref={watchFormula} className={styles.inline} dangerouslySetInnerHTML={{ __html: html }} />
   )
   if (bookMode) return formula
   return (
-    <span className={styles.inText}>
-      <CopyFormula />
+    <span className={styles.inText} data-notation={notation || undefined}>
+      {!notation && <CopyFormula />}
       {formula}
     </span>
   )
@@ -89,18 +105,19 @@ export function MB({ children, label }: { children: string; label?: string }) {
   const [narrow, setNarrow] = useState(false)
   const watchRows = useCallback((el: HTMLDivElement | null) => watchFormula(el, setNarrow), [])
   const source = narrow && rows ? rows : children
-  const html = useMemo(() => render(source, true), [source])
+  const { html, notation } = useMemo(() => render(source, true), [source])
   const formula = (
     <div
       key={source}
       ref={rows ? watchRows : watchFormula}
       className={styles.formula}
+      data-notation={notation || undefined}
       dangerouslySetInnerHTML={{ __html: html }}
     />
   )
   return (
     <div className={styles.block}>
-      {bookMode ? (
+      {bookMode || notation ? (
         formula
       ) : (
         <div className={styles.line}>
