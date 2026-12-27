@@ -1,5 +1,6 @@
 .tableWrap {
   overflow-x: auto;
+  margin: 0.6em auto 1.1em;
   border: 1px solid var(--border-strong);
   border-radius: 0;
   /* Обёртка по содержимому: рамка не тянется дальше самой таблицы. */
@@ -7,34 +8,19 @@
   max-width: 100%;
 }
 
-/* Таблица словаря — настоящая таблица (display: table), а не block,
-   как остальные: тогда table-layout: fixed и ширины колонок работают,
-   а узкий экран прокручивает обёртка. */
-/* В обёртке рамку несёт сама обёртка — у таблицы внутри её быть не должно. */
-.tableWrap > table {
-  border: none;
-}
-
-.table {
+/* Рамка и внешние отступы остаются на обёртке. */
+.tableWrap > .table {
   display: table;
-  /* Таблица занимает столько места, сколько нужно содержимому, и не
-     растягивается на всю ширину: так её можно ставить рядом с другой. */
-  width: auto;
+  width: fit-content;
   max-width: 100%;
   margin: 0;
+  border: none;
   /* Свободная раскладка: ширины колонок определяет содержимое. */
   table-layout: auto;
 }
 
-/* Шапка словаря — по центру, как и содержимое колонок. */
-.table th {
+.table th:first-child {
   text-align: center;
-  vertical-align: middle;
-}
-
-/* Колонка обозначений — узкая, по содержимому (формула не переносится). */
-.colSym {
-  width: 1%;
 }
 
 /* Потолки колонок задаются на ячейках: браузеры игнорируют max-width
@@ -52,71 +38,16 @@
 
 .table th:nth-child(3),
 .table td:nth-child(3) {
-  max-width: 17rem;
+  max-width: 33rem;
 }
 
 .table th:nth-child(4),
 .table td:nth-child(4) {
-  max-width: 30rem;
+  max-width: 21rem;
 }
 
-/* --- таблица сокращений: три недлинных столбца — ширина по содержимому.
-   `width: auto` здесь не работает: для display: table это растяжение на
-   всю ширину родителя. Нужен именно fit-content, но и его мало: длинный
-   текст последней колонки упирается в max-width: 100% и таблица снова
-   занимает всю ширину. Поэтому третьей колонке задаём предел, а текст
-   в ней переносится — тогда таблица сжимается до реальной длины строк. --- */
-.tableAbbr {
-  min-width: 0;
-  width: fit-content;
-  max-width: 100%;
-  table-layout: auto;
-}
-
-/* Ширины колонок — только подсказка: при fit-content решает содержимое. */
-.colAbbr {
-  width: 1%;
-  white-space: nowrap;
-}
-
-.colAbbrName {
-  width: 1%;
-}
-
-.colAbbrWhat {
-  width: auto;
-  max-width: 34rem;
-  white-space: normal;
-}
-
-/* В таблице сокращений третий столбец — длинный текст, поэтому он
-   остаётся по левому краю; остальное центрируется как в словаре. */
-.tableAbbr th,
-.tableAbbr td {
-  text-align: center;
-}
-
-.tableAbbr td:last-child,
-.tableAbbr .colAbbrWhat {
-  text-align: left;
-}
-
-/* Подсветка: строка и столбец — почти незаметный серый, пересечение чуть
-   плотнее. Значения — в :root (app/src/index.css), переменные --hov-*:
-   альфа в rgba() и есть «регулятор светлоты». data-hov проставляет useEffect. */
-.table tbody td[data-hov='row'] {
-  background: var(--hov-row);
-}
-
-.table tbody td[data-hov='col'] {
-  background: var(--hov-col);
-}
-
-.table tbody td[data-hov='cross'] {
-  background: var(--hov-cross);
-}
-
-.sym {
+.table td.sym {
+  color: var(--text-strong);
   white-space: nowrap;
   font-size: 1.05em;
   text-align: center;
@@ -125,27 +56,49 @@
 
 /* Произношение: светлее и курсивом — это подсказка, а не основной текст.
    Здесь перенос строк разрешён и приветствуется: колонка узкая. */
-.read {
-  color: var(--text-mute);
+.table td.read {
+  color: #64758c;
   font-style: italic;
-  text-align: center;
   vertical-align: middle;
   white-space: normal;
   overflow-wrap: break-word;
 }
 
-.dim {
-  color: var(--text-dim);
-  text-align: center;
-  /* Вертикальное выравнивание — как у обычной ячейки: содержимое от верха,
-     а не по центру высоты строки. */
-  vertical-align: top;
+.table td.dim {
+  color: var(--text);
+  text-align: left;
+  line-height: 1.48;
+  overflow-wrap: anywhere;
 }
-
+.references {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 0.86rem;
+  font-weight: 500;
+}
+.guideLink {
+  border: none;
+  padding: 0;
+  background: none;
+  font: inherit;
+  color: var(--accent);
+  text-align: left;
+  cursor: pointer;
+}
+.guideLink:hover {
+  text-decoration: underline;
+}
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
 /* --- .NET · SQL: две независимые записи в одной колонке --- */
 .net {
-  /* Без container-type: table-layout: fixed уже даёт ячейке фиксированную
-     ширину, а container-контекст ломает одноуровневые записи на две колонки. */
   min-width: 0;
   vertical-align: top;
 }
@@ -157,7 +110,6 @@
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  justify-content: center;
   gap: 0.3rem;
 }
 
@@ -189,24 +141,65 @@
   white-space: normal;
 }
 
-.filters {
-  composes: toolbar from '../../Reon.module.css';
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  flex-wrap: wrap;
-  margin: 0 0 25px;
+header.heading {
+  --count-size: 29px;
+  --search-width: clamp(170px, 55cqi - 150px, 336px);
+  grid-template-columns: minmax(0, 1fr) var(--search-width) minmax(0, 1fr);
 }
-.filters > div:first-child {
-  flex: 1 1 270px;
+.sectionFilter {
+  composes: filters from './Roadmap.module.css';
   min-width: 0;
+  padding-left: 38px;
 }
-.filters > * {
-  max-width: 100%;
+.sectionOption {
+  composes: sectionOption from './Roadmap.module.css';
+}
+.searchGroup {
+  composes: searchGroup from './Roadmap.module.css';
+}
+/* Подпись счётчика доступна при чтении с экрана. */
+.searchGroup .count,
+.searchGroup button {
+  user-select: none;
+}
+.search {
+  composes: search from './Roadmap.module.css';
+}
+.count {
+  composes: count from './Roadmap.module.css';
+}
+.heading .searchGroup {
+  width: 100%;
+  gap: 12px;
+}
+.heading .search {
+  width: 100%;
+}
+@container (width < 620px) {
+  header.heading {
+    grid-template-columns: minmax(0, 1fr) minmax(132px, 40%);
+  }
+  .heading h1 {
+    grid-column: 1 / -1;
+  }
+  .heading .sectionFilter {
+    padding-left: 35px;
+  }
+  .heading .searchGroup {
+    gap: 8px;
+  }
+  .heading .count {
+    display: grid;
+  }
 }
 @media print {
-  .filters {
+  .guideLink,
+  .heading .sectionFilter,
+  .heading .searchGroup {
     display: none;
+  }
+  .heading h1 {
+    grid-column: 1 / -1;
   }
 }
 
@@ -219,6 +212,10 @@
   .tableWrap .table tbody {
     display: block;
     width: 100%;
+  }
+  .tableWrap .table {
+    /* В режиме карточек видна только подсветка всей записи. */
+    --hover-column: transparent;
   }
   .tableWrap .table colgroup {
     display: none;
@@ -235,6 +232,10 @@
     grid-template-columns: minmax(0, 1fr);
     padding: 10px 12px;
     border-bottom: 1px solid var(--border);
+  }
+  .tableWrap .table tbody tr:hover {
+    --row-tint: transparent;
+    background-color: var(--hover-row);
   }
   .tableWrap .table tbody tr:last-child {
     border-bottom: none;

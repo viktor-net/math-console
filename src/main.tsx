@@ -246,11 +246,13 @@ function App() {
           <article data-reading="">
             <Roadmap />
           </article>
+        ) : path === '#/notation' ? (
+          <Notation title={ref.label} />
         ) : (
           <>
             <PageHeading title={ref.label} />
             <article data-reading="" className={a.reading}>
-              {path === '#/notation' ? <Notation /> : <ExamRest />}
+              <ExamRest />
             </article>
           </>
         )}
