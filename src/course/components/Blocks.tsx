@@ -222,33 +222,6 @@ export function ComparisonTable({
   )
 }
 
-/** Сравнение «не путать» в две колонки */
-export function Compare({
-  left,
-  right,
-  leftTitle,
-  rightTitle,
-}: {
-  left: ReactNode
-  right: ReactNode
-  leftTitle: ReactNode
-  rightTitle: ReactNode
-}) {
-  return (
-    <div className={styles.compare}>
-      <div className={styles.compareCol}>
-        <div className={styles.compareTitle}>{leftTitle}</div>
-        {left}
-      </div>
-      <div className={styles.compareVs}>vs</div>
-      <div className={styles.compareCol}>
-        <div className={styles.compareTitle}>{rightTitle}</div>
-        {right}
-      </div>
-    </div>
-  )
-}
-
 export function Task({ n, title, children }: { n: string; title: ReactNode } & Children) {
   return (
     <div className={styles.task} data-task={n}>
