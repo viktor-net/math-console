@@ -149,7 +149,7 @@ test('Структура формул в буфере обмена', async () =>
 })
 
 test('Статика', () => {
-  assert.deepEqual(readdirSync('dist'), ['index.html', 'materials', 'sheets'])
+  assert.deepEqual(readdirSync('dist'), ['index.html', 'materials', 'print', 'sheets'])
   const html = readFileSync('dist/index.html', 'utf8')
   assert.match(html, /<script[^>]*type="module"[^>]*>/)
   assert.doesNotMatch(html, /<script[^>]+src=|<link[^>]+stylesheet|[a-z]:[\\/]reon-iam/i)
