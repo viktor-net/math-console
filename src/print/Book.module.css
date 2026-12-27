@@ -131,17 +131,20 @@
 }
 .row {
   border-bottom: 1px solid #dfe5eb;
-  padding: 1.3mm 0;
-  line-height: 1.4;
+  padding: 0.9mm 0;
+  line-height: 1.32;
 }
 .row[data-page] {
   display: flex;
   justify-content: space-between;
 }
-.reviewLinks {
+.columns {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 7mm;
+  column-gap: 7mm;
+}
+.reviewGroup:first-child {
+  grid-row: span 2;
 }
 .row strong {
   font-variant-numeric: tabular-nums;

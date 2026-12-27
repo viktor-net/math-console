@@ -83,14 +83,16 @@ function Contents({ entries }: { entries: Entry[] }) {
         <br />и численные методы
       </h1>
       <h2>Кандидатский минимум</h2>
-      {entries
-        .filter((entry) => !entry.chapter && !entry.review)
-        .map(({ title, start }) => (
-          <div key={title} className={styles.row} data-page={start}>
-            <b>{title}</b>
-            <strong>{start}</strong>
-          </div>
-        ))}
+      <div className={styles.columns}>
+        {entries
+          .filter((entry) => !entry.chapter && !entry.review)
+          .map(({ title, start }) => (
+            <div key={title} className={styles.row} data-page={start}>
+              <b>{title}</b>
+              <strong>{start}</strong>
+            </div>
+          ))}
+      </div>
       <h2>По лекциям</h2>
       {chapters.map(({ n, title }) => {
         const items = entries.filter(({ chapter }) => chapter === n)
@@ -109,9 +111,9 @@ function Contents({ entries }: { entries: Entry[] }) {
           </div>
         )
       })}
-      <div className={styles.reviewLinks}>
+      <div className={styles.columns}>
         {reviewGroups.map(({ label, chapters }) => (
-          <div key={label}>
+          <div key={label} className={styles.reviewGroup}>
             <h2>{label}</h2>
             {chapters.map(({ key, title }) => {
               const { start } = entries.find((entry) => entry.review === key)!
@@ -124,11 +126,11 @@ function Contents({ entries }: { entries: Entry[] }) {
             })}
           </div>
         ))}
+        <p>
+          Номера страниц указаны по PDF. Каждая глава и каждый комплект чистовых листов начинаются с
+          лицевой стороны. При двусторонней печати сохраняйте пустые обороты.
+        </p>
       </div>
-      <p>
-        Номера страниц указаны по PDF. Каждая глава и каждый комплект чистовых листов начинаются с
-        лицевой стороны. При двусторонней печати сохраняйте пустые обороты.
-      </p>
     </div>
   )
 }
