@@ -3,6 +3,7 @@ import { Dialog } from '@reon-iam/ui-kit/Dialog/Dialog'
 import { SingleChoiceFilter } from '@reon-iam/ui-kit/controls'
 import { Tabs } from './Controls'
 import { CodeBlock } from './CodeBlock'
+import { dialogTitles, sourceTabs } from './dialogTabs'
 import { system, eliminate } from './math/linear'
 import { original, taylor, fourier } from './math/approx'
 import { root } from './math/roots'
@@ -35,6 +36,12 @@ const examples = {
 }
 export type ModuleName = keyof typeof examples
 
+export function sourceText(file: ModuleName, filename: string) {
+  return filename.endsWith('.json')
+    ? JSON.stringify(examples[file](), null, 2)
+    : sources['./math/' + filename]
+}
+
 function snippets(code: string) {
   const parts = [{ name: 'Файл целиком', text: code, start: 1 }]
   // В исходниках функции верхнего уровня завершаются скобкой в начале строки.
@@ -50,20 +57,21 @@ function snippets(code: string) {
 export function Code({ file, close }: { file: ModuleName; close: () => void }) {
   const [part, setPart] = useState(0)
   const [fragment, setFragment] = useState(0)
-  const files = [file + '.ts', 'common.ts', 'example.json']
-  const filename = files[part]
-  const json = part === 2
+  const tabs = sourceTabs(file)
+  const { filename } = tabs[part]
+  const json = filename.endsWith('.json')
+  const text = sourceText(file, filename)
   const parts = json
-    ? [{ name: 'Пример', text: JSON.stringify(examples[file](), null, 2), start: 1 }]
-    : snippets(sources['./math/' + filename])
+    ? [{ name: 'Пример', text, start: 1 }]
+    : snippets(text)
   const selected = parts[fragment]
   const title = fragment ? filename + ' · ' + selected.name : filename
   return (
-    <Dialog title="Исходный код" onClose={close} size={{ width: '940px', maxHeight: '94dvh' }}>
+    <Dialog title={dialogTitles.source} onClose={close} size={{ width: '940px', maxHeight: '94dvh' }}>
       <div className={s.row}>
         <Tabs
           label="Файл"
-          labels={files}
+          labels={tabs.map((tab) => tab.label)}
           index={part}
           set={(i) => {
             setPart(i)
