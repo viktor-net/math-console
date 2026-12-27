@@ -1,4 +1,3 @@
-import type { ClipboardEvent } from 'react'
 import { Text } from './Lesson'
 import { MB } from './components/Tex'
 import type { Original } from './originals'
@@ -81,21 +80,6 @@ function Passage({ block }: { block: Block }) {
   )
 }
 
-// При выделении части формулы оставляем только отмеченные знаки.
-// Целые формулы и абзацы обрабатывает общий обработчик копирования курса.
-function copyFragment(event: ClipboardEvent<HTMLElement>) {
-  const selection = document.getSelection()
-  if (!selection || selection.isCollapsed) return
-  const range = selection.getRangeAt(0)
-  const node = range.commonAncestorContainer
-  const html = (node instanceof Element ? node : node.parentElement)?.closest('.katex-html')
-  if (!html) return
-  const text = selection.toString().replaceAll('\u200b', '').replace(/\s+/g, ' ').trim()
-  if (!text || html.textContent.replace(/[\s\u200b]/g, '') === text.replace(/\s/g, '')) return
-  event.clipboardData.setData('text/plain', text)
-  event.preventDefault()
-}
-
 export function TeacherMaterials({ n, material }: { n: number; material: Original }) {
   const blocks = sources['./sources/' + material.file.replace(/\.pdf$/, '.json')]
   return (
@@ -104,7 +88,6 @@ export function TeacherMaterials({ n, material }: { n: number; material: Origina
       data-reading=""
       aria-label="Материалы преподавателя"
       className={app.reading}
-      onCopy={copyFragment}
     >
       <div className={styles.document}>
         <div className={styles.label}>

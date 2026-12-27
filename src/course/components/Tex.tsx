@@ -1,5 +1,8 @@
 import katex from 'katex'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
+import { Icon } from '@reon-iam/ui-kit/Icon'
+import { bookMode } from '../../print/bookMode'
+import { formulaText } from './formulaText'
 import { watchFormula } from './fitFormula'
 import styles from './Tex.module.css'
 
@@ -14,11 +17,56 @@ function render(src: string, displayMode: boolean) {
   })
 }
 
+function CopyFormula() {
+  const [state, setState] = useState<'copy' | 'check' | 'alert'>('copy')
+  const timer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(timer.current), [])
+
+  async function copy(event: MouseEvent<HTMLButtonElement>) {
+    const button = event.currentTarget
+    const formula = button.nextElementSibling?.querySelector('.katex')
+    if (!formula) return
+    try {
+      await navigator.clipboard.writeText(formulaText(formula))
+      setState('check')
+    } catch {
+      setState('alert')
+    }
+    window.clearTimeout(timer.current)
+    timer.current = window.setTimeout(() => setState('copy'), 1800)
+  }
+
+  const label = {
+    copy: 'Копировать формулу целиком',
+    check: 'Формула скопирована',
+    alert: 'Не удалось скопировать формулу',
+  }[state]
+  return (
+    <button
+      type="button"
+      className={styles.copy}
+      data-formula-copy={state}
+      title={label}
+      aria-label={label}
+      onClick={copy}
+    >
+      <Icon name={state} size={16} />
+    </button>
+  )
+}
+
 /** Inline formula */
 export function M({ children }: { children: string }) {
   const html = useMemo(() => render(children, false), [children])
-  return (
+  const formula = (
     <span ref={watchFormula} className={styles.inline} dangerouslySetInnerHTML={{ __html: html }} />
+  )
+  if (bookMode) return formula
+  return (
+    <span className={styles.inText} tabIndex={-1}>
+      <CopyFormula />
+      {formula}
+    </span>
   )
 }
 
@@ -42,14 +90,22 @@ export function MB({ children, label }: { children: string; label?: string }) {
   const watchRows = useCallback((el: HTMLDivElement | null) => watchFormula(el, setNarrow), [])
   const source = narrow && rows ? rows : children
   const html = useMemo(() => render(source, true), [source])
+  const formula = (
+    <div
+      key={source}
+      ref={rows ? watchRows : watchFormula}
+      className={styles.formula}
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
+  )
   return (
     <div className={styles.block}>
-      <div
-        key={source}
-        ref={rows ? watchRows : watchFormula}
-        className={styles.formula}
-        dangerouslySetInnerHTML={{ __html: html }}
-      />
+      {bookMode ? formula : (
+        <div className={styles.line}>
+          <CopyFormula />
+          {formula}
+        </div>
+      )}
       {label && <span className={styles.label}>{label}</span>}
     </div>
   )

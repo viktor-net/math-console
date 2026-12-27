@@ -72,6 +72,13 @@ function fraction(node: Element, numerator: string, denominator: string) {
   return value
 }
 
+function radical(degree?: string) {
+  if (!degree || degree === '2') return '√'
+  if (degree === '3') return '∛'
+  if (degree === '4') return '∜'
+  return index(degree, '^') + '√'
+}
+
 function read(node: Element): string {
   const tag = node.localName
   if (tag === 'mspace') {
@@ -113,11 +120,8 @@ function read(node: Element): string {
       if (node.getAttribute('linethickness') === '0px') return 'binom(' + base + ', ' + first + ')'
       return fraction(node, base, first)
     case 'msqrt':
-    case 'mroot': {
-      const sign =
-        tag === 'msqrt' ? '√' : first === '3' ? '∛' : first === '4' ? '∜' : index(first, '^') + '√'
-      return sign + factor(node.children[0], base)
-    }
+    case 'mroot':
+      return radical(tag === 'mroot' ? first : undefined) + factor(node.children[0], base)
     case 'mover':
       if (node.hasAttribute('accent') && accents[first]) {
         return Array.from(base, (c) => (c === ' ' ? c : c + accents[first])).join('')
@@ -144,14 +148,93 @@ function read(node: Element): string {
   return parts.join('')
 }
 
-export function formulaText(katex: Element) {
-  const math = katex.querySelector('semantics')?.firstElementChild
-  if (!math) return katex.querySelector('.katex-html')?.textContent ?? katex.textContent ?? ''
-  return read(math)
+function clean(value: string) {
+  return value
     .replace(/[\u200b\u2063]/g, '')
     .replace(/:\s+=/g, ' := ')
     .replace(/\s+/g, ' ')
     .replace(/([({\[]) /g, '$1')
     .replace(/ +([,;.)\]}])/g, '$1')
     .trim()
+}
+
+export function formulaText(katex: Element) {
+  const math = katex.querySelector('semantics')?.firstElementChild
+  if (!math) return katex.querySelector('.katex-html')?.textContent ?? katex.textContent ?? ''
+  return clean(read(math))
+}
+
+// Границы мыши заданы в видимых узлах KaTeX. В скрытой копии MathML нет
+// соответствующих позиций, а числитель и знаменатель идут в другом порядке.
+function readSelection(node: Node, range: Range): string {
+  if (!range.intersectsNode(node)) return ''
+  if (node instanceof Text) {
+    const from = range.startContainer === node ? range.startOffset : 0
+    const to = range.endContainer === node ? range.endOffset : node.length
+    return node.data.slice(from, to)
+  }
+  if (!(node instanceof Element)) return ''
+  if (node.matches('.mspace')) return node.matches('.nobreak') ? '' : ' '
+  if (node.matches('.vlist-s, svg')) return ''
+  if (node.matches('.mtable')) {
+    // В HTML таблица собрана по столбцам. Для вставки читаем выделенные ячейки по строкам.
+    const columns = node.querySelectorAll(
+      ':scope > [class*="col-align-"] > .vlist-t > .vlist-r:first-child > .vlist',
+    )
+    const rows: string[][] = []
+    for (const column of columns) {
+      Array.from(column.children).forEach((cell, i) => {
+        const content = clean(readSelection(cell, range))
+        if (content) (rows[i] ??= []).push(content)
+      })
+    }
+    const separator = node.querySelector(':scope > .col-align-c') ? ', ' : ' '
+    if (columns.length) return rows.filter(Boolean).map((cells) => cells.join(separator)).join('; ')
+  }
+  if (node.matches('.sqrt')) {
+    const degree = node.querySelector(':scope > .katex-root')
+    const body = node.querySelector(':scope > .vlist-t')
+    const sign = body?.querySelector('.hide-tail > svg')
+    const power = degree ? clean(readSelection(degree, range)) : ''
+    const value = body ? clean(readSelection(body, range)) : ''
+    if (!value) return power
+    if (!power && (!sign || !range.intersectsNode(sign))) return value
+    return radical(power) + (value.includes(' ') ? '(' + value + ')' : value)
+  }
+  if (node.matches('.msupsub, .mfrac, .op-limits, .katex-accent')) {
+    const stack = node.querySelector(':scope > .vlist-t')
+    const layers = stack?.querySelector(':scope > .vlist-r > .vlist')?.children
+    if (layers) {
+      const parts = Array.from(layers, (layer) => clean(readSelection(layer, range)))
+      if (node.matches('.mfrac')) {
+        const [bottom, , top] = parts
+        if (!top || !bottom) return top || bottom || ''
+        const group = (s: string) => (/[ +−/]/.test(s) ? '(' + s + ')' : s)
+        return group(top) + '/' + group(bottom)
+      }
+      if (node.matches('.katex-accent')) return parts[0] + (accents[parts[1]] ?? parts[1] ?? '')
+      // KaTeX размещает нижний индекс первым, затем основной знак и верхний индекс.
+      const limits = node.matches('.op-limits')
+      const hasSub = limits ? !!layers[0].querySelector('.katex-sizing') : stack?.classList.contains('vlist-t2')
+      const sub = hasSub ? parts.shift() : undefined
+      const base = limits ? parts.shift() : ''
+      return (base ?? '') + index(sub, '_') + index(parts[0], '^')
+    }
+  }
+  const text = Array.from(node.childNodes, (child) => readSelection(child, range)).join('')
+  if (node.matches('.mathbb')) return doubleStruck.get(text) ?? text
+  return text
+}
+
+export function selectedFormulaText(katex: Element, range: Range) {
+  const html = katex.querySelector('.katex-html')
+  if (!html || !range.intersectsNode(html)) return ''
+  const part = document.createRange()
+  part.selectNodeContents(html)
+  if (html.contains(range.startContainer)) part.setStart(range.startContainer, range.startOffset)
+  if (html.contains(range.endContainer)) part.setEnd(range.endContainer, range.endOffset)
+  // При выделении всей видимой формулы используем тот же текст, что и у кнопки.
+  if (clean(part.toString()) === clean(html.textContent)) return formulaText(katex)
+  // В HTML знак «не равно» может состоять из двух наложенных глифов.
+  return clean(readSelection(html, part).replaceAll('\ue020=', '≠'))
 }

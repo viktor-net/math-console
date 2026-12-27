@@ -112,10 +112,10 @@ test('Справка не переключает вкладку, а печать
   }
 })
 
-function copySelection(locator: Locator) {
-  return locator.evaluate((el) => {
+function copySelection(locator: Locator, useExisting = false) {
+  return locator.evaluate((el, existing) => {
     const selection = document.getSelection()!
-    selection.selectAllChildren(el)
+    if (!existing) selection.selectAllChildren(el)
     const before = selection.toString()
     const data = new DataTransfer()
     const event = new ClipboardEvent('copy', { clipboardData: data, bubbles: true, cancelable: true })
@@ -126,7 +126,7 @@ function copySelection(locator: Locator) {
       html: data.getData('text/html'),
       unchanged: selection.toString() === before,
     }
-  })
+  }, useExisting)
 }
 
 test('Формулы в главе и словаре видны целиком без прокрутки', async () => {
@@ -203,6 +203,59 @@ test('Копирование формул в консоли', async () => {
   }
 })
 
+test('Выделение части формулы и копирование целиком по значку', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' })
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText: async (s: string) => (document.body.dataset.copied = s) },
+      })
+    })
+    await page.goto(pathToFileURL('dist/index.html').href + '#/l10')
+    const formula = page.locator('main .katex-display .katex-html').first()
+    await formula.waitFor()
+    await page.evaluate(() => document.fonts.ready)
+    await formula.locator('.mop').click()
+    assert.ok(await page.evaluate(() => getSelection()!.isCollapsed))
+    assert.equal(await page.locator('body').getAttribute('data-copied'), null)
+
+    // Проверяем настоящее выделение мышью в обе стороны, включая верхний индекс.
+    const letter = (s: string) =>
+      formula.locator('.mathnormal').filter({ hasText: new RegExp('^' + s + '$') }).first()
+    for (const [left, right, expected, reverse] of [
+      ['c', 'x', 'cᵀx', false],
+      ['A', 'b', 'Ax = b', true],
+    ] as const) {
+      const a = (await letter(left).boundingBox())!
+      const b = (await letter(right).boundingBox())!
+      const start = [a.x + 1, a.y + a.height / 2] as const
+      const end = [b.x + b.width - 1, b.y + b.height / 2] as const
+      await page.mouse.move(...(reverse ? end : start))
+      await page.mouse.down()
+      await page.mouse.move(...(reverse ? start : end), { steps: 8 })
+      await page.mouse.up()
+      const result = await copySelection(formula, true)
+      assert.equal(result.plain, expected)
+      assert.equal(result.html, expected)
+      assert.ok(result.unchanged)
+      await page.evaluate(() => getSelection()!.removeAllRanges())
+    }
+
+    const button = page.getByRole('button', { name: 'Копировать формулу целиком' }).first()
+    assert.ok((await button.boundingBox())!.x < (await formula.boundingBox())!.x)
+    await button.click()
+    assert.equal(await page.locator('body').getAttribute('data-copied'), 'min cᵀx, Ax = b, x ≥ 0.')
+    await page.locator('main dt .katex').first().hover()
+    await page.locator('main dt [data-formula-copy]').first().click()
+    assert.equal(await page.locator('body').getAttribute('data-copied'), 'xⱼ')
+    await page.emulateMedia({ media: 'print' })
+    assert.equal(await page.locator('[data-formula-copy]:visible').count(), 0)
+  } finally {
+    await browser.close()
+  }
+})
+
 test('Структура формул в буфере обмена', async () => {
   const browser = await openBrowser()
   try {
@@ -247,6 +300,27 @@ test('Структура формул в буфере обмена', async () =>
     assert.match(result.html, /<b>Оценка<\/b> cᵀx ≥ yᵀb при Aᵀy ≤ c\./)
     assert.doesNotMatch(result.html, /katex|annotation|<math/)
     assert.equal(await block.locator('.katex').count(), examples.length + 2)
+
+    // Начало и конец выделения попадают внутрь разных формул.
+    const phrase = block.locator('p').first()
+    await phrase.evaluate((el) => {
+      const [a, b] = el.querySelectorAll('.katex-html')
+      const from = a.querySelector('.mrel')!.firstChild!
+      const to = b.querySelector('.mrel')!.firstChild!
+      getSelection()!.setBaseAndExtent(from, 0, to, 0)
+    })
+    const clipped = await copySelection(phrase, true)
+    assert.equal(clipped.plain, '≥ yᵀb при Aᵀy')
+    assert.equal(clipped.html, clipped.plain)
+
+    for (const [source, selector, expected] of [
+      [String.raw`y=\sqrt[3]{x^2+y^2}`, '.sqrt', '∛(x² + y²)'],
+      [String.raw`y=\frac{a+b}{c-d}`, '.mfrac', '(a + b)/(c − d)'],
+      [String.raw`A=\begin{pmatrix}1&2\\3&4\end{pmatrix}`, '.mtable', '1, 2; 3, 4'],
+    ]) {
+      await phrase.evaluate((el, html) => (el.innerHTML = html), katex.renderToString(source))
+      assert.equal((await copySelection(phrase.locator('.katex-html ' + selector))).plain, expected)
+    }
   } finally {
     await browser.close()
   }

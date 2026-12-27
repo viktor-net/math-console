@@ -3,8 +3,73 @@
 }
 
 :where(.inline, .formula) :global(.katex) {
-  -webkit-user-select: all;
-  user-select: all;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+:where(.inline, .formula) :global(.katex-mathml),
+.copy {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.copy {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  flex: none;
+  vertical-align: middle;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+
+.copy:is(:hover, :focus-visible) {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.copy[data-formula-copy='check'] {
+  color: var(--mark-yes);
+}
+.copy[data-formula-copy='alert'] {
+  color: #b03748;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+@container (min-width: 620px) {
+  .line {
+    padding-inline-end: 34px;
+  }
+}
+
+/* В абзаце значок появляется над началом формулы и не сдвигает слова. */
+.inText {
+  position: relative;
+}
+.inText .copy {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  z-index: 1;
+  background: var(--bg-card);
+  box-shadow: 0 1px 5px #223b5229;
+  opacity: 0;
+  pointer-events: none;
+}
+.inText:is(:hover, :focus) .copy,
+.inText .copy:is(:focus-visible, [data-formula-copy='check'], [data-formula-copy='alert']) {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 @container (max-width: 620px) {
@@ -20,6 +85,7 @@
 
 /* У вынесенных формул один кегль и в определении, и в обычном тексте. */
 .formula {
+  min-width: 0;
   font-size: 1.2rem;
 }
 
@@ -48,6 +114,12 @@
   }
 }
 @media print {
+  .copy {
+    display: none;
+  }
+  .line {
+    display: contents;
+  }
   p + .block {
     break-before: avoid;
   }

@@ -1,4 +1,4 @@
-import { formulaText } from './formulaText'
+import { formulaText, selectedFormulaText } from './formulaText'
 
 function formulaAt(node: Node) {
   return (node instanceof Element ? node : node.parentElement)?.closest('.katex')
@@ -11,9 +11,10 @@ export function copyFormulas(event: ClipboardEvent) {
   if (event.target instanceof Element && event.target.closest('input, textarea, [contenteditable]'))
     return
 
-  // Границы могут попасть внутрь дроби или индекса. Расширяем только копию
-  // диапазона, чтобы выделение на странице осталось на прежнем месте.
-  const range = selection.getRangeAt(0).cloneRange()
+  // В копии сохраняем разметку обеих граничных формул для чтения индексов.
+  // Какие знаки из них попали в выделение, определяем по исходному диапазону.
+  const selected = selection.getRangeAt(0)
+  const range = selected.cloneRange()
   const start = formulaAt(range.startContainer)
   const end = formulaAt(range.endContainer)
   if (start) range.setStartBefore(start)
@@ -24,7 +25,11 @@ export function copyFormulas(event: ClipboardEvent) {
 
   // Редакторы с форматированием предпочитают HTML и превращают курсив KaTeX
   // в звёздочки Markdown. Заменяем формулу текстом в обоих форматах.
-  for (const formula of formulas) formula.replaceWith(formulaText(formula))
+  fragment.querySelectorAll('[data-formula-copy]').forEach((button) => button.remove())
+  formulas.forEach((formula, i) => {
+    const boundary = (i === 0 && start) || (i === formulas.length - 1 && end)
+    formula.replaceWith(boundary ? selectedFormulaText(boundary, selected) : formulaText(formula))
+  })
   const copy = document.createElement('div')
   copy.append(fragment)
   data.setData('text/html', copy.innerHTML)

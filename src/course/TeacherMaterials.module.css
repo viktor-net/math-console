@@ -46,15 +46,7 @@
   text-wrap: wrap;
   white-space: normal;
 }
-.document :global(.katex) {
-  -webkit-user-select: text;
-  user-select: text;
-}
-.document :global(.katex-mathml) {
-  -webkit-user-select: none;
-  user-select: none;
-}
-.document :is(p, h3) > span:has(> :global(.katex)) {
+.document :is(p, h3) > span:has(:global(.katex)) {
   display: inline-block;
   max-width: 100%;
   vertical-align: middle;
