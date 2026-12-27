@@ -126,7 +126,7 @@ export const experiment: Group[] = [
   },
   {
     title: 'ОДУ и устойчивость динамики',
-    sources: [11, 'exam'],
+    sources: ['exam'],
     rows: [
       [
         "y'=f(t,y),\\ y(t_0)=y_0",
@@ -256,6 +256,7 @@ export const experiment: Group[] = [
             'ABS(f_star) <= eps',
             'Скалярная проверка кандидата на равновесие с допуском eps ≥ 0.',
           ),
+          sources: [11, 'exam'],
           also: 'стационарное состояние',
         },
       ],
@@ -274,6 +275,7 @@ export const experiment: Group[] = [
             undefined,
             'В копиях точки x изменяем только j-ю координату на +h и −h соответственно, h > 0.',
           ),
+          sources: [11, 'exam'],
           also: 'якобиан Jacobian J(x*) ∂Fᵢ/∂xⱼ',
         },
       ],

@@ -341,6 +341,7 @@ export const numerics: Group[] = [
         'разложение Холецкого, эль и жэ',
         'Разложение Холецкого представляет вещественную симметричную положительно определённую матрицу как произведение нижней треугольной матрицы L с положительной диагональю и её транспонированной матрицы.',
         {
+          sources: ['exam'],
           ...direct(
             'A.Cholesky().Factor  // MathNet',
             'Matrix<double> A',
@@ -819,11 +820,14 @@ export const numerics: Group[] = [
         "S(x),\\ S',\\ S''",
         'сплайн эс и две его производные',
         'Кубический сплайн составлен из полиномов степени до трёх. У обычного гладкого сплайна в узлах согласуют значения и две первые производные.',
-        direct(
-          '(s.Interpolate(x), s.Differentiate(x), s.Differentiate2(x))  // MathNet',
-          'CubicSpline s, double x',
-          '(double, double, double)',
-        ),
+        {
+          sources: ['exam'],
+          ...direct(
+            '(s.Interpolate(x), s.Differentiate(x), s.Differentiate2(x))  // MathNet',
+            'CubicSpline s, double x',
+            '(double, double, double)',
+          ),
+        },
       ],
       [
         'r_i=y_i-\\varphi(x_i)',

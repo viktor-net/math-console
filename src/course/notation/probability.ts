@@ -718,6 +718,7 @@ export const probability: Group[] = [
         'тета и тета с крышкой',
         'Оценка параметра θ — функция выборки, приближающая его значение. Она несмещённая, если её математическое ожидание равно θ, и состоятельная, если с ростом выборки она сходится к θ по вероятности.',
         {
+          sources: ['exam'],
           ...analogy(
             'xs.Average()',
             'double[] xs',
@@ -733,6 +734,7 @@ export const probability: Group[] = [
         'гамма, среднее плюс-минус погрешность',
         'Доверительный интервал строят по выборке так, чтобы он накрывал истинный параметр с заданной вероятностью γ. Для среднего нормальной выборки при известной σ берут z из условия 2Φ(z) = γ.',
         {
+          sources: ['exam'],
           ...implementation(
             'z * sd / Math.Sqrt(n)',
             'double z, double sd, int n',
@@ -925,6 +927,7 @@ export const probability: Group[] = [
         'эм икс от тэ, дэ икс от тэ',
         'Математическое ожидание и дисперсия процесса в момент t.',
         {
+          sources: ['exam'],
           ...analogy(
             '(atT.Average(), atT.PopulationVariance())',
             'double[] atT',
@@ -940,6 +943,7 @@ export const probability: Group[] = [
         'ковариация икс и игрек',
         'Ожидание произведения отклонений от средних. Для независимых величин с конечными вторыми моментами равно нулю.',
         {
+          sources: ['exam'],
           ...analogy(
             'xs.PopulationCovariance(ys)',
             'double[] xs, double[] ys',
@@ -955,6 +959,7 @@ export const probability: Group[] = [
         'ро икс игрек, ка и жэ',
         'Корреляция равна ковариации, делённой на произведение ненулевых стандартных отклонений. Kᵢⱼ — ковариация компонент случайного вектора.',
         {
+          sources: ['exam'],
           ...analogy(
             'Correlation.Pearson(xs, ys)',
             'double[] xs, double[] ys',
@@ -969,19 +974,26 @@ export const probability: Group[] = [
         'K_X(t_1,t_2),\\ K(s,t)',
         'ка икс от двух моментов времени',
         'Корреляционная функция курса — ковариация значений процесса в два момента. На диагонали даёт дисперсию.',
-        analogy(
-          'atS.PopulationCovariance(atT)',
-          'double[] atS, double[] atT',
-          'double',
-          'COVAR_POP(x_s, x_t)',
-          'MathNet. Каждая пара значений взята с одной траектории в моменты s и t.',
-        ),
+        {
+          sources: ['exam'],
+          ...analogy(
+            'atS.PopulationCovariance(atT)',
+            'double[] atS, double[] atT',
+            'double',
+            'COVAR_POP(x_s, x_t)',
+            'MathNet. Каждая пара значений взята с одной траектории в моменты s и t.',
+          ),
+        },
       ],
       [
         '\\tau=t_2-t_1',
         'тау, временной сдвиг',
         'При стационарности в широком смысле среднее постоянно, а ковариация зависит только от разности времён.',
-        { ...implementation('t2 - t1', 'double t1, double t2', 'double', 't2 - t1'), also: 'лаг' },
+        {
+          sources: ['exam'],
+          ...implementation('t2 - t1', 'double t1, double t2', 'double', 't2 - t1'),
+          also: 'лаг',
+        },
       ],
       [
         'p_{ij}',
