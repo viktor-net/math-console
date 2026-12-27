@@ -496,10 +496,7 @@
   }
 }
 .reading {
-  background: white;
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: clamp(16px, 3.8cqi, 45px);
+  padding: 12px clamp(16px, 3.8cqi, 45px) 0;
   max-width: 100%;
   min-width: 0;
 }
@@ -570,7 +567,7 @@
 }
 @container (max-width:640px) {
   .reading {
-    padding: 16px 11px;
+    padding: 8px 12px 0;
   }
   .sheetBar {
     gap: 9px;
@@ -585,6 +582,5 @@
   }
   .reading {
     padding: 0;
-    border: none;
   }
 }
