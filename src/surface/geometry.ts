@@ -2,6 +2,7 @@ import { grad, objective } from '../math/search.ts'
 import type { Point } from '../math/common.ts'
 
 export const minimum = -81 / 64
+export const upperLevel = (section: boolean) => (section ? 2.5 : 21)
 export const xMin = Math.sqrt(9 / 8)
 export const floorZ = -5.4
 export const size = 144
@@ -53,7 +54,7 @@ export function contoursAt(level: number): Position[][] {
 // В окрестности минимумов увеличиваем масштаб высоты. Вычисляем z по исходной функции.
 export function buildMesh(section: boolean) {
   const stretch = section ? 0.62 : 0.151,
-    cap = section ? 2.45 : 21
+    cap = upperLevel(section)
   const limit = section ? Math.sqrt(9 / 8 + Math.sqrt(cap - minimum)) : 1.82
   const points: Vertex[] = []
   for (let i = 0; i <= size; i++) {
@@ -69,7 +70,7 @@ export function buildMesh(section: boolean) {
         dy = gy * stretch
       const light = (0.55 * dx + 0.28 * dy + 0.78) / Math.hypot(1, dx, dy)
       const phase =
-        256 * (0.14 * x + 0.072 * y + 0.06 * stretch * z + 0.055 * Math.sin(2.4 * y - 1.25 * x))
+        256 * (0.15 * x + 0.075 * y + 0.038 * stretch * z + 0.026 * Math.sin(1.7 * y - 0.8 * x))
       points.push({ x, y, z, light, phase, u: 0, v: 0, depth: 0 })
     }
   }

@@ -36,6 +36,51 @@
 .canvas:active {
   cursor: grabbing;
 }
+.height {
+  width: min(100%, 560px);
+  justify-self: center;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  margin: 2px 0 6px;
+}
+.scale {
+  position: relative;
+  margin: 0 4px;
+  padding-top: 3px;
+  height: 34px;
+}
+.bar {
+  position: relative;
+  height: 10px;
+  border-radius: 4px;
+}
+.marker {
+  position: absolute;
+  top: -4px;
+  height: 18px;
+  width: 3px;
+  transform: translateX(-50%);
+  border-radius: 2px;
+  background-color: var(--ink);
+  box-shadow: 0 0 0 1.5px white;
+}
+.tick {
+  position: absolute;
+  top: 18px;
+  font: 500 11.5px/16px var(--mono);
+  transform: translateX(-50%);
+}
+.tick:nth-child(2) {
+  transform: none;
+}
+.tick:last-child {
+  transform: translateX(-100%);
+}
 .legend {
   composes: key from './Plot.module.css';
 }
@@ -52,6 +97,10 @@
   font-size: 13px;
 }
 @container (width < 440px) {
+  .height {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+  }
   .canvas {
     height: 268px;
   }

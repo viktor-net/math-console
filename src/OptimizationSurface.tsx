@@ -1,9 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { Button } from '@reon-iam/ui-kit/Button/Button'
 import { Pause, Play, RotateCcw } from 'lucide-react'
 import { fmt, Range } from './Controls'
 import { palette } from './Plot'
-import type { paths } from './math/search.ts'
+import { objective, type paths } from './math/search.ts'
+import { heightScale } from './surface/height.ts'
 import { createSurface } from './surface3d'
 import s from './OptimizationSurface.module.css'
 
@@ -14,6 +15,32 @@ type Props = {
 }
 
 const reducedMotion = '(prefers-reduced-motion: reduce)'
+const tracks = [palette[0], palette[2], palette[3]]
+const colors = { '--hooke': tracks[0], '--descent': tracks[1], '--newton': tracks[2] } as CSSProperties
+
+function HeightLegend({ section, z }: { section: boolean; z: number }) {
+  const { gradient, position, ticks, max } = heightScale(section)
+  const point = section ? 'Высота сечения' : 'Высота текущей точки'
+  return (
+    <div
+      className={s.height}
+      role="img"
+      aria-label={`Высота z. От тёмно-синего при −1,265625 через бирюзовый при нуле до красного при ${fmt(max)}. ${point} ${fmt(z)}.`}
+    >
+      <span>Высота z</span>
+      <div className={s.scale}>
+        <div className={s.bar} style={{ background: gradient }}>
+          <span className={s.marker} style={{ left: position(z) * 100 + '%' }} />
+        </div>
+        {ticks.map(({ z: value, offset }) => (
+          <span key={value} className={s.tick} style={{ left: offset * 100 + '%' }}>
+            {fmt(value)}
+          </span>
+        ))}
+      </div>
+    </div>
+  )
+}
 
 export function OptimizationSurface({ results, chosen, step }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -67,7 +94,7 @@ export function OptimizationSurface({ results, chosen, step }: Props) {
             aria-label={animationLabel}
             onClick={() => setAnimated(!animated)}
           >
-            {animated ? <Pause /> : <Play />}
+            {animated ? <Pause /> : <Play />} Перелив
           </Button>
           <Button
             title="Исходный ракурс"
@@ -83,6 +110,7 @@ export function OptimizationSurface({ results, chosen, step }: Props) {
       </div>
       <canvas
         ref={canvas}
+        style={colors}
         className={s.canvas}
         tabIndex={0}
         role="img"
@@ -97,6 +125,7 @@ export function OptimizationSurface({ results, chosen, step }: Props) {
         aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Home"
         aria-description="Стрелки поворачивают поверхность. Клавиша Home возвращает исходный ракурс."
       />
+      <HeightLegend section={section} z={section ? level : objective(results[chosen].path[step])} />
       {section ? (
         <div className={s.section}>
           <Range
@@ -116,7 +145,7 @@ export function OptimizationSurface({ results, chosen, step }: Props) {
               <svg width="22" height="8" aria-hidden="true">
                 <path
                   d="M2 4H20"
-                  stroke={palette[[0, 2, 3][i]]}
+                  stroke={tracks[i]}
                   strokeWidth={i === chosen ? 3 : 2}
                   strokeDasharray={i === 0 ? '4 3' : undefined}
                   strokeLinecap="round"

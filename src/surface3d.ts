@@ -87,11 +87,11 @@ export function createSurface(canvas: HTMLCanvasElement, options: SurfaceOptions
       dirty = false
     }
     if (!w || !h) return
-    const running = options.animated && !drag
+    const running = options.animated
     if (running && last) elapsed += min(100, now - last) / 1000
     last = running ? now : 0
     paint(ctx, buffer.tint(elapsed), w, h, view, mesh, panX, panY, options, series, dark)
-    if (running) timer = window.setTimeout(() => schedule(false), 34)
+    if (running) timer = window.setTimeout(() => schedule(false), 24)
   }
   function schedule(full = true) {
     dirty = dirty || full
@@ -161,7 +161,6 @@ export function createSurface(canvas: HTMLCanvasElement, options: SurfaceOptions
       radial: options.top && hypot(x - w / 2, y - h / 2) > min(w, h) * 0.16,
     }
     canvas.setPointerCapture(e.pointerId)
-    clearTimeout(timer)
   }
   function rotate(e: PointerEvent) {
     if (!drag || drag.id !== e.pointerId) return
@@ -197,7 +196,6 @@ export function createSurface(canvas: HTMLCanvasElement, options: SurfaceOptions
     drag = null
     if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id)
     pose.yaw %= 2 * PI
-    last = 0
     schedule(moved)
   }
   function resetView() {

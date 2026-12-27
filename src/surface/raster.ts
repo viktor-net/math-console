@@ -1,20 +1,6 @@
-import { clamp as clip, mix, size, minimum, type Mesh, type Vertex, type View } from './geometry.ts'
+import { clamp as clip, mix, size, type Mesh, type Vertex, type View } from './geometry.ts'
+import { heightColor } from './height.ts'
 const { abs, min, max, hypot, round } = Math
-
-// Цвет зависит от высоты. Для блика сохраняем фазу в координатах поверхности,
-// чтобы при повороте он оставался на том же участке сетки.
-const stops = [
-  [42, 51, 169],
-  [48, 107, 225],
-  [24, 169, 196],
-  [94, 112, 235],
-  [156, 109, 245],
-]
-const colors = Array.from({ length: 1025 }, (_, i) => {
-  const t = (4 * Math.log1p((i / 1024) * 8)) / Math.log(9),
-    k = Math.min(3, Math.floor(t))
-  return stops[k].map((c, j) => mix(c, stops[k + 1][j], t - k))
-})
 
 export function raster(width: number, height: number) {
   const layer = document.createElement('canvas')
@@ -25,7 +11,7 @@ export function raster(width: number, height: number) {
   const phase = new Uint8Array(zbuf.length)
   const pix = new Uint8ClampedArray(zbuf.length * 4)
   const frame = pen.createImageData(width, height)
-  const rgb = new Int16Array(256 * 3)
+  const light = new Int16Array(256)
   function shade(
     mesh: Mesh,
     view: View,
@@ -90,17 +76,16 @@ export function raster(width: number, height: number) {
             z = a.z + i * fx + j * fy
           const lam = a.light + i * (b.light - a.light) + j * (c.light - a.light)
 
-          const q = clip((z - minimum) / (section ? 3.72 : 22.27))
-          const base = colors[round(1024 * q)]
+          const base = heightColor(z)
           const across = abs(u - round(u * grid) / grid) / xwidth
           const along = abs(v - (round((v * grid) / 1.5) * 1.5) / grid) / ywidth
           const height = abs(z - round(z / iso) * iso) / fwidth
           const net = clip(0.78 - min(across, along))
           const contour = clip(1.04 - height) * min(1, iso / (5 * fwidth))
-          const lit = clip(lam * 0.095 + net * 0.42 + contour * 0.5)
-          const shade = clip(0.26 - 0.31 * lam + (det > 0 ? 0.11 : 0))
+          const lit = clip(lam * 0.05 + net * 0.39 + contour * 0.46)
+          const shade = clip(0.21 - 0.27 * lam + (det > 0 ? 0.09 : 0))
           for (let ch = 0; ch < 3; ch++) pix[k * 4 + ch] = mix(base[ch] * (1 - shade), 255, lit)
-          pix[k * 4 + 3] = (det > 0 ? 115 : section ? 179 : 192) + (dark ? 12 : 0)
+          pix[k * 4 + 3] = (det > 0 ? 142 : section ? 206 : 215) + (dark ? 12 : 0)
           phase[k] = round(a.phase + i * (b.phase - a.phase) + j * (c.phase - a.phase))
         }
       }
@@ -114,24 +99,24 @@ export function raster(width: number, height: number) {
       }
     frame.data.set(pix)
   }
-  // Меняем только оттенок. Геометрию, сетку и глубину рассчитываем при смене ракурса.
+  // Блик проходит вдоль поверхности за восемь секунд. Он меняет только
+  // освещённость, сохраняя цветовую шкалу высот.
   function tint(time: number) {
+    const shift = (2 * Math.PI * time) / 8
     for (let i = 0; i < 256; i++) {
       const a = (i * Math.PI) / 128
-      const blue = Math.cos(a - time * 0.4)
-      const violet = Math.sin(a * 2 + time * 0.28)
-      rgb[3 * i] = round(28 * blue + 11 * violet)
-      rgb[3 * i + 1] = round(-18 * blue + 15 * violet)
-      rgb[3 * i + 2] = round(10 + 11 * blue + 5 * violet)
+      const wave = a - shift + 1.1
+      const gleam = (0.5 + 0.5 * Math.cos(wave)) ** 8
+      light[i] = round(54 * gleam + 6 * Math.sin(2 * a + shift / 2) - 8)
     }
     const out = frame.data
     for (let k = 0; k < phase.length; k++) {
       const j = k * 4
       if (!pix[j + 3]) continue
-      const i = phase[k] * 3
-      out[j] = pix[j] + rgb[i]
-      out[j + 1] = pix[j + 1] + rgb[i + 1]
-      out[j + 2] = pix[j + 2] + rgb[i + 2]
+      const shine = light[phase[k]]
+      out[j] = pix[j] + shine
+      out[j + 1] = pix[j + 1] + shine
+      out[j + 2] = pix[j + 2] + shine
     }
     pen.putImageData(frame, 0, 0)
     return layer
