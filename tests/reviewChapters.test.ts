@@ -1,0 +1,32 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import katex from 'katex'
+import { reviewChapters } from '../src/course/reviews.ts'
+import { questions, reviewGuides } from '../src/course/reviewSources.ts'
+import { exercises, reviewSheets } from '../src/course/reviewTasks.ts'
+
+test('Задачи по 23 темам программы', () => {
+  const ids = reviewChapters.flatMap((c) => [...c.topics])
+  assert.equal(ids.length, 23)
+  assert.deepEqual(Object.keys(exercises).sort(), [...ids].sort())
+  assert.equal(new Set(Object.values(exercises).map((e) => e.task)).size, ids.length)
+  for (const chapter of reviewChapters) {
+    const { questions: numbers, lectures, books } = reviewGuides[chapter.key]
+    assert.ok(numbers.length && numbers.every((n) => n >= 1 && n <= 25 && questions[n]))
+    assert.ok(books.length && books.every((b) => b.trim()))
+    assert.ok(lectures.length && lectures.every((n) => n >= 1 && n <= 12))
+    assert.deepEqual(reviewSheets(chapter).flat(), [...chapter.topics])
+    for (const page of reviewSheets(chapter)) assert.ok(page.length >= 2 && page.length <= 3)
+  }
+  for (const { title, task, steps, check, answer } of Object.values(exercises)) {
+    assert.ok(steps.length >= 2 && check !== answer, title)
+    for (const value of [title, task, ...steps, check, answer]) {
+      assert.ok(value.trim(), title)
+      const sections = value.split('$')
+      assert.equal(sections.length % 2, 1, title)
+      for (let i = 1; i < sections.length; i += 2) {
+        katex.renderToString(sections[i], { throwOnError: true, strict: false })
+      }
+    }
+  }
+})

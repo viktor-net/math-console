@@ -5,6 +5,7 @@ import { chapterGuides } from '../src/course/chapterGuides.ts'
 import { connections } from '../src/course/connections.ts'
 import { findNotation } from '../src/course/notation/search.ts'
 import { chapterFiles } from '../src/course/originals.ts'
+import { reviewFiles } from '../src/course/reviewSources.ts'
 import { dialogTitles, modes, notationTabs, sourceTabs } from '../src/dialogTabs.ts'
 
 test('Короткие подписи вкладок модальных окон', () => {
@@ -13,6 +14,7 @@ test('Короткие подписи вкладок модальных окон
     ...Object.values(modes),
     ...notationTabs.map((tab) => tab.label),
     ...chapterFiles(1).map((file) => file.title),
+    ...reviewFiles.map((file) => file.title),
     ...sourceTabs('constraints').map((tab) => tab.label),
     ...connections.map((topic) => topic.tabTitle),
   ]
