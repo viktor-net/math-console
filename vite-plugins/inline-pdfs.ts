@@ -7,14 +7,19 @@ const VIRTUAL_ID = 'virtual:pdf-data'
 const RESOLVED_ID = '\0' + VIRTUAL_ID
 
 export function inlinePdfs(publicDir = 'public/materials'): Plugin {
+  let printing = false
   return {
     name: 'inline-pdfs',
+    configResolved(config) {
+      printing = config.mode === 'print'
+    },
     resolveId(id) {
       if (id === VIRTUAL_ID) return RESOLVED_ID
       return null
     },
     load(id) {
       if (id !== RESOLVED_ID) return null
+      if (printing) return 'export default {}'
 
       let names: string[] = []
       try {

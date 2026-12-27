@@ -1,0 +1,160 @@
+/* Только для отдельного входа print.html. Поля совпадают с координатами ссылок в оглавлении. */
+@page course {
+  size: A4;
+  margin: 14mm 12mm 17mm;
+  @bottom-left {
+    font:
+      8pt Manrope,
+      sans-serif;
+    color: #52647a;
+  }
+  /* Пустой колонтитул убирает дату браузера, сохраняя поля для оглавления. */
+  @top-left {
+    content: '';
+  }
+  @bottom-right {
+    content: none;
+  }
+}
+:global(html) {
+  font-size: 14px;
+  page: course;
+}
+.book {
+  width: 185mm;
+  font-size: 10.5pt;
+  color: #233750;
+  print-color-adjust: exact;
+}
+.book * {
+  animation: none !important;
+  transition: none !important;
+}
+.book [data-reading] {
+  font-size: 10.5pt;
+  line-height: 1.48;
+  color: #293d55;
+}
+.book h1 {
+  margin: 0 0 6mm;
+  font-size: 20pt;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+}
+.book header:has(h1) {
+  display: block;
+  margin: 0;
+}
+.label {
+  border-top: 2px solid #3263a1;
+  padding: 3mm 0 2mm;
+  color: #345990;
+  font-weight: 750;
+  font-size: 9pt;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.book :is(h1, h2, h3, h4, figcaption, thead) {
+  break-after: avoid;
+}
+.book :is(h1, h2, h3, h4, article figure, tr, [data-line], :global(.katex-display)) {
+  break-inside: avoid;
+}
+.book [data-reading] table {
+  display: table;
+  font-size: 0.89em;
+}
+.book [data-reading] :is(th, td) {
+  padding: 0.35em 0.5em;
+}
+.book :is(pre, table, :global(.katex-display)) {
+  overflow: visible;
+}
+.book :global(.katex-mathml),
+.book :is(button, input, details):not(td button) {
+  display: none;
+}
+.book pre {
+  padding-block: 4px;
+  font-size: 8.3pt;
+  line-height: 1.35;
+}
+.book pre code > span {
+  min-height: 1.35em;
+}
+.book :is(figure, [data-reading] figure) {
+  margin: 0.75em auto;
+}
+.lab > p {
+  margin: -2mm 0 5mm;
+  color: var(--muted);
+}
+.lab [data-experiment] + [data-experiment] {
+  break-before: page;
+}
+.lab [data-experiment] > h2 {
+  font-size: 14pt;
+  margin: 0 0 4mm;
+  color: #285d9c;
+}
+.lab section section,
+.lab section:has(> div > h2) {
+  padding: 12px 18px;
+  gap: 10px;
+  margin: 10px 0;
+}
+.lab :is(th, td) {
+  padding: 4px 6px;
+}
+.lab td button {
+  font-size: 10px;
+}
+.lab section > div:has(> table) {
+  margin: 0;
+  break-inside: avoid;
+}
+.lab section:has(> h3 + div > table) {
+  display: block;
+  break-inside: auto;
+}
+.lab section > h3 {
+  margin: 1em 0 0.25em;
+}
+.lab p {
+  line-height: 1.45;
+}
+.contents h1 {
+  font-size: 24pt;
+  margin-bottom: 4mm;
+}
+.contents h2 {
+  font-size: 13pt;
+  font-weight: 750;
+  margin: 4mm 0 1.5mm;
+  color: #345990;
+}
+.row {
+  border-bottom: 1px solid #dfe5eb;
+  padding: 1.3mm 0;
+  line-height: 1.4;
+}
+.row[data-page] {
+  display: flex;
+  justify-content: space-between;
+}
+.row strong {
+  font-variant-numeric: tabular-nums;
+  color: #214f8d;
+}
+.numbers {
+  display: flex;
+  gap: 0 11px;
+  flex-wrap: wrap;
+  font-size: 8.5pt;
+  color: #445a70;
+}
+.contents p {
+  margin-top: 5mm;
+  color: #52647a;
+  font-size: 9pt;
+}
