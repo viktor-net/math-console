@@ -1321,7 +1321,7 @@ test('Панели лекций и словаря выровнены', async () 
     const root = pathToFileURL('dist/index.html').href
     const positions = new Map<number, number[]>()
     for (const [route, name] of [
-      ['l2', 'Материалы главы'],
+      ['l2/sources', 'Материалы главы'],
       ['notation', 'Обозначения'],
     ]) {
       await page.goto(root + '#/' + route)
@@ -1331,10 +1331,15 @@ test('Панели лекций и словаря выровнены', async () 
       for (const width of [320, 768, 1366, 1920]) {
         await page.setViewportSize({ width, height: 900 })
         await page.locator('aside nav').waitFor({ state: width <= 960 ? 'hidden' : 'visible' })
-        const { x, y, height } = (await tabs.boundingBox())!
+        // Слева в широкой шапке главы стоят документы, на телефоне — вкладки главы.
+        const first =
+          route === 'l2/sources' && width >= 768
+            ? page.getByRole('radiogroup', { name: 'Документ', exact: true })
+            : tabs
+        const { x, y, height } = (await first.boundingBox())!
         const position = [x, y]
         if (width >= 768) position.push(height)
-        if (route === 'l2') positions.set(width, position)
+        if (route === 'l2/sources') positions.set(width, position)
         else assert.deepEqual(position, positions.get(width), name + ' ' + width)
       }
     }
@@ -1388,6 +1393,11 @@ test('Шапки глав сохраняют положение вкладок �
               (s) => s.clientWidth,
             )
             const nav = h.querySelector('nav')!
+            const navBox = nav.getBoundingClientRect()
+            const docs = [
+              ...h.querySelectorAll('[role="radiogroup"][aria-label="Документ"], summary'),
+            ].find((el) => el.clientWidth)?.getBoundingClientRect()
+            const actions = h.querySelector('[aria-label="Действия главы"]')!.getBoundingClientRect()
             const labels = [...nav.querySelectorAll('label')]
             const active = nav.querySelector('input:checked')!.closest('label')!.getBoundingClientRect()
             const plate = nav.querySelector('[role="radiogroup"] > span')!.getBoundingClientRect()
@@ -1397,8 +1407,12 @@ test('Шапки глав сохраняют положение вкладок �
               navFits: nav.scrollWidth <= nav.clientWidth + 1,
               aligned: Math.abs(plate.top - active.top) < 1 && Math.abs(plate.height - active.height) < 1,
               height: box.height,
-              navLeft: nav.getBoundingClientRect().left - box.left,
-              navTop: nav.getBoundingClientRect().top - box.top,
+              navLeft: navBox.left - box.left,
+              navTop: navBox.top - box.top,
+              docsLeft: docs && docs.left - box.left,
+              docsBeforeNav: docs && docs.right < navBox.left && docs.top < navBox.bottom,
+              docsBelowNav: docs && docs.top >= navBox.bottom,
+              actionsFit: actions.top >= navBox.bottom || actions.left >= navBox.right,
               fits: h.scrollWidth <= h.clientWidth + 1,
               pads: tabs.flatMap((s) => {
                 const css = getComputedStyle(s)
@@ -1421,18 +1435,29 @@ test('Шапки глав сохраняют положение вкладок �
           assert.equal(layout.rows, width <= 390 && n !== 12 ? 2 : 1, where)
           assert.ok(layout.aligned, where)
           assert.ok(layout.fits, where)
-          assert.equal(layout.navLeft, 0, where)
+          assert.ok(layout.actionsFit, where)
+          if (width <= 390) assert.equal(layout.navLeft, 0, where)
+          if (mode === 'sources' && n !== 12) {
+            assert.equal(layout.docsLeft, 0, where)
+            assert.ok(width >= 768 ? layout.docsBeforeNav : layout.docsBelowNav, where)
+          } else assert.equal(layout.docsLeft, undefined, where)
           assert.equal(layout.navTop, 0, where)
           if (width >= 1280) assert.equal(layout.height, sample.height, where)
-          if (width >= 1536 && page.url().endsWith('#/l1/sources')) {
-            assert.equal(layout.pads.length, 14, 'У всех семи вкладок видны оба боковых отступа')
+          if (width >= 1366 && mode === 'sources' && n !== 12) {
+            const expected = chapterFiles(n).map((file) => file.title)
+            const docs = header.getByRole('radiogroup', { name: 'Документ', exact: true })
+            const names = await docs.getByRole('radio').evaluateAll((buttons) =>
+              buttons.map((button) => button.getAttribute('aria-label')),
+            )
+            assert.deepEqual(names, expected, where)
+            assert.equal(layout.pads.length, 2 * (layout.tabCount + expected.length), where)
           }
           assert.ok(layout.pads.length && Math.min(...layout.pads) >= 8, where)
           assert.equal(new Set(layout.pads).size, 1, where)
           for (const { name, rect, fits } of layout.items) {
             assert.ok(fits, where + ' ' + name)
-            // На телефоне вкладки делят ширину поровну, действия зависят лишь от числа рядов.
-            const group: number = width <= 390 && name.includes(':') ? layout.tabCount : layout.rows
+            // При смене режима в главе место под документы остаётся свободным.
+            const group: number = name === 'Печать всей главы' ? layout.rows : layout.tabCount
             const key = `${width} ${group} ${name}`
             if (positions.has(key)) assert.deepEqual(rect, positions.get(key), where + ' ' + name)
             else positions.set(key, rect)
