@@ -2,12 +2,12 @@ import { useState } from 'react'
 import { SearchField } from '@reon-iam/ui-kit/SearchField'
 import { ShimmerHint } from '@reon-iam/ui-kit/ShimmerHint'
 import { SingleChoiceFilter } from '@reon-iam/ui-kit/controls'
-import { Check } from 'lucide-react'
-import { chapters, link } from '../../chapters'
+import { chapters } from '../../chapters'
 import { bookMode } from '../../print/bookMode'
 import { MaterialRow } from '../components/Blocks'
-import { exam, selectTopics, type Coverage, type ExamTopic } from '../exam'
+import { exam, selectTopics } from '../exam'
 import { GENERAL_MATERIALS } from '../materials'
+import { LegendDialog, TopicLegend, TopicList, type Explanation } from './ExamTopics'
 import { TopicConnections } from './TopicConnections'
 import styles from './Roadmap.module.css'
 
@@ -20,12 +20,6 @@ const mapMaterials = [
   },
 ]
 
-const labels = {
-  covered: 'В лекциях',
-  partial: 'Частично',
-  review: 'В обзоре',
-  special: 'Специальная часть',
-}
 const options = [
   { key: '0', label: 'Все разделы' },
   ...exam.map((s) => ({
@@ -35,38 +29,9 @@ const options = [
   })),
 ]
 
-function Mark({ state, inLegend = false }: { state: Coverage; inLegend?: boolean }) {
-  return (
-    <span className={`${styles.mark} ${styles[state]}`} aria-hidden="true">
-      {!inLegend && (state === 'covered' || state === 'partial') && (
-        <Check size={11} strokeWidth={3.5} />
-      )}
-    </span>
-  )
-}
-
-function TopicList({ items }: { items: ExamTopic[] }) {
-  return (
-    <ul className={styles.topics}>
-      {items.map((t) => (
-        <li key={t.id}>
-          <a
-            href={t.lesson ? link(t.lesson) : `#/exam/${t.review}`}
-            title={t.lesson ? `Открыть лекцию ${t.lesson}` : 'Открыть тему в обзоре'}
-            aria-label={`${t.text}. ${labels[t.coverage]}${t.lesson ? ', лекция ' + t.lesson : ''}`}
-          >
-            <Mark state={t.coverage} />
-            <span className={styles.topicText}>{t.text}</span>
-            {t.lesson && <span className={styles.topicLink}>Л{t.lesson}</span>}
-          </a>
-        </li>
-      ))}
-    </ul>
-  )
-}
-
 export default function Roadmap() {
   const [query, search] = useState('')
+  const [explanation, explain] = useState<Explanation | null>(null)
   const [section, select] = useState('0')
   const { sections, count } = selectTopics(chapters, query, Number(section))
   const filter = options[Number(section)].label
@@ -80,14 +45,7 @@ export default function Roadmap() {
       >
         <div className={styles.toolbar}>
           <div className={styles.filters}>
-            <div className={styles.legend}>
-              {(Object.keys(labels) as Coverage[]).map((state) => (
-                <span key={state}>
-                  <Mark state={state} inLegend />
-                  {labels[state]}
-                </span>
-              ))}
-            </div>
+            <TopicLegend explain={explain} />
             <SingleChoiceFilter
               groupLabel="Раздел программы экзамена"
               triggerLabel={'Раздел программы экзамена — ' + filter}
@@ -136,7 +94,7 @@ export default function Roadmap() {
               {s.blocks.map((block) => (
                 <div key={block.title} className={styles.block}>
                   <h4>{block.title}</h4>
-                  <TopicList items={block.topics} />
+                  <TopicList items={block.topics} explain={explain} />
                 </div>
               ))}
             </section>
@@ -144,6 +102,7 @@ export default function Roadmap() {
         </div>
       </section>
 
+      {explanation && <LegendDialog selection={explanation} close={() => explain(null)} />}
       <TopicConnections />
     </>
   )

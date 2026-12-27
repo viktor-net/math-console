@@ -9,13 +9,13 @@ const chapters = Array.from({ length: 12 }, (_, i) => ({
   title: i === 11 ? 'Модели экономических систем' : '',
 }))
 
-test('Карта показывает четыре раздела и все 38 тем по одному разу', () => {
+test('Карта показывает четыре раздела без повторов тем', () => {
   const { count, sections } = selectTopics(chapters, '')
   assert.deepEqual(
     sections.map((s) => s.n),
     [1, 2, 3, 4],
   )
-  assert.equal(count, 38)
+  assert.equal(count, 43)
   const ids = sections.flatMap((s) => s.blocks.flatMap((b) => b.topics.map((t) => t.id)))
   assert.equal(new Set(ids).size, count)
   assert.deepEqual(
@@ -27,15 +27,21 @@ test('Карта показывает четыре раздела и все 38 �
 test('Номера лекций идут по порядку внутри каждого раздела', () => {
   const { sections } = selectTopics(chapters, '')
   const numbers = sections.map((s) => s.blocks.flatMap((b) => b.topics.flatMap((t) => t.lesson ?? [])))
-  assert.deepEqual(numbers, [[1, 1, 1, 1, 2, 2, 3, 4, 12], [5, 5, 5, 6, 6, 7, 8, 9, 10], [11], []])
+  assert.deepEqual(numbers, [[1, 1, 1, 1, 2, 2, 3, 4, 12], [5, 5, 6, 6, 7, 8, 9, 10], [11], []])
 })
 
-test('Охват тем задан программой', () => {
+test('Цвет различает лекции, самостоятельные разборы, пробелы и специальную часть', () => {
   const ids = (state: string) => topics.filter((t) => t.coverage === state).map((t) => t.id)
-  assert.deepEqual(ids('partial'), ['2b', '2f'])
-  assert.equal(ids('covered').length, 17)
-  assert.equal(ids('review').length, 12)
+  assert.deepEqual(ids('missing'), ['3h', '3i'])
+  assert.equal(ids('covered').length, 18)
+  assert.equal(ids('independent').length, 16)
   assert.equal(ids('special').length, 7)
+  for (const topic of topics) {
+    assert.equal(Boolean(topic.lesson), topic.coverage === 'covered', topic.text)
+    assert.equal(Boolean(topic.gap), topic.coverage === 'missing', topic.text)
+    assert.equal(Boolean(topic.review), ['independent', 'special'].includes(topic.coverage), topic.text)
+    assert.equal(topic.section === 4, topic.coverage === 'special', topic.text)
+  }
   const special = selectTopics(chapters, '', 4)
   assert.equal(special.sections.length, 1)
   assert.deepEqual(
@@ -53,16 +59,34 @@ test('Обзор повторяет порядок разделов програ
   )
 
   const links = [...sections[0][2].matchAll(/href="#\/l(\d+)"/g)].map((m) => Number(m[1]))
-  const lessons = exam[0].blocks.flatMap((b) => b.topics.map((t) => t.lesson))
+  const lessons = exam[0].blocks.flatMap((b) => b.topics.flatMap((t) => t.lesson ?? []))
   assert.deepEqual(new Set(links), new Set(lessons))
 })
 
 test('Темы обзора ведут к существующим подразделам', () => {
   const source = readFileSync('src/course/pages/ExamRest.tsx', 'utf8')
   const ids = [...source.matchAll(/<Sub id="([^"]+)"/g)].map((m) => m[1])
-  for (const t of topics.filter((t) => !t.lesson)) {
+  for (const t of topics.filter((t) => t.review)) {
     assert.equal(ids.filter((id) => id === t.review).length, 1, t.text)
   }
+})
+
+test('Поиск и ссылки различают темы лекций и самостоятельные дополнения', () => {
+  for (const [word, target, chapter] of [
+    ['Холецкого', 'cholesky', 5],
+    ['сплайны', 'splines', 6],
+    ['корреляционная', 'correlation', 3],
+    ['правдоподобия', 'estimation', 4],
+  ] as const) {
+    const result = selectTopics(chapters, word)
+    assert.equal(result.count, 1)
+    const topic = result.sections[0].blocks[0].topics[0]
+    assert.equal(topic.coverage, 'independent')
+    assert.equal(topic.review, target)
+    assert.equal(selectTopics(chapters, 'л' + chapter + ' ' + word).count, 0)
+  }
+  assert.equal(selectTopics(chapters, 'Л6 Лагранжу Ньютону').count, 1)
+  assert.equal(selectTopics(chapters, 'Л5 Гаусса').count, 1)
 })
 
 test('Номер лекции отделяет Л1 от Л10, Л11 и Л12', () => {
@@ -87,6 +111,6 @@ test('Поиск учитывает раздел, тему и название �
   assert.equal(selectTopics(chapters, 'нет такой темы').count, 0)
   assert.deepEqual(
     exam.map((s) => selectTopics(chapters, '', s.n).count),
-    [9, 15, 7, 7],
+    [11, 16, 9, 7],
   )
 })

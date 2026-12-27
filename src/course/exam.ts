@@ -1,6 +1,8 @@
+// У пункта есть либо разбор в главе, либо самостоятельный разбор, либо описание пробела.
 type Topic = { id: string; text: string } & (
-  | { lesson: number; partial?: boolean; review?: never }
-  | { lesson?: never; partial?: never; review: string }
+  | { lesson: number; review?: never; gap?: never }
+  | { lesson?: never; review: string; gap?: never }
+  | { lesson?: never; review?: never; gap: string }
 )
 type Block = { title: string; topics: Topic[] }
 type ExamSection = { n: number; title: string; blocks: Block[] }
@@ -31,10 +33,12 @@ export const exam: ExamSection[] = [
         topics: [
           {
             id: '1g',
-            text: 'Случайные величины, M, D, корреляционная функция',
+            text: 'Случайные величины, математическое ожидание и дисперсия',
             lesson: 3,
           },
-          { id: '1i', text: 'Оценка параметров, проверка гипотез', lesson: 4 },
+          { id: '1j', text: 'Корреляционная функция случайного процесса', review: 'correlation' },
+          { id: '1i', text: 'Оценка параметров по выборке и проверка гипотез', lesson: 4 },
+          { id: '1k', text: 'Метод моментов и метод максимального правдоподобия', review: 'estimation' },
           { id: '1h', text: 'Случайные процессы, марковские цепи', lesson: 12 },
         ],
       },
@@ -48,14 +52,15 @@ export const exam: ExamSection[] = [
         title: 'Линейная алгебра',
         topics: [
           { id: '2a', text: 'Метод Гаусса, LU-разложение', lesson: 5 },
-          { id: '2b', text: 'Метод Холецкого', lesson: 5, partial: true },
+          { id: '2b', text: 'Метод Холецкого', review: 'cholesky' },
           { id: '2c', text: 'Итерационные методы для СЛАУ', lesson: 5 },
         ],
       },
       {
         title: 'Приближение функций и интегрирование',
         topics: [
-          { id: '2f', text: 'Интерполяция по Лагранжу и Ньютону, сплайны', lesson: 6, partial: true },
+          { id: '2f', text: 'Интерполяция по Лагранжу и Ньютону', lesson: 6 },
+          { id: '2s', text: 'Кубические интерполяционные сплайны', review: 'splines' },
           { id: '2g', text: 'Метод наименьших квадратов', lesson: 6 },
           { id: '2m', text: 'Численное дифференцирование', review: 'quadrature' },
           { id: '2h', text: 'Квадратуры Ньютона–Котеса и Гаусса', review: 'quadrature' },
@@ -86,8 +91,8 @@ export const exam: ExamSection[] = [
       {
         title: 'Оптимизация',
         topics: [
-          { id: '2n', text: 'Одномерный поиск и выбор длины шага', lesson: 8 },
-          { id: '2p', text: 'Градиентный спуск и метод Ньютона', lesson: 9 },
+          { id: '2n', text: 'Одномерный поиск', lesson: 8 },
+          { id: '2p', text: 'Градиентный спуск, выбор длины шага и метод Ньютона', lesson: 9 },
           { id: '2q', text: 'Квазиньютоновские методы', review: 'optimization' },
           { id: '2k', text: 'Штрафные функции и множители Лагранжа', lesson: 10 },
         ],
@@ -102,7 +107,21 @@ export const exam: ExamSection[] = [
         title: 'Методология',
         topics: [
           { id: '3a', text: 'Математическая и компьютерная модели, этапы', lesson: 11 },
-          { id: '3b', text: 'Законы сохранения и определяющие уравнения', review: 'conservation' },
+          {
+            id: '3b',
+            text: 'Законы сохранения массы и энергии, определяющие уравнения',
+            review: 'conservation',
+          },
+          {
+            id: '3h',
+            text: 'Закон сохранения импульса в механике сплошных сред',
+            gap: 'В обзоре разобраны балансы массы и энергии. Вывод уравнения движения из баланса импульса пока отсутствует.',
+          },
+          {
+            id: '3i',
+            text: 'Законы сохранения в электродинамике',
+            gap: 'В разделе 3 программы отдельно названа электродинамика. В обзоре пока нет примера применения законов сохранения к электромагнитному полю.',
+          },
           { id: '3c', text: 'Иерархия моделей, линеаризация', review: 'inverse' },
           { id: '3d', text: 'Обратные задачи, идентификация', review: 'inverse' },
         ],
@@ -150,19 +169,19 @@ export const exam: ExamSection[] = [
   },
 ]
 
-export type Coverage = 'covered' | 'partial' | 'review' | 'special'
+export type Coverage = 'covered' | 'independent' | 'missing' | 'special'
 
 function coverage(topic: Topic, section: number): Coverage {
   if (section === 4) return 'special'
-  if (!topic.lesson) return 'review'
-  return topic.partial ? 'partial' : 'covered'
+  if (topic.lesson) return 'covered'
+  return topic.review ? 'independent' : 'missing'
 }
 
 const program = exam.map((s) => ({
   ...s,
   blocks: s.blocks.map((b) => ({
     ...b,
-    topics: b.topics.map((t) => ({ ...t, coverage: coverage(t, s.n) })),
+    topics: b.topics.map((t) => ({ ...t, section: s.n, coverage: coverage(t, s.n) })),
   })),
 }))
 
