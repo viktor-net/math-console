@@ -603,6 +603,29 @@ test('Статика', () => {
   }
 })
 
+test('Общие обозначения', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' })
+    await page.goto(pathToFileURL('dist/index.html').href + '#/notation')
+    const search = page.getByRole('searchbox', { name: 'Поиск по словарю' })
+    await search.fill('↔')
+    const row = page.locator('main tbody tr')
+    assert.equal(await row.count(), 1)
+    assert.equal(await row.locator('code[data-lang="cs"]').innerText(), 'a == b')
+    assert.equal(await row.locator('code[data-lang="sql"]').innerText(), 'a = b')
+    await search.fill('лекция 10 Ψᵣ')
+    await page.getByText(/Ничего не найдено/).waitFor()
+    await page.getByText('Весь словарь', { exact: true }).click()
+    await row.filter({ hasText: /штраф/ }).first().waitFor()
+    assert.equal(await search.inputValue(), 'лекция 10 Ψᵣ')
+    await page.locator('header').getByText('Общие', { exact: true }).click()
+    assert.equal(await row.count(), 0)
+  } finally {
+    await browser.close()
+  }
+})
+
 test('Словарь показывает примеры и типы без переключателей', async () => {
   const browser = await openBrowser()
   try {

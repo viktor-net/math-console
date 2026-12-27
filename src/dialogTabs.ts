@@ -12,6 +12,11 @@ export const modes = {
   lab: 'Расчёт',
 }
 
+export const notationTabs = [
+  { key: 'base', label: 'Общие' },
+  { key: 'all', label: 'Весь словарь' },
+]
+
 export function sourceTabs(file: string) {
   return [
     { label: 'Модуль', filename: file + '.ts' },

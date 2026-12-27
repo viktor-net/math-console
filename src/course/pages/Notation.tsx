@@ -1,9 +1,11 @@
 import { SearchField } from '@reon-iam/ui-kit/SearchField'
-import { SingleChoiceFilter } from '@reon-iam/ui-kit/controls'
+import { SegmentedControl, SingleChoiceFilter } from '@reon-iam/ui-kit/controls'
 import { TableHead, TableColumn, TableBody } from '@reon-iam/ui-kit/DataTable/TableParts'
 import { Fragment, useState } from 'react'
 import { CodeBlock } from '../../CodeBlock'
 import { PrintButton } from '../../PrintButton'
+import { notationTabs } from '../../dialogTabs'
+import { bookMode } from '../../print/bookMode'
 import { Analogy, Example, Section } from '../components/Blocks'
 import { M, MB, tex } from '../components/Tex'
 import { Symbols } from '../Lesson'
@@ -122,19 +124,25 @@ function Signature({ example }: { example: CodeExample }) {
   )
 }
 
-export default function Notation({ title }: { title: string }) {
+type NotationProps = { title: string; chapter?: never } | { chapter: number; title?: never }
+
+export default function Notation({ title, chapter }: NotationProps) {
   const [query, search] = useState('')
   const [topic, select] = useState('')
-  const filtered = findNotation(query, topic)
+  const [tab, setTab] = useState(bookMode ? 'all' : 'base')
+  const scope = chapter ?? (tab === 'base' ? 'base' : undefined)
+  const localTopics = scope === undefined ? [] : findNotation('', '', scope).map(({ title }) => title)
+  const choices = scope === undefined ? filters : [
+    { ...filters[1], options: filters[1].options.filter(({ key }) => localTopics.includes(key)) },
+  ]
+  const filtered = findNotation(query, topic, scope)
   const label = filterLabels.get(topic) ?? 'Все разделы'
   const count = filtered.reduce((sum, g) => sum + g.rows.length, 0)
   const filtering = !!(query.trim() || topic)
 
-  return (
-    <>
-      <header className={`${a.head} ${styles.heading}`}>
-        <h1>{title}</h1>
+  const tools = (
         <div className={styles.searchGroup}>
+          {(scope === undefined || localTopics.length > 1) && (
           <div className={styles.sectionFilter}>
             <SingleChoiceFilter
               groupLabel="Раздел словаря"
@@ -143,10 +151,11 @@ export default function Notation({ title }: { title: string }) {
               value={topic}
               reserve={36}
               options={allTopics}
-              groups={filters}
+              groups={choices}
               onChange={select}
             />
           </div>
+          )}
           <div className={styles.search}>
             <SearchField
               label="Поиск по словарю"
@@ -166,16 +175,37 @@ export default function Notation({ title }: { title: string }) {
             {count}
           </span>
         </div>
-        <PrintButton chapter="notation" />
-      </header>
+  )
+  return (
+    <>
+      {chapter ? (
+        <div className={styles.chapterTools}>
+          {tools}
+          <a href="#/notation">Общие обозначения</a>
+        </div>
+      ) : (
+        <header className={`${a.head} ${styles.heading}`}>
+          <h1>{title}</h1>
+          <PrintButton chapter="notation" />
+          {!bookMode && (
+            <div className={styles.dictionaryTools}>
+              <div className={a.modes}>
+                <SegmentedControl ariaLabel="Обозначения" value={tab} options={notationTabs}
+                  onChange={(key) => { setTab(key); select('') }} />
+              </div>
+              {tools}
+            </div>
+          )}
+        </header>
+      )}
       <article data-reading="" className={a.reading}>
         {!filtered.length && (
-          <p role="status">Ничего не найдено. Проверьте запись или выберите «Все разделы».</p>
+          <p role="status">Ничего не найдено. {chapter ? 'Проверьте запись или откройте «Словарь нотации».' : tab === 'base' ? 'Попробуйте поиск во вкладке «Весь словарь».' : 'Проверьте запись или выберите «Все разделы».'}</p>
         )}
         {filtered.map((group) => (
-          <NotationTable key={group.title} group={group} />
+          <NotationTable key={group.title} group={group} references={!chapter} />
         ))}
-        {!filtering && (
+        {!chapter && !filtering && (
           <Section id="notation-guide" title="Разбор математической записи">
             <p>
               Значение символа зависит от раздела математики. В теории множеств <M>{tex`P(A)`}</M>{' '}
@@ -312,13 +342,13 @@ SELECT NOT EXISTS (
   )
 }
 
-function NotationTable({ group }: { group: Group }) {
+function NotationTable({ group, references }: { group: Group; references: boolean }) {
   const { code, types } = exampleColumns(group)
   const headings = ['Запись', 'Произносится', 'Смысл']
   if (code) headings.push('.NET · SQL')
   if (types) headings.push('Типы C#')
   return (
-    <Section title={group.title} aside={<References sources={group.sources} />}>
+    <Section title={group.title} aside={references && <References sources={group.sources} />}>
       <div className={styles.tableWrap}>
         <table className={styles.table} aria-label={group.title} data-columns={headings.length}>
           <TableHead>

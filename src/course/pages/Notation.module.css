@@ -109,7 +109,6 @@
 
 /* Не отдаём ширину всего столбца самой длинной формуле в разделе. */
 .table td.sym > span {
-  display: block;
   white-space: normal;
   text-wrap: balance;
   padding-block: 0.2em;
@@ -285,10 +284,29 @@
   margin-top: 5px;
 }
 
-header.heading {
+header.heading,
+.chapterTools {
   --count-size: 29px;
   --action-font-size: 13px;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.dictionaryTools,
+.chapterTools {
+  display: flex;
+  gap: 8px 18px;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+}
+.chapterTools {
+  margin-bottom: 12px;
+}
+.chapterTools a {
+  font-size: 14px;
+  color: var(--blue-deep);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .sectionFilter {
   composes: filters from './Roadmap.module.css';
@@ -312,19 +330,20 @@ header.heading {
 .count {
   composes: count from './Roadmap.module.css';
 }
-.heading .searchGroup {
-  justify-self: stretch;
-  justify-content: center;
+.heading .searchGroup,
+.chapterTools .searchGroup {
+  width: auto;
   gap: 8px;
 }
 @container (width < 790px) {
-  header.heading {
-    grid-template-columns: minmax(0, 1fr) auto;
+  .heading .searchGroup,
+  .chapterTools .searchGroup {
+    width: 100%;
   }
-  .heading .searchGroup {
-    grid-area: 2 / 1 / 3 / -1;
+  .searchGroup .search {
+    flex: 1;
   }
-  .heading .count {
+  .searchGroup .count {
     display: grid;
   }
 }
@@ -339,7 +358,11 @@ header.heading {
   }
 }
 @media print {
-  .heading .searchGroup {
+  .table td.sym > span {
+    display: block;
+  }
+  .heading .dictionaryTools,
+  .chapterTools {
     display: none;
   }
   .heading h1 {
