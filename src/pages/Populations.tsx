@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { Card, Stats, Fold, Note, Range, Tabs, Table, Csv, fmt, vector } from '../Controls'
+import { Card, Stats, Note, Range, Tabs, Table, Csv, fmt, vector } from '../Controls'
 import { Plot, type Curve } from '../Plot'
 import { competition, generations, predator } from '../math/populations.ts'
 import s from '../Layout.module.css'
@@ -91,7 +91,7 @@ function Discrete({ mode }: { mode: number }) {
           ][mode]
         }
       </Note>
-      <Fold title="Сравнение параметров">
+      <Card title="Сравнение параметров">
         <Table
           head={['abR'[mode], 'N₁', 'N₁₀₀', 'Мин. в конце', 'Макс. в конце', 'Повтор']}
           rows={samples.map((v) => {
@@ -106,7 +106,7 @@ function Discrete({ mode }: { mode: number }) {
             ]
           })}
         />
-      </Fold>
+      </Card>
     </>
   )
 }

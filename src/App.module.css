@@ -73,6 +73,25 @@
   width: min(100%, 2100px);
   padding-inline: clamp(12px, 1.15vw, 24px);
 }
+@media screen and (hover: hover) {
+  .main {
+    --hover-row: rgb(68 111 176 / 8%);
+    --hover-column: rgb(68 111 176 / 3%);
+  }
+  .main tr:hover {
+    --row-tint: var(--hover-row);
+  }
+  .main [data-hover-column] {
+    --column-tint: var(--hover-column);
+  }
+  /* Полупрозрачные слои сохраняют цвет шапки, выбранного шага и ячеек с результатами. */
+  .main tr:hover > *,
+  .main [data-hover-column] {
+    background-image:
+      linear-gradient(var(--row-tint, transparent) 0 0),
+      linear-gradient(var(--column-tint, transparent) 0 0);
+  }
+}
 .head {
   display: grid;
   grid-template-columns: minmax(0, max-content) max-content minmax(max-content, 1fr);

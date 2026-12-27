@@ -11,11 +11,13 @@
   scrollbar-width: thin;
   padding: 1px 2px 4px 0;
 }
+.tabs > [role='radiogroup'] {
+  overflow: clip;
+}
 .tabs label {
   font-size: 14px;
 }
 .tabs label:has(input:checked) > span {
-  color: #086c62;
   font-weight: 750;
 }
 .split {
@@ -23,8 +25,7 @@
   grid-template-columns: minmax(0, 1fr) clamp(282px, 28%, 326px);
   gap: 20px;
 }
-.card,
-.fold {
+.card {
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -57,11 +58,9 @@
   font-size: 13px;
   font-weight: 550;
 }
-.card p,
-.fold p {
+.card p {
   line-height: 1.7;
   color: #41546a;
-  max-width: 85ch;
 }
 .card .formula,
 .formula {
@@ -75,6 +74,9 @@
 }
 .card .formula small {
   font-size: 0.77em;
+}
+:is(div, p).formula {
+  text-align: center;
 }
 .field {
   composes: choices from './Reon.module.css';
@@ -125,9 +127,9 @@
 }
 .steps .play,
 .card .solid {
-  --text-control-hover-background: #086a60;
-  background: var(--blue);
-  color: #fff;
+  --text-control-hover-background: var(--border);
+  background: var(--ui-control-bg);
+  color: var(--ink);
   border: 0;
   justify-content: center;
   gap: 7px;
@@ -173,12 +175,16 @@
   scrollbar-width: thin;
 }
 .scroll table {
-  width: 100%;
+  width: fit-content;
+  margin-inline: auto;
   border-collapse: separate;
   border-spacing: 0;
   font: 400 13px/1.5 var(--mono);
   text-align: right;
   white-space: nowrap;
+}
+.scroll table:has(th:nth-child(6)) {
+  width: 100%;
 }
 .scroll th,
 .scroll td {
@@ -194,14 +200,16 @@
     650 12px/1.5 Manrope,
     sans-serif;
 }
-.scroll :is(td, th):first-child {
+.scroll .textCell {
   text-align: left;
+}
+.scroll :is(td, th):first-child {
   padding-left: 24px;
 }
 .scroll :is(td, th):last-child {
   padding-right: 24px;
 }
-.scroll td:first-child {
+.scroll td.textCell:first-child {
   font:
     650 14px/1.45 Manrope,
     sans-serif;
@@ -211,13 +219,9 @@
   padding: 0;
   min-height: auto;
 }
-.scroll tbody tr:hover {
-  background: #f5f9fb;
-}
-.scroll .highlight,
-.scroll .highlight:hover {
-  background: #e8f7f3;
-  color: #07695e;
+.scroll .highlight {
+  background: var(--accent-soft);
+  color: var(--blue-deep);
 }
 .scroll .highlight td {
   font-weight: 650;
@@ -238,31 +242,14 @@
   font:
     500 14px/1.65 Manrope,
     sans-serif;
-  background: #edf6f5;
-  border: 1px solid #d5e8e5;
-  color: #365659;
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  color: var(--text);
   border-radius: 12px;
   padding: 14px 18px;
 }
 .note strong {
-  color: #175e57;
-}
-.fold {
-  display: block;
-  font-size: 14px;
-  padding-block: 17px;
-}
-.fold summary {
-  font-weight: 720;
-  font-size: 15px;
-}
-.fold[open] summary {
-  margin-bottom: 18px;
-}
-.fold p + p,
-.fold p + .scroll,
-.fold .formula {
-  margin-top: 12px;
+  color: var(--text-strong);
 }
 .flow {
   display: flex;
@@ -276,17 +263,17 @@
 .flow span {
   max-width: 100%;
   padding: 10px 18px;
-  border: 1px solid #c8dce2;
+  border: 1px solid var(--border);
   border-radius: 9px;
-  background: #f6fafb;
+  background: var(--ui-field-bg);
 }
 .flow span:first-child,
 .flow span:last-child {
-  background: #e5f4f0;
-  border-color: #96ccc2;
+  background: var(--accent-soft);
+  border-color: var(--border-strong);
 }
 .flow svg {
-  color: #508078;
+  color: var(--blue);
 }
 @media (min-width: 961px) and (max-width: 1130px) {
   .split {
@@ -317,7 +304,6 @@
 }
 @media (max-width: 600px) {
   .card,
-  .fold,
   .split > .card:nth-child(2) {
     padding: 16px;
     gap: 15px;
@@ -357,7 +343,6 @@
 }
 @media print {
   .card,
-  .fold,
   .note {
     break-inside: avoid;
     box-shadow: none;
@@ -389,7 +374,7 @@
   .scroll th {
     padding: 6px;
   }
-  .scroll td:first-child {
+  .scroll td.textCell:first-child {
     font-size: 11px;
   }
 }

@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client'
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { Button } from '@reon-iam/ui-kit/Button/Button'
 import { SegmentedControl } from '@reon-iam/ui-kit/controls'
 import { ArrowLeft, ArrowRight, CodeXml, Download, ExternalLink, Printer, RotateCcw } from 'lucide-react'
@@ -17,6 +17,32 @@ import Notation from './course/pages/Notation'
 import ExamRest from './course/pages/ExamRest'
 import s from './Layout.module.css'
 import a from './App.module.css'
+
+// Меняем подсветку только при переходе между ячейками, в том числе после фильтрации словаря.
+function highlightColumn({ target, relatedTarget, pointerType, type }: PointerEvent<HTMLElement>) {
+  if (pointerType === 'touch' || !(target instanceof Element)) return
+  const cell = target.closest<HTMLTableCellElement>('td, th')
+  if (!cell || cell.colSpan !== 1 || (relatedTarget instanceof Node && cell.contains(relatedTarget))) return
+  const table = cell.closest('table')
+  if (!table) return
+
+  // В строке итогов перед числом может быть объединённая подпись.
+  let column = 0
+  for (const item of (cell.parentElement as HTMLTableRowElement).cells) {
+    if (item === cell) break
+    column += item.colSpan
+  }
+  for (const row of table.rows) {
+    let index = 0
+    for (const item of row.cells) {
+      if (index === column && item.colSpan === 1) {
+        item.toggleAttribute('data-hover-column', type === 'pointerover')
+      }
+      index += item.colSpan
+      if (index > column) break
+    }
+  }
+}
 
 function Sheet({ n }: { n: number }) {
   const url = './sheets/' + n + '.pdf'
@@ -178,7 +204,11 @@ function App() {
   return (
     <div className={a.app}>
       <Navigation path={path} mode={mode} />
-      <main className={path === '#/map' ? `${a.main} ${a.mapMain}` : a.main}>
+      <main
+        className={path === '#/map' ? `${a.main} ${a.mapMain}` : a.main}
+        onPointerOver={highlightColumn}
+        onPointerOut={highlightColumn}
+      >
         {chapter ? (
           <ChapterPage key={chapter.n} chapter={chapter} mode={mode} />
         ) : path === '#/map' ? (

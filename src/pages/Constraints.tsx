@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Card, Choice, Table, Tabs, Note, Stats, Fold, Steps, fmt, sci, vector } from '../Controls'
+import { Card, Choice, Table, Tabs, Note, Stats, Steps, fmt, sci, vector } from '../Controls'
 import { Plot, type Curve } from '../Plot'
 import { patterns, stated, waste, cutting, direct, cost, penalties } from '../math/constraints.ts'
 import s from '../Layout.module.css'
@@ -42,7 +42,7 @@ function Cutting() {
         После двух деталей по 50 см остаётся 84 см. В таблице задания указано 14 см. При выборе таблицы
         оптимальный план задействует этот способ один раз и занижает отходы на 70 см.
       </Note>
-      <Fold title="Почему этот план оптимален">
+      <Card title="Почему этот план оптимален">
         <p>
           Полезная длина заказа равна 19 330 см. Один лист даёт не более 180 см, поэтому требуется не
           меньше 108 листов. Потери по длине не меньше 108 · 184 − 19 330 = 542 см.
@@ -52,7 +52,7 @@ function Cutting() {
           скалярное произведение весов на выпуск, все разности неотрицательны, а последняя равна 22.
           Значит, W ≥ 450 + 22n₁₃ ≥ 472 см. В обоих случаях найден план, достигающий нижней границы.
         </p>
-      </Fold>
+      </Card>
     </>
   )
 }
@@ -103,6 +103,7 @@ function Direct() {
         <Table
           active={i}
           head={['Метод', 'Шаги', 'x', 'y', 'z', 'f']}
+          textColumns={[0]}
           rows={solutions.map((m) => [
             m.name,
             m.path.length - 1,

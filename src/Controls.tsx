@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Button } from '@reon-iam/ui-kit/Button/Button'
-import { SingleChoiceField, SegmentedControl, Disclosure } from '@reon-iam/ui-kit/controls'
+import { SingleChoiceField, SegmentedControl } from '@reon-iam/ui-kit/controls'
 import { TableHead, TableBody, TableColumn } from '@reon-iam/ui-kit/DataTable/TableParts'
 import { InfoCallout } from '@reon-iam/ui-kit/InfoCallout/InfoCallout'
 import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, Download } from 'lucide-react'
@@ -197,27 +197,32 @@ export function Note({ title, children }: { title: string; children: ReactNode }
     </div>
   )
 }
-export function Fold({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <Disclosure className={s.fold} summary={title}>
-      {children}
-    </Disclosure>
-  )
+type TableProps = {
+  head: string[]
+  rows: ReactNode[][]
+  active?: number
+  textColumns?: number[]
 }
-export function Table({ head, rows, active }: { head: string[]; rows: ReactNode[][]; active?: number }) {
+
+export function Table({ head, rows, active, textColumns }: TableProps) {
+  const align = (index: number) => (textColumns?.includes(index) ? s.textCell : undefined)
   return (
     <div className={s.scroll}>
       <table>
         <TableHead>
           {head.map((v, i) => (
-            <TableColumn key={i}>{v}</TableColumn>
+            <TableColumn key={i} className={align(i)}>
+              {v}
+            </TableColumn>
           ))}
         </TableHead>
         <TableBody>
           {rows.map((row, i) => (
             <tr key={i} className={i === active ? s.highlight : ''}>
               {row.map((v, j) => (
-                <td key={j}>{v}</td>
+                <td key={j} className={align(j)}>
+                  {v}
+                </td>
               ))}
             </tr>
           ))}

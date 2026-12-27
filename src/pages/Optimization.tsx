@@ -7,7 +7,6 @@ import {
   Range,
   Card,
   Stats,
-  Fold,
   Note,
   Table,
   Tabs,
@@ -144,6 +143,7 @@ function OneVariable({ scheme }: { scheme: boolean }) {
       <Card title="Сравнение методов" extra={<span>ε = {fmt(eps, 6)}</span>}>
         <Table
           head={['Метод', 'Шаги', 'Вызовы f', 'x', 'f(x)', '|x − x*|']}
+          textColumns={[0]}
           active={method}
           rows={results.map((r, i) => [
             <Button onClick={() => select(i)}>{r.name}</Button>,
@@ -161,7 +161,7 @@ function OneVariable({ scheme }: { scheme: boolean }) {
         при x* = ∛(37/12) ≈ {fmt(target, 9)}. Значение f(x*) ≈ {fmt(quartic(target), 9)}. Меньше всего
         вычислений функции потребовал метод Фибоначчи.
       </Note>
-      <Fold title="Все шаги выбранного метода">
+      <Card title="Все шаги выбранного метода">
         <Table
           active={k}
           head={['Шаг', 'a', 'b', 'Длина', 'Пробные точки']}
@@ -173,7 +173,7 @@ function OneVariable({ scheme }: { scheme: boolean }) {
             probes.map((t) => fmt(t, 9)).join(' ; '),
           ])}
         />
-      </Fold>
+      </Card>
     </>
   )
 }
@@ -325,6 +325,7 @@ function TwoVariables() {
       <Card title="Сравнение методов">
         <Table
           head={['Метод', 'Шаги', 'x', 'y', 'f(x, y)', '‖∇f‖']}
+          textColumns={[0]}
           active={chosen}
           rows={results.map((m) => [
             m.name,
@@ -340,7 +341,7 @@ function TwoVariables() {
           требует матрицу вторых производных.
         </p>
       </Card>
-      <Fold title="Аналитическое решение и шаги метода">
+      <Card title="Аналитическое решение и шаги метода">
         <p className={s.formula}>f = (y − 3x/2)² + (x² − 9/8)² − 81/64</p>
         <p>
           Оба квадрата равны нулю в точках ±(3√2/4, 9√2/8). В них f = −81/64. В начале координат
@@ -351,7 +352,7 @@ function TwoVariables() {
           head={['Шаг', 'x', 'y', 'f']}
           rows={r.path.map((p, i) => [i, ...p.map((v) => fmt(v, 9)), fmt(objective(p), 10)])}
         />
-      </Fold>
+      </Card>
     </>
   )
 }

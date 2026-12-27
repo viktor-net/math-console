@@ -6,7 +6,6 @@ import {
   Choice,
   Stats,
   Tabs,
-  Fold,
   Table,
   Steps,
   Note,
@@ -134,7 +133,7 @@ function Iterations() {
           {logs[0].length - logs[1].length} шагов.
         </p>
       </Card>
-      <Fold title="Переход к системе Cx = u">
+      <Card title="Переход к системе Cx = u">
         <p>
           Для исходной матрицы спектральный радиус итерации Якоби около 1,6724. Умножаем расширенную
           матрицу на 10 и берём линейные комбинации строк с определителем преобразования 3. После
@@ -142,9 +141,10 @@ function Iterations() {
         </p>
         <Table
           head={['Комбинация', 'x₁', 'x₂', 'x₃', 'u']}
+          textColumns={[0]}
           rows={C.map((row, i) => [['R₁ − R₂', '2R₁ + R₂ − R₃', '−7R₁ + 4R₂ + 2R₃'][i], ...row])}
         />
-      </Fold>
+      </Card>
     </>
   )
 }
@@ -243,6 +243,7 @@ function Series({ trig }: { trig: boolean }) {
             'Среднеквадратичная',
           ]}
           active={choice - 1}
+          textColumns={trig ? [0] : [0, 1]}
           rows={family.map((v, i) => [
             v.name,
             ...(trig ? [i ? 0 : 6, i ? fmt(sineCoefficient(i)) : '—'] : [polynomials[i]]),
@@ -327,6 +328,7 @@ function Interpolation({ useNewton }: { useNewton: boolean }) {
       <Card title="Погрешность на сетке">
         <Table
           head={['Модель', 'Макс. ошибка', 'При x', 'Среднеквадратичная']}
+          textColumns={[0]}
           rows={models.map((v) => [v.name, fmt(v.max), fmt(v.at), fmt(v.rms)])}
         />
         <p>
@@ -406,6 +408,7 @@ export function Roots() {
       <Card title="Четыре метода" extra={<span>Положительный корень № {index + 1}</span>}>
         <Table
           head={['Метод', 'Шаги', 'Приближение', '|F(x)|', 'Ошибка по x']}
+          textColumns={[0]}
           rows={results.map((m) => [
             m.name,
             m.history.length - 1,
@@ -426,7 +429,7 @@ export function Roots() {
           rows={r.history.map((v, j) => [j, fmt(v, 10), fmt(F(v), 9), sci(Math.abs(v - reference))])}
         />
       </Card>
-      <Fold title="Все шесть пар и правило для остальных корней">
+      <Card title="Все шесть пар и правило для остальных корней">
         <p>
           F чётная. На каждом участке отрицательного косинуса от α = π/4 + πn до β = 3π/4 + πn, n ≥ 0,
           получаем два положительных корня. В левой половине решаем H = x − α − arcsin(1/x²)/2 = 0, в
@@ -443,7 +446,7 @@ export function Roots() {
             sci(Math.max(...v.results.map((r) => r.error))),
           ])}
         />
-      </Fold>
+      </Card>
     </>
   )
 }
