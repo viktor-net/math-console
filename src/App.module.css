@@ -64,27 +64,37 @@
   margin: 0;
 }
 .app {
+  --sidebar-width: clamp(302px, 22vw, 320px);
+  --page-inset: clamp(24px, 3.15vw, 58px);
   display: grid;
-  grid-template-columns: clamp(302px, 22vw, 320px) minmax(0, 1fr);
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
   min-height: 100dvh;
 }
 .main {
   container: page / inline-size;
-  --page-width: 1260px;
-  --page-inset: clamp(24px, 3.15vw, 58px);
+  --page-width: 1320px;
   min-width: 0;
   width: min(100%, var(--page-width));
-  padding: 34px var(--page-inset) 32px;
+  padding: clamp(12px, 1.15vw, 19px) var(--page-inset) 32px;
   margin: 0 auto;
 }
 .main.mapMain {
   width: min(100%, 2100px);
-  padding-inline: clamp(12px, 1.15vw, 24px);
+  padding-inline: var(--page-inset) clamp(12px, 1.15vw, 24px);
+}
+.loading {
+  display: block;
+  margin-block: 1.25rem;
+  height: 2.75rem;
+  max-width: 42rem;
+  background:
+    linear-gradient(var(--bg-soft) 0 0) 0 0 / 92% 0.65rem no-repeat,
+    linear-gradient(var(--bg-soft) 0 0) 0 1.55rem / 62% 0.65rem no-repeat;
 }
 @media screen and (hover: hover) {
   .main {
     --hover-row: rgb(68 111 176 / 5%);
-    --hover-column: rgb(68 111 176 / 4%);
+    --hover-column: rgb(68 111 176 / 2%);
   }
   .main tr:hover {
     --row-tint: var(--hover-row);
@@ -100,68 +110,41 @@
       linear-gradient(var(--column-tint, transparent) 0 0);
   }
 }
-.head {
-  display: grid;
-  grid-template-columns: minmax(0, max-content) max-content minmax(max-content, 1fr);
-  align-items: center;
-  gap: 8px clamp(10px, 1.5cqi, 20px);
-  grid-template-rows: minmax(50px, auto);
-  margin-bottom: 20px;
-}
-.head h1 {
-  font-size: clamp(21px, 2.7cqi, 35px);
-  font-weight: 800;
-  line-height: 1.2;
-  letter-spacing: -1.2px;
-  text-wrap: balance;
-}
-@container page (width < 790px) {
-  .head {
-    grid-template-columns: minmax(0, 1fr) auto;
-    margin-bottom: 16px;
-    grid-template-rows: minmax(36px, auto);
-  }
-  .head h1 {
-    font-size: clamp(21px, 6.5cqi, 24px);
+/* Название страницы остаётся доступным для чтения с экрана и для печати. */
+@media screen {
+  .pageTitle {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+    white-space: nowrap;
   }
 }
 
-/* Начало вкладок не зависит от длины названия или состава кнопок. */
+/* Вкладки слева, печать справа. Середину занимают выбор документа или поиск. */
+.head {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: 6px 8px;
+  margin-inline: min(0px, 24px - var(--page-inset));
+  margin-bottom: 12px;
+}
 .chapterHead {
   composes: head;
-  --chapter-gap: 6px;
-  --tab-padding: 8px;
-  grid-template-columns: max(206px, 100% - 1126px) minmax(0, 1fr) max-content;
-  grid-template-rows: auto;
-  gap: 6px var(--chapter-gap);
-  margin-bottom: 11px;
-}
-.chapterHead h1 {
-  min-width: 0;
-  justify-self: start;
-  font-size: 17.5px;
-  line-height: 1.18;
-  letter-spacing: -0.04em;
-}
-.chapterNav {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: var(--chapter-gap);
-  align-items: center;
+  --segmented-padding-inline: 8px;
+  --segmented-label-gap: 4px;
 }
 .modes {
   composes: segments from './Reon.module.css';
   display: flex;
   min-width: 0;
 }
-.chapterHead .chapterNav [role='radiogroup'] {
-  --segmented-padding-inline: var(--tab-padding);
-  --segmented-label-gap: 4px;
-}
-.chapterHead [role='radiogroup'] label {
+.head [role='radiogroup'] label {
   line-height: 22px;
 }
-.chapterHead label > span {
+.head label > span {
   padding-block: 8px;
 }
 .tabHelp {
@@ -183,7 +166,6 @@
 .tabGuide h3 {
   font-size: 18px;
   line-height: 1.3;
-  text-wrap: balance;
 }
 .tabGuide h4 {
   margin: 0;
@@ -223,6 +205,8 @@
 }
 
 .actions {
+  grid-column: -2;
+  justify-self: end;
   display: grid;
   grid-template-columns: 92px 158px max-content;
   place-items: center;
@@ -245,13 +229,7 @@
   font: 550 13px/1.4 var(--sans);
   white-space: nowrap;
 }
-.chapterPrint {
-  composes: action;
-}
 .extraAction {
-  composes: action;
-}
-.printBook {
   composes: action;
 }
 .action:is(:hover, :focus-visible) {
@@ -274,15 +252,14 @@
   gap: 6px;
 }
 
-@container page (1100px <= width < 1250px) or (width < 500px) {
+@container page (width >= 1100px) {
+  .chapterHead {
+    --segmented-padding-inline: 10px;
+  }
+}
+@container page (880px <= width < 980px) or (width < 500px) {
   .actions .extraAction > svg {
     display: none;
-  }
-  .chapterHead {
-    --chapter-gap: 5px;
-  }
-  .chapterHead [role='radiogroup'] label {
-    font-size: 13px;
   }
   .actions .action {
     font-size: 12px;
@@ -298,121 +275,50 @@
   .actions .fileLabel {
     gap: 2px 3px;
   }
-  .chapterHead .tabHelp {
-    width: 17px;
-    height: 17px;
-    font-size: 13px;
-  }
 }
-@container page (1100px <= width < 1250px) {
-  @container tools (width >= 256px) {
-    .documents:has(label:nth-of-type(3)) {
-      --document-tabs: flex;
-      --document-menu: none;
-    }
-  }
-  .chapterHead .chapterNav [role='radiogroup'] {
+@container page (880px <= width < 980px) {
+  .chapterHead {
+    column-gap: 5px;
     --segmented-label-gap: 3px;
   }
   .chapterHead [role='radiogroup'] label {
     font-size: 12px;
   }
-}
-/* Часть боковых полей отдаём вкладкам, не меняя ширину текста главы. */
-@container page (width >= 1100px) {
-  .chapterHead {
-    margin-inline: -18px;
+  .chapterHead .tabHelp {
+    width: 17px;
+    height: 17px;
+    font-size: 13px;
   }
-}
-@container page (1100px <= width < 1160px) {
-  .chapterHead {
-    grid-template-columns: 188px minmax(0, 1fr) max-content;
-    margin-inline: -25px;
-  }
-  .chapterHead h1 {
-    font-size: 16px;
-  }
-}
-@container page (width >= 1250px) {
-  .chapterHead {
-    grid-template-columns: max(206px, 100% - 1170px) minmax(0, 1fr) max-content;
-    --chapter-gap: 8px;
-  }
-}
-@container page (width >= 1290px) {
-  .chapterHead {
-    --tab-padding: 10px;
-  }
-}
-@container page (890px <= width < 1100px) {
-  .chapterHead {
-    --tab-padding: 16px;
-    --chapter-gap: 10px;
-  }
-  @container tools (width < 220px) {
-    .documents {
-      --document-tabs: none;
-      --document-menu: block;
-    }
-  }
-  @container tools (width < 336px) {
-    .documents:has(label:nth-of-type(3)) {
-      --document-tabs: none;
-      --document-menu: block;
+  @container tools (width >= 170px) {
+    .documents:not(:has(label:nth-of-type(3))) {
+      --document-tabs: flex;
+      --document-menu: none;
     }
   }
 }
 
-/* На планшете действия остаются напротив заголовка, обе группы вкладок идут под ним. */
-@container page (width < 1100px) {
+/* При переносе верхняя строка всегда начинается с вкладок главы. */
+@container page (width < 880px) {
   .chapterHead {
-    grid-template-columns: minmax(0, 1fr) max-content;
-    margin-bottom: 12px;
-  }
-  .chapterNav {
-    grid-area: 2 / 1 / 3 / -1;
+    grid-template-columns: max-content minmax(0, 1fr);
   }
   .actions {
-    grid-area: 1 / 2;
-  }
-}
-/* На телефоне действия занимают собственную строку под вкладками. */
-@container page (width < 700px) {
-  .chapterHead {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .chapterHead h1 {
-    font-size: min(5.6cqi, 18px);
-  }
-  .actions {
-    grid-area: 3 / 1;
-    justify-content: flex-end;
+    grid-column: 1 / -1;
   }
 }
 @container page (width < 640px) {
   .chapterHead {
-    grid-template-columns: minmax(0, 1fr) 86px;
-    grid-template-rows: 44px auto auto;
+    grid-template-columns: minmax(0, 1fr) max-content;
   }
-  .chapterHead:not(:has(.chapterTools)) h1 {
+  .chapterHead > nav {
     grid-column: 1 / -1;
   }
-  .chapterNav {
-    display: contents;
-  }
-  .modes,
   .actions {
-    grid-column: 1 / -1;
-  }
-  .chapterNav > .modes {
-    grid-row: 2;
-  }
-  .chapterTools {
-    grid-area: 1 / 2;
+    grid-area: 2 / 2;
   }
 }
 @container page (width < 540px) {
-  .chapterNav > .modes > [role='radiogroup']:has(label:nth-of-type(3):last-of-type) {
+  .chapterHead > nav > [role='radiogroup']:has(label:nth-of-type(3):last-of-type) {
     display: grid;
     grid-template-columns: repeat(3, minmax(max-content, 1fr));
     width: 100%;
@@ -423,6 +329,17 @@
     font-size: 15px;
   }
 }
+@container page (width < 500px) {
+  .chapterHead {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .actions {
+    grid-area: 2 / 1;
+  }
+  .chapterTools {
+    grid-row: 3;
+  }
+}
 @container page (width < 384px) {
   .actions:not(:has(.extraAction)) {
     display: grid;
@@ -431,21 +348,23 @@
     grid-column: 1 / 3;
   }
   .actions {
-    grid-template-columns: 55px minmax(0, 143px) min(151px, 100% - 128px);
+    justify-self: stretch;
+    grid-template-columns: minmax(75px, 0.8fr) minmax(90px, 1fr) minmax(103px, 1.45fr);
     gap: 0;
-    grid-template-rows: 55px;
+    grid-template-rows: 42px;
     align-items: stretch;
   }
-  .actions .fileTag {
+  .head .fileTag {
     font-size: 9px;
-    padding-inline: 2px;
+    padding-inline: 1px;
   }
-  .actions .fileLabel {
+  .head .fileLabel {
     gap: 2px;
-    flex-wrap: wrap;
+    min-width: 0;
     justify-content: center;
     white-space: normal;
-    text-align: center;
+    overflow-wrap: normal;
+    text-align: start;
     text-wrap: balance;
     line-height: 1.25;
   }
@@ -454,7 +373,7 @@
   }
 }
 @container page (width < 305px) {
-  .chapterHead .chapterNav [role='radiogroup'] {
+  .chapterHead {
     --segmented-label-gap: 2px;
   }
   .chapterHead [role='radiogroup'] label {
@@ -465,8 +384,8 @@
     height: 18px;
   }
 }
-@container page (width < 270px) {
-  .chapterNav > .modes {
+@container page (width < 260px) {
+  .chapterHead > nav {
     overflow-x: auto;
   }
 }
@@ -483,20 +402,13 @@
 }
 @media print {
   aside,
-  .chapterNav .modes,
-  .actions,
-  .printBook {
+  .head {
     display: none;
   }
-  .chapterHead {
-    display: flex;
-  }
-  .chapterHead h1 {
+  .pageTitle {
     font-size: 24px;
-  }
-  .chapterNav,
-  .chapterTools {
-    display: contents;
+    line-height: 1.2;
+    margin-bottom: 12px;
   }
   .app {
     display: block;
@@ -536,32 +448,27 @@
 
 @media (max-width: 960px), (max-height: 550px) {
   .app {
+    --sidebar-width: 0px;
+    --contents-width: 24px;
     display: block;
   }
-  .main {
-    padding-top: 20px;
-  }
 }
-@media (max-width: 700px) {
+@media screen and (max-width: 700px) {
   .main {
-    padding: 16px 13px;
-  }
-}
-@media screen {
-  .main:has(> .chapterHead) {
-    padding-top: clamp(12px, 1.15vw, 19px);
-    width: min(100%, 1460px);
-  }
-  /* Даём место обеим группам вкладок, сохраняя ширину текста и расчётов. */
-  .chapterHead ~ :is(article, section, div) {
-    max-width: calc(var(--page-width) - 2 * var(--page-inset));
-    margin-inline: auto;
+    padding-inline: var(--page-inset) 13px;
+    padding-bottom: 16px;
   }
 }
 .reading {
-  padding: 12px clamp(16px, 3.8cqi, 45px) 0;
+  padding: 12px clamp(12px, 2.6cqi, 32px) 0;
   max-width: 100%;
   min-width: 0;
+}
+@media screen and (min-width: 1100px) and (min-height: 551px) {
+  /* В тексте есть дополнительное поле, у листов PDF его нет. */
+  .app:has(> .main > .reading):not(:has(> .main > .sheet)) {
+    --contents-width: clamp(36px, 4.65vw, 64px);
+  }
 }
 .sheet {
   display: grid;
@@ -630,15 +537,13 @@
 }
 @container (max-width:640px) {
   .reading {
-    padding: 8px 12px 0;
+    padding: 8px 8px 0;
   }
   .sheetBar {
     gap: 9px;
   }
 }
 @media print {
-  .documents,
-  .modes,
   .solutionSheets,
   .sheetBar {
     display: none;

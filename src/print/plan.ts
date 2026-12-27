@@ -1,9 +1,11 @@
 import { chapterFiles } from '../course/originals.ts'
+import type { ReviewKey } from '../course/reviews.ts'
 import { sheetPages } from '../sheets.ts'
 
 export type Part = {
   title: string
   chapter?: number
+  review?: ReviewKey
   kind: 'map' | 'notation' | 'exam' | 'theory' | 'solution' | 'lab' | 'code' | 'original' | 'sheets'
   file?: string
   pages?: number

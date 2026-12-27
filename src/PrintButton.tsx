@@ -43,7 +43,7 @@ export function PrintButton({ chapter }: { chapter: number | 'notation' }) {
     <Button
       type="button"
       variant="toolbar"
-      className={dictionary ? styles.printBook : styles.chapterPrint}
+      className={styles.action}
       aria-label={label}
       title={
         dictionary

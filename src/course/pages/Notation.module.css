@@ -284,25 +284,31 @@
   margin-top: 5px;
 }
 
-header.heading,
+.heading {
+  composes: head from '../../App.module.css';
+}
+@container page (width >= 640px) {
+  header.heading {
+    grid-template-columns: max-content minmax(0, max-content) max-content;
+  }
+}
+.heading,
 .chapterTools {
   --count-size: 29px;
   --action-font-size: 13px;
-  grid-template-columns: minmax(0, 1fr) auto;
 }
-.dictionaryTools,
 .chapterTools {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
   gap: 8px 18px;
-  justify-content: space-between;
   align-items: center;
-  flex-wrap: wrap;
-  grid-column: 1 / -1;
-}
-.chapterTools {
   margin-bottom: 12px;
 }
+.chapterTools .searchGroup {
+  justify-self: start;
+}
 .chapterTools a {
+  justify-self: start;
   font-size: 14px;
   color: var(--blue-deep);
   text-decoration: underline;
@@ -332,10 +338,20 @@ header.heading,
 }
 .heading .searchGroup,
 .chapterTools .searchGroup {
+  --search-field-height: 36px;
   width: auto;
   gap: 8px;
 }
-@container (width < 790px) {
+@container page (width < 640px) {
+  header.heading {
+    grid-template-columns: minmax(0, 1fr) max-content;
+  }
+  .heading .searchGroup {
+    grid-area: 2 / 1 / 3 / -1;
+  }
+  .chapterTools {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .heading .searchGroup,
   .chapterTools .searchGroup {
     width: 100%;
@@ -347,26 +363,38 @@ header.heading,
     display: grid;
   }
 }
-@container (width < 370px) {
+@container page (width < 365px) {
+  .heading {
+    --segmented-padding-inline: 8px;
+    column-gap: 4px;
+  }
   .heading > button {
     font-size: 12px;
   }
 }
-@container (width < 318px) {
-  .heading h1 {
-    font-size: 19px;
+@container page (width < 310px) {
+  .heading {
+    --segmented-padding-inline: 5px;
+  }
+  .heading label {
+    font-size: 12px;
+  }
+  .heading > button {
+    --action-padding-inline: 2px;
   }
 }
 @media print {
+  .table tr:has(+ [data-column-offset]) {
+    break-after: avoid;
+  }
+  .table tr[data-column-offset] {
+    break-before: avoid;
+  }
   .table td.sym > span {
     display: block;
   }
-  .heading .dictionaryTools,
   .chapterTools {
     display: none;
-  }
-  .heading h1 {
-    grid-column: 1 / -1;
   }
 }
 

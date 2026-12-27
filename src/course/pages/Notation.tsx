@@ -1,9 +1,11 @@
 import { SearchField } from '@reon-iam/ui-kit/SearchField'
 import { SegmentedControl, SingleChoiceFilter } from '@reon-iam/ui-kit/controls'
 import { TableHead, TableColumn, TableBody } from '@reon-iam/ui-kit/DataTable/TableParts'
-import { Fragment, useState } from 'react'
+import { Fragment, useMemo, useState, type ReactNode } from 'react'
 import { CodeBlock } from '../../CodeBlock'
 import { PrintButton } from '../../PrintButton'
+import { prose } from '../../prose'
+import { Progressive } from '../../Progressive'
 import { notationTabs } from '../../dialogTabs'
 import { bookMode } from '../../print/bookMode'
 import { Analogy, Example, Section } from '../components/Blocks'
@@ -13,7 +15,7 @@ import a from '../../App.module.css'
 import styles from './Notation.module.css'
 import { chapters, link } from '../../chapters'
 import { findNotation, groups, sourceKey } from '../notation/search'
-import { kinds, type CodeExample, type Group, type Source } from '../notation/types'
+import { kinds, type CodeExample, type Entry, type Group, type Source } from '../notation/types'
 import { exampleColumns } from '../notation/display'
 
 const allTopics = [{ key: '', label: 'Все разделы' }]
@@ -56,8 +58,8 @@ function References({ sources }: { sources: Source[] }) {
             Глава {source}
           </a>
         ) : (
-          <a key={source} href="#/exam">
-            Обзор
+          <a key={source} href="#/map">
+            Карта экзамена
           </a>
         ),
       )}
@@ -69,7 +71,7 @@ function Hint({ example }: { example: CodeExample }) {
   return (
     <div className={styles.hint}>
       <span className={styles.kind}>{kinds[example.kind]}</span>
-      {example.note && <> · {example.note}</>}
+      {example.note && <> · {prose(example.note)}</>}
     </div>
   )
 }
@@ -124,83 +126,92 @@ function Signature({ example }: { example: CodeExample }) {
   )
 }
 
-type NotationProps = { title: string; chapter?: never } | { chapter: number; title?: never }
-
-export default function Notation({ title, chapter }: NotationProps) {
+export default function Notation({ chapter }: { chapter?: number }) {
   const [query, search] = useState('')
   const [topic, select] = useState('')
   const [tab, setTab] = useState(bookMode ? 'all' : 'base')
   const scope = chapter ?? (tab === 'base' ? 'base' : undefined)
-  const localTopics = scope === undefined ? [] : findNotation('', '', scope).map(({ title }) => title)
-  const choices = scope === undefined ? filters : [
-    { ...filters[1], options: filters[1].options.filter(({ key }) => localTopics.includes(key)) },
-  ]
+  const choices = useMemo(() => {
+    if (scope === undefined) return filters
+    const topics = new Set(findNotation('', '', scope).map(({ title }) => title))
+    return [{ ...filters[1], options: filters[1].options.filter(({ key }) => topics.has(key)) }]
+  }, [scope])
   const filtered = findNotation(query, topic, scope)
   const label = filterLabels.get(topic) ?? 'Все разделы'
   const count = filtered.reduce((sum, g) => sum + g.rows.length, 0)
   const filtering = !!(query.trim() || topic)
 
   const tools = (
-        <div className={styles.searchGroup}>
-          {(scope === undefined || localTopics.length > 1) && (
-          <div className={styles.sectionFilter}>
-            <SingleChoiceFilter
-              groupLabel="Раздел словаря"
-              label={label}
-              triggerLabel={'Раздел словаря — ' + label}
-              value={topic}
-              reserve={36}
-              options={allTopics}
-              groups={choices}
-              onChange={select}
-            />
-          </div>
-          )}
-          <div className={styles.search}>
-            <SearchField
-              label="Поиск по словарю"
-              placeholder="Символ, слово, метод или тип"
-              shortPlaceholder="Поиск"
-              query={query}
-              onQuery={search}
-              count={count}
-              showCount={false}
-              fluid
-            />
-          </div>
-          <span className={styles.count} role="status" aria-atomic="true">
-            <span className={styles.visuallyHidden}>
-              {filtering ? 'Найдено записей ' : 'Всего записей '}
-            </span>
-            {count}
-          </span>
+    <div className={styles.searchGroup}>
+      {(scope === undefined || choices[0].options.length > 1) && (
+        <div className={styles.sectionFilter}>
+          <SingleChoiceFilter
+            groupLabel="Раздел словаря"
+            label={label}
+            triggerLabel={'Раздел словаря — ' + label}
+            value={topic}
+            reserve={36}
+            options={allTopics}
+            groups={choices}
+            onChange={select}
+          />
         </div>
+      )}
+      <div className={styles.search}>
+        <SearchField
+          label="Поиск по словарю"
+          placeholder="Символ, слово, метод или тип"
+          shortPlaceholder="Поиск"
+          query={query}
+          onQuery={search}
+          count={count}
+          showCount={false}
+          fluid
+        />
+      </div>
+      <span className={styles.count} role="status" aria-atomic="true">
+        <span className={styles.visuallyHidden}>
+          {filtering ? 'Найдено записей ' : 'Всего записей '}
+        </span>
+        {count}
+      </span>
+    </div>
   )
   return (
     <>
-      {chapter ? (
+      {chapter && (
         <div className={styles.chapterTools}>
           {tools}
           <a href="#/notation">Общие обозначения</a>
         </div>
-      ) : (
-        <header className={`${a.head} ${styles.heading}`}>
-          <h1>{title}</h1>
+      )}
+      {!chapter && !bookMode && (
+        <header className={styles.heading}>
+          <div className={a.modes}>
+            <SegmentedControl
+              ariaLabel="Обозначения"
+              value={tab}
+              options={notationTabs}
+              onChange={(key) => {
+                setTab(key)
+                select('')
+              }}
+            />
+          </div>
+          {tools}
           <PrintButton chapter="notation" />
-          {!bookMode && (
-            <div className={styles.dictionaryTools}>
-              <div className={a.modes}>
-                <SegmentedControl ariaLabel="Обозначения" value={tab} options={notationTabs}
-                  onChange={(key) => { setTab(key); select('') }} />
-              </div>
-              {tools}
-            </div>
-          )}
         </header>
       )}
-      <article data-reading="" className={a.reading}>
+      <Results key={JSON.stringify([scope, topic, query])}>
         {!filtered.length && (
-          <p role="status">Ничего не найдено. {chapter ? 'Проверьте запись или откройте «Словарь нотации».' : tab === 'base' ? 'Попробуйте поиск во вкладке «Весь словарь».' : 'Проверьте запись или выберите «Все разделы».'}</p>
+          <p role="status">
+            Ничего не найдено.{' '}
+            {chapter
+              ? 'Проверьте запись или откройте «Словарь нотации».'
+              : tab === 'base'
+                ? 'Попробуйте поиск во вкладке «Весь словарь».'
+                : 'Проверьте запись или выберите «Все разделы».'}
+          </p>
         )}
         {filtered.map((group) => (
           <NotationTable key={group.title} group={group} references={!chapter} />
@@ -238,8 +249,15 @@ export default function Notation({ title, chapter }: NotationProps) {
             </p>
             <h3>Пространства имён C# и MathNet</h3>
             <p>
-              Данные и функции из формул считаются заданными. Подключайте только нужные пространства
-              имён. Для примеров MathNet нужен пакет <code>MathNet.Numerics</code>.
+              <b>Math.NET Numerics</b> (в примерах — MathNet) — популярная библиотека с открытым
+              исходным кодом для численных вычислений на платформе .NET. Она распространяется бесплатно
+              по лицензии MIT. С её помощью можно выполнять операции с матрицами и векторами, решать
+              системы уравнений, вычислять интегралы и обрабатывать статистические данные.
+            </p>
+            <p>
+              Для примеров с MathNet установите пакет <code>MathNet.Numerics</code> через NuGet.
+              Подключайте только нужные пространства имён с помощью директив <code>using</code>.
+              Данные и функции из формул считаются заданными.
             </p>
             <CodeBlock
               lang="C#"
@@ -303,14 +321,16 @@ SELECT NOT EXISTS (
                     'P(x)',
                     'высказывание «студент $x$ сдал экзамен». По ведомости определяем, истинно оно или ложно.',
                   ],
+                  [tex`\forall`, '«для каждого». Проверяем, все ли студенты сдали экзамен.'],
                   [
-                    tex`\forall,\ \exists`,
-                    '«для каждого» и «существует хотя бы один». Первый знак требует проверки всего списка, для второго достаточно одного подходящего студента.',
+                    tex`\exists`,
+                    '«существует». Достаточно найти одного студента, который не сдал экзамен.',
                   ],
                   [
-                    tex`\neg,\ \iff`,
-                    'отрицание и равносильность. Слева отрицаем утверждение обо всей группе, справа ищем пример, который его опровергает.',
+                    tex`\neg`,
+                    '«не». Слева отрицаем утверждение обо всей группе, справа — об одном студенте.',
                   ],
+                  [tex`\iff`, '«равносильно». Обе части формулы истинны или ложны одновременно.'],
                 ]}
               />
               <p>
@@ -337,8 +357,16 @@ SELECT NOT EXISTS (
             </p>
           </Section>
         )}
-      </article>
+      </Results>
     </>
+  )
+}
+
+function Results({ children }: { children: ReactNode }) {
+  return (
+    <article data-reading="" className={a.reading}>
+      <Progressive>{children}</Progressive>
+    </article>
   )
 }
 
@@ -353,54 +381,62 @@ function NotationTable({ group, references }: { group: Group; references: boolea
         <table className={styles.table} aria-label={group.title} data-columns={headings.length}>
           <TableHead>
             {headings.map((h) => (
-              <TableColumn key={h}>{h}</TableColumn>
+              <TableColumn key={h}>{prose(h)}</TableColumn>
             ))}
           </TableHead>
           <TableBody>
-            {group.rows.map(([symbol, read, meaning, extra]) => {
-              const examples = extra?.cs ? [extra, ...(extra.variants ?? [])] : [undefined]
-              const multiple = examples.length > 1
-              return examples.map((example, i) => (
-                <tr key={symbol + ':' + i} data-column-offset={i ? 3 : undefined}>
-                  {i === 0 && (
-                    <>
-                      <td rowSpan={examples.length} className={styles.sym}>
-                        <M>{symbol.replaceAll(',\\ ', ',\\allowbreak\\ ')}</M>
-                      </td>
-                      <td rowSpan={examples.length} className={styles.read}>
-                        «{read}»
-                      </td>
-                      <td rowSpan={examples.length} className={styles.dim}>
-                        {meaning}
-                        {!multiple && example && <Hint example={example} />}
-                      </td>
-                    </>
-                  )}
-                  {code && (
-                    <td className={styles.net}>
-                      {example || extra?.sql ? (
-                        <Snippet cs={example?.cs} sql={example ? example.sql : extra?.sql} />
-                      ) : (
-                        <span className={styles.empty}>—</span>
-                      )}
-                      {multiple && example && <Hint example={example} />}
-                    </td>
-                  )}
-                  {types && (
-                    <td className={styles.signature}>
-                      {example && example.output !== '—' ? (
-                        <Signature example={example} />
-                      ) : (
-                        <span className={styles.empty}>—</span>
-                      )}
-                    </td>
-                  )}
-                </tr>
-              ))
-            })}
+            <Progressive first={6} batch={12}>
+              {group.rows.map((row) => (
+                <NotationEntry key={row[0]} row={row} code={code} types={types} />
+              ))}
+            </Progressive>
           </TableBody>
         </table>
       </div>
     </Section>
   )
+}
+
+// Примеры с общим rowSpan показываем вместе, даже на границе двух порций.
+function NotationEntry({ row, code, types }: { row: Entry; code: boolean; types: boolean }) {
+  const [symbol, read, meaning, extra] = row
+  const examples = extra?.cs ? [extra, ...(extra.variants ?? [])] : [undefined]
+  const multiple = examples.length > 1
+  return examples.map((example, i) => (
+    <tr key={symbol + ':' + i} data-column-offset={i ? 3 : undefined}>
+      {i === 0 && (
+        <>
+          <td rowSpan={examples.length} className={styles.sym}>
+            <M>{symbol.replaceAll(',\\ ', ',\\allowbreak\\ ')}</M>
+          </td>
+          <td rowSpan={examples.length} className={styles.read}>
+            «{prose(read)}»
+          </td>
+          <td rowSpan={examples.length} className={styles.dim}>
+            {prose(meaning)}
+            {!multiple && example && <Hint example={example} />}
+          </td>
+        </>
+      )}
+      {code && (
+        <td className={styles.net}>
+          {example || extra?.sql ? (
+            <Snippet cs={example?.cs} sql={example ? example.sql : extra?.sql} />
+          ) : (
+            <span className={styles.empty}>—</span>
+          )}
+          {multiple && example && <Hint example={example} />}
+        </td>
+      )}
+      {types && (
+        <td className={styles.signature}>
+          {example && example.output !== '—' ? (
+            <Signature example={example} />
+          ) : (
+            <span className={styles.empty}>—</span>
+          )}
+        </td>
+      )}
+    </tr>
+  ))
 }

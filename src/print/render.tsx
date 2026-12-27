@@ -7,6 +7,7 @@ import { chapters } from '../chapters'
 import { ReadingContext } from '../course/components/Blocks'
 import { formulaText } from '../course/components/formulaText'
 import { GENERAL_MATERIALS } from '../course/materials'
+import { reviewChapters, reviewGroups } from '../course/reviews'
 import Roadmap from '../course/pages/Roadmap'
 import Notation from '../course/pages/Notation'
 import ExamRest from '../course/pages/ExamRest'
@@ -22,7 +23,7 @@ const parts: Part[] = [
   ...GENERAL_MATERIALS.map((doc) => ({ ...doc, kind: 'original' as const })),
   { kind: 'notation', title: 'Словарь нотации' },
   ...chapters.flatMap(({ n, lab }) => chapterParts(n, !!lab)),
-  { kind: 'exam', title: 'Остальное к экзамену' },
+  ...reviewChapters.map(({ key, title }) => ({ kind: 'exam' as const, review: key, title })),
 ]
 
 function Sources({ file }: { file: ModuleName }) {
@@ -39,24 +40,21 @@ function Sources({ file }: { file: ModuleName }) {
 function Content({ part }: { part: Part }) {
   const { kind, title, chapter } = part
   const c = chapter ? chapters[chapter - 1] : undefined
+  const review = reviewChapters.find(({ key }) => key === part.review)
   const heading = c ? `Глава ${chapter}   /   ${title}` : 'Вычислительная консоль'
   const footer = c ? `${chapter}. ${c.short}   /   ${title}` : title
   return (
     <>
       <style>{`@page course { @bottom-left { content: ${JSON.stringify(footer)} } }`}</style>
-      <div className={styles.label}>{heading}</div>
-      {kind !== 'notation' && <h1>{c?.title ?? title}</h1>}
+      {!review && <div className={styles.label}>{heading}</div>}
+      <h1>{c?.title ?? title}</h1>
       {kind === 'map' && (
         <article data-reading="">
           <Roadmap />
         </article>
       )}
-      {kind === 'notation' && <Notation title={title} />}
-      {kind === 'exam' && (
-        <article data-reading="">
-          <ExamRest />
-        </article>
-      )}
+      {kind === 'notation' && <Notation />}
+      {review && <ExamRest chapter={review} />}
       {c && (kind === 'theory' || kind === 'solution') && (
         <article data-reading="">
           {kind === 'solution' && c.note && <div className={a.note}>{c.note}</div>}
@@ -86,14 +84,14 @@ function Contents({ entries }: { entries: Entry[] }) {
       </h1>
       <h2>Кандидатский минимум</h2>
       {entries
-        .filter((entry) => !entry.chapter)
+        .filter((entry) => !entry.chapter && !entry.review)
         .map(({ title, start }) => (
           <div key={title} className={styles.row} data-page={start}>
             <b>{title}</b>
             <strong>{start}</strong>
           </div>
         ))}
-      <h2>Главы курса</h2>
+      <h2>По лекциям</h2>
       {chapters.map(({ n, title }) => {
         const items = entries.filter(({ chapter }) => chapter === n)
         return (
@@ -111,6 +109,22 @@ function Contents({ entries }: { entries: Entry[] }) {
           </div>
         )
       })}
+      <div className={styles.reviewLinks}>
+        {reviewGroups.map(({ label, chapters }) => (
+          <div key={label}>
+            <h2>{label}</h2>
+            {chapters.map(({ key, title }) => {
+              const { start } = entries.find((entry) => entry.review === key)!
+              return (
+                <div key={key} className={styles.row} data-page={start}>
+                  <b>{title}</b>
+                  <strong>{start}</strong>
+                </div>
+              )
+            })}
+          </div>
+        ))}
+      </div>
       <p>
         Номера страниц указаны по PDF. Каждая глава и каждый комплект чистовых листов начинаются с
         лицевой стороны. При двусторонней печати сохраняйте пустые обороты.

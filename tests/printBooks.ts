@@ -14,6 +14,7 @@ import {
   ParseSpeeds,
   type PDFPage,
 } from 'pdf-lib'
+import { reviewChapters } from '../src/course/reviews.ts'
 import { chapterParts } from '../src/print/plan.ts'
 import { chapterFiles } from '../src/course/originals.ts'
 import { openBrowser } from '../scripts/print.ts'
@@ -164,10 +165,12 @@ test('Печать всего курса', async () => {
     titles.map((entry) => parseInt(entry.title)),
     chapters,
   )
-  assert.equal(entries.at(-1)?.title, 'Остальное к экзамену')
+  const reviews = entries.slice(-reviewChapters.length)
+  assert.deepEqual(reviews.map((e) => e.title), reviewChapters.map((c) => c.title))
+  for (const { start, title } of reviews) assert.equal(start % 2, 0, title)
   for (const [i, { start }] of titles.entries()) {
     const pdf = await load(`dist/print/chapter-${i + 1}.pdf`)
-    const end = titles[i + 1]?.start ?? entries.at(-1)!.start
+    const end = titles[i + 1]?.start ?? reviews[0].start
     assert.equal(end - start, pdf.getPageCount())
     const local = outline(pdf)
     assert.deepEqual(

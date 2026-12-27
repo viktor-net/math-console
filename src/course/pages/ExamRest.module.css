@@ -1,0 +1,23 @@
+.chapter {
+  composes: reading from '../../App.module.css';
+}
+.next {
+  display: block;
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border-strong);
+}
+@media screen {
+  /* У короткой последней темы заголовок тоже должен прокручиваться к верху окна. */
+  .chapter > section > :last-child {
+    min-height: calc(100dvh - 9rem);
+  }
+}
+@media print {
+  /* В печатном документе название главы уже есть в h1. */
+  .next,
+  .book[data-reading] > section > h2,
+  .chapter[data-reading] > section > h2 {
+    display: none;
+  }
+}

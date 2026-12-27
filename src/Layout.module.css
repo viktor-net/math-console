@@ -82,6 +82,7 @@
 }
 .card .formula,
 .formula {
+  hyphens: none;
   font:
     500 23px/1.45 'Cambria Math',
     Cambria,
@@ -280,15 +281,15 @@
   padding: 6px 0;
   font-size: 14px;
 }
-.flow span {
+.flow > span {
   max-width: 100%;
   padding: 10px 18px;
   border: 1px solid var(--border);
   border-radius: 9px;
   background: var(--ui-field-bg);
 }
-.flow span:first-child,
-.flow span:last-child {
+.flow > span:first-child,
+.flow > span:last-child {
   background: var(--accent-soft);
   border-color: var(--border-strong);
 }

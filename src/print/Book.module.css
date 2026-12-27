@@ -41,10 +41,6 @@
   letter-spacing: -0.035em;
   line-height: 1.2;
 }
-.book header:has(h1) {
-  display: block;
-  margin: 0;
-}
 .label {
   border-top: 2px solid #3263a1;
   padding: 3mm 0 2mm;
@@ -141,6 +137,11 @@
 .row[data-page] {
   display: flex;
   justify-content: space-between;
+}
+.reviewLinks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7mm;
 }
 .row strong {
   font-variant-numeric: tabular-nums;

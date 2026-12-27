@@ -185,7 +185,7 @@ async function assemble(page: Page) {
   for (const [i, part] of parts.entries()) {
     const { chapter: n, file, kind } = part
     const target = n ? chapter : course
-    if (kind === 'sheets') finishSheet(target)
+    if (kind === 'sheets' || kind === 'exam') finishSheet(target)
     const start = target.getPageCount() + 1
     const folder = kind === 'sheets' ? 'static/sheets' : 'public/materials'
     const doc = file
