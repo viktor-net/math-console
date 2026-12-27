@@ -1,78 +1,224 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Button } from '@reon-iam/ui-kit/Button/Button'
+import { Minus, Move, Pause, Play, Plus, RotateCcw } from 'lucide-react'
+import { fmt } from './Controls'
+import { palette } from './Plot'
+import type { HeightTrack } from './surface/heightTrack.ts'
+import type { SurfaceScene } from './surface/layers.ts'
+import { createSurface } from './surface3d'
+import s from './OptimizationSurface.module.css'
 
-// Оба семейства линий проходят через одни и те же узлы поверхности.
-function drawGrid(ctx: CanvasRenderingContext2D, width: number, height: number, phase: number) {
-  const shift = 0.88 * Math.sin(phase)
-  const tilt = 0.42 * Math.sin(2 * phase)
-  const swell = 39 + 4 * Math.sin(phase * 2)
-  const scaleY = Math.min(width / 220, height / 158)
-  ctx.clearRect(0, 0, width, height)
-  ctx.lineWidth = 0.9
-  ctx.beginPath()
-  for (const flip of [false, true]) {
-    for (let i = -10; i <= 10; i++) {
-      for (let j = -40; j <= 40; j++) {
-        const x = flip ? i / 10 : j / 40
-        const y = flip ? j / 40 : i / 10
-        const z =
-          swell * Math.sin(3.1 * x + shift) * Math.cos(2.3 * y + tilt) + 15 * Math.sin(3 * y - shift)
-        const u = width * (0.5 + (69 * x + 49 * y) / 220)
-        const v = height / 2 + scaleY * (23 * y - 17 * x - z)
-        if (j === -40) ctx.moveTo(u, v)
-        else ctx.lineTo(u, v)
-      }
-    }
-  }
-  ctx.stroke()
+const reducedMotion = '(prefers-reduced-motion: reduce)'
+const minZoom = 50
+const maxZoom = 200
+export const tracks = [palette[0], palette[2], palette[3]]
+const colors = { '--hooke': tracks[0], '--descent': tracks[1], '--newton': tracks[2] } as CSSProperties
+
+type LegendProps = {
+  track: HeightTrack
+  value: number
+  set: (value: number) => void
+  label: string
+  z: number
 }
 
-export function Surface() {
-  const ref = useRef<HTMLCanvasElement>(null)
+type Props = LegendProps & {
+  scene: SurfaceScene
+  description: string
+  controls?: ReactNode
+}
+
+function HeightLegend({ track, label, z, value, set }: LegendProps) {
+  const { gradient, position, ticks } = track.scale
+  const reading = label + ' = ' + fmt(Math.abs(z) < 1e-10 ? 0 : z, 4)
+  const parameter = track.label + ' = ' + fmt(value)
+  // При возврате от экстремума сохраняем ту же ветвь до конца жеста.
+  const start = useRef<number | null>(null)
+  function release() {
+    start.current = null
+  }
+  return (
+    <div className={s.height}>
+      <span>{label}</span>
+      <div className={s.scale}>
+        <div className={s.bar} style={{ background: gradient }}>
+          {!track.fixed && (
+            <span className={s.available} style={{ left: track.low * 100 + '%', right: (1 - track.high) * 100 + '%' }} />
+          )}
+          <span className={s.marker} style={{ left: position(z) * 100 + '%' }} />
+          {track.fixed && <span className={s.knob} style={{ left: track.position(value) * 100 + '%' }} />}
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step="any"
+            value={track.position(value)}
+            aria-label={'Цветовая шкала «' + label + '»'}
+            aria-valuetext={reading + ', ' + parameter}
+            title={track.fixed ? parameter : reading + ' · ' + parameter}
+            onPointerDown={(e) => {
+              // Остановить воспроизведение даже при захвате самой метки.
+              if (e.button !== 0) return
+              start.current = value
+              set(value)
+            }}
+            onPointerUp={release}
+            onPointerCancel={release}
+            onLostPointerCapture={release}
+            onBlur={release}
+            onChange={(e) => set(track.select(e.currentTarget.valueAsNumber, start.current ?? value))}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') set(track.nudge(value, -1))
+              else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') set(track.nudge(value, 1))
+              else return
+              e.preventDefault()
+            }}
+          />
+        </div>
+        {ticks.map(({ z: value, offset }) => (
+          <span key={value} className={s.tick} style={{ left: offset * 100 + '%' }}>
+            {fmt(value)}
+          </span>
+        ))}
+      </div>
+      {track.fixed && (
+        <span className={s.fixed}>Высота точки постоянна ({reading}). Круглый ползунок меняет параметр «{track.label}».</span>
+      )}
+    </div>
+  )
+}
+
+export function Surface({ scene, description, controls, ...legend }: Props) {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const viewer = useRef<ReturnType<typeof createSurface> | null>(null)
+  const [top, setTop] = useState(false)
+  const [percent, setPercent] = useState(100)
+  const [pan, setPan] = useState(false)
+  function zoomTo(value: number) {
+    setPercent(Math.max(minZoom, Math.min(maxZoom, value)))
+    if (value <= 100) setPan(false)
+  }
+  function reset() {
+    setTop(false)
+    zoomTo(100)
+    viewer.current?.resetView()
+  }
+  const [animated, setAnimated] = useState(() => !window.matchMedia(reducedMotion).matches)
+  const animationLabel = animated ? 'Остановить перелив цвета' : 'Включить перелив цвета'
   useEffect(() => {
-    const canvas = ref.current!
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
+    const preference = window.matchMedia(reducedMotion)
+    const change = () => setAnimated(!preference.matches)
+    preference.addEventListener('change', change)
+    return () => preference.removeEventListener('change', change)
+  }, [])
 
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
-    let frame = 0
-    let last = 0
-    let phase = 0
-    const refresh = () => {
-      cancelAnimationFrame(frame)
-      const { width, height } = canvas.getBoundingClientRect()
-      if (!width || !height || document.hidden) return
-      const ratio = window.devicePixelRatio || 1
-      canvas.width = Math.round(width * ratio)
-      canvas.height = Math.round(height * ratio)
-      ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
-      ctx.strokeStyle = getComputedStyle(canvas).color
-      drawGrid(ctx, width, height, phase)
-      if (reduced.matches) return
-
-      last = performance.now()
-      const animate = (now: number) => {
-        const elapsed = now - last
-        if (elapsed >= 32) {
-          phase += (Math.min(elapsed, 80) * 2 * Math.PI) / 12000
-          drawGrid(ctx, width, height, phase)
-          last = now
-        }
-        frame = requestAnimationFrame(animate)
-      }
-      frame = requestAnimationFrame(animate)
-    }
-
-    const observer = new ResizeObserver(refresh)
-    observer.observe(canvas)
-    reduced.addEventListener('change', refresh)
-    document.addEventListener('visibilitychange', refresh)
+  // При смене метода и шага сохраняем выбранный ракурс.
+  useLayoutEffect(() => {
+    const options = { ...scene, top, animated, zoom: percent / 100, pan }
+    if (viewer.current) viewer.current.update(options)
+    else viewer.current = createSurface(canvas.current!, options)
+  }, [scene, top, animated, percent, pan])
+  useLayoutEffect(() => {
     return () => {
-      cancelAnimationFrame(frame)
-      observer.disconnect()
-      reduced.removeEventListener('change', refresh)
-      document.removeEventListener('visibilitychange', refresh)
+      viewer.current?.destroy()
+      viewer.current = null
     }
   }, [])
 
-  return <canvas ref={ref} aria-hidden="true" />
+  return (
+    <div className={s.wrap}>
+      <div className={s.controls} role="group" aria-label="Вид поверхности">
+        <div>
+          {controls}
+          <Button aria-pressed={top} onClick={() => setTop(!top)}>
+            Вид сверху
+          </Button>
+        </div>
+        <div>
+          <Button
+            title={animationLabel}
+            aria-label={animationLabel}
+            onClick={() => setAnimated(!animated)}
+          >
+            {animated ? <Pause /> : <Play />} Перелив
+          </Button>
+          <Button title="Исходный ракурс" aria-label="Исходный ракурс" onClick={reset}>
+            <RotateCcw />
+          </Button>
+        </div>
+      </div>
+      <div className={s.plot}>
+        <div className={s.zoom} role="group" aria-label="Масштаб и перемещение">
+          <Button
+            aria-label="Приблизить"
+            title="Приблизить"
+            disabled={percent === maxZoom}
+            onClick={() => zoomTo(percent + 10)}
+          >
+            <Plus />
+          </Button>
+          <div className={s.gauge}>
+            <input
+              type="range"
+              aria-label="Масштаб графика"
+              aria-orientation="vertical"
+              aria-valuetext={percent + ' %'}
+              min={minZoom}
+              max={maxZoom}
+              step={1}
+              value={percent}
+              onChange={(event) => zoomTo(event.currentTarget.valueAsNumber)}
+            />
+          </div>
+          <Button
+            aria-label="Отдалить"
+            title="Отдалить"
+            disabled={percent === minZoom}
+            onClick={() => zoomTo(percent - 10)}
+          >
+            <Minus />
+          </Button>
+          <Button
+            className={s.percent}
+            aria-label="Вернуть масштаб 100 %"
+            title="Вернуть масштаб 100 %"
+            onClick={() => zoomTo(100)}
+          >
+            {percent}%
+          </Button>
+          {percent > 100 && (
+            <Button
+              aria-pressed={pan}
+              aria-label="Перемещать график"
+              title="Перемещать график · Shift и перетаскивание"
+              onClick={() => setPan(!pan)}
+            >
+              <Move />
+            </Button>
+          )}
+        </div>
+        <canvas
+          ref={canvas}
+          style={colors}
+          className={s.canvas}
+          data-pan={pan}
+          tabIndex={0}
+          role="img"
+          onKeyDown={(event) => {
+            if (event.key === 'Home') {
+              setTop(false)
+              zoomTo(100)
+            }
+          }}
+          aria-label={description}
+          aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Home"
+          aria-description={
+            (pan ? 'Стрелки перемещают график. ' : 'Стрелки поворачивают поверхность. ') +
+            'Клавиша Home возвращает исходный ракурс и масштаб.'
+          }
+        />
+      </div>
+      <HeightLegend {...legend} />
+    </div>
+  )
 }

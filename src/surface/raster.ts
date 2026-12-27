@@ -1,5 +1,5 @@
 import { clamp as clip, mix, size, type Mesh, type Vertex, type View } from './geometry.ts'
-import { heightColor } from './height.ts'
+import { heightColor, linearColor } from './height.ts'
 const { abs, min, max, hypot, round } = Math
 
 export function raster(width: number, height: number) {
@@ -25,8 +25,9 @@ export function raster(width: number, height: number) {
       H = height
     const { section, stretch, points } = mesh
     const { ax, ay, up, forward, scale, ox, oy } = view
-    const iso = section ? 0.25 : 1,
-      grid = section ? 4 : 3
+    const field = mesh.normalized
+    const iso = field ? 1 / 12 : section ? 0.25 : 1,
+      grid = field ? 3.75 : section ? 4 : 3
     zbuf.fill(-Infinity)
     pix.fill(0)
     for (let i = 0; i <= size; i += stride)
@@ -76,7 +77,7 @@ export function raster(width: number, height: number) {
             z = a.z + i * fx + j * fy
           const lam = a.light + i * (b.light - a.light) + j * (c.light - a.light)
 
-          const base = heightColor(z)
+          const base = field ? linearColor(z) : heightColor(z)
           const across = abs(u - round(u * grid) / grid) / xwidth
           const along = abs(v - (round((v * grid) / 1.5) * 1.5) / grid) / ywidth
           const height = abs(z - round(z / iso) * iso) / fwidth
@@ -126,6 +127,5 @@ export function raster(width: number, height: number) {
     height,
     shade,
     tint,
-    depthAt: (x: number, y: number) => zbuf[round(y) * width + round(x)],
   }
 }

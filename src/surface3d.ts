@@ -1,8 +1,8 @@
-import { camera, buildMesh, clamp, contoursAt, type Position, type View } from './surface/geometry.ts'
+import { camera, buildMesh, clamp, type View } from './surface/geometry.ts'
 import { raster } from './surface/raster.ts'
 import { paint, type SurfaceOptions } from './surface/layers.ts'
 
-const { min, max, hypot, PI, round } = Math
+const { min, max, PI, round } = Math
 const initial = { yaw: 0.68, pitch: 0.52, cutPitch: 1.18 }
 const limitPitch = (v: number) => clamp(v, 0.17, 1.52)
 
@@ -10,14 +10,7 @@ type Grab = {
   id: number
   x: number
   y: number
-  point: Position | null
-  startX: number
-  startY: number
-  yawDir: number
-  tiltDir: number
-  radial: boolean
-  travelX: number
-  travelY: number
+  pan: boolean
   moved: boolean
 }
 
@@ -26,18 +19,18 @@ export function createSurface(canvas: HTMLCanvasElement, options: SurfaceOptions
   const events = new AbortController()
   const { signal } = events
   const pose = { ...initial }
-  let mesh = buildMesh(options.section),
+  let mesh = options.kind === 'field' ? options.mesh : buildMesh(options.section),
     view: View
   let buffer: ReturnType<typeof raster>
   let w = 0,
     h = 0,
-    ratio = 1,
     panX = 0,
     panY = 0
   let dirty = true,
     visible = false,
     raf = 0,
     timer = 0,
+    zoomTimer = 0,
     elapsed = 0,
     last = 0
   let drag: Grab | null = null
@@ -60,21 +53,17 @@ export function createSurface(canvas: HTMLCanvasElement, options: SurfaceOptions
     ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0)
     ctx.lineJoin = 'round'
     ctx.lineCap = 'round'
-    const moving = !!drag?.moved
-    ratio = moving ? min(1.15, 700 / w) : resolution
+    const moving = !!drag?.moved || zoomTimer !== 0
+    const ratio = moving ? min(1.15, 700 / w) : resolution
     const W = round(w * ratio),
       H = round(h * ratio)
     if (!buffer || buffer.width !== W || buffer.height !== H) buffer = raster(W, H)
     const stride = moving ? 3 : 1
-    view = camera(mesh, w, h, pose.yaw, pitch(), stride)
-    if (drag?.point && moving) {
-      const [x, y] = view.project(...drag.point)
-      const fade = Math.exp(-18 * ((drag.travelX / w) ** 2 + (drag.travelY / h) ** 2))
-      panX = (drag.startX + drag.travelX - x) * fade
-      panY = (drag.startY + drag.travelY - y) * fade
-    }
-    const mx = min(0.095 * w, max(0, view.marginX - 7)),
-      my = min(0.085 * h, max(0, view.marginY - 10))
+    view = camera(mesh, w, h, pose.yaw, pitch(), stride, options.zoom)
+    // После увеличения разрешаем сдвинуть к центру обрезанные края.
+    const extra = max(0, options.zoom - 1) / 2
+    const mx = max(min(0.095 * w, max(0, view.marginX - 7)), extra * w),
+      my = max(min(0.085 * h, max(0, view.marginY - 10)), extra * h)
     panX = clamp(panX, -mx, mx)
     panY = clamp(panY, -my, my)
     buffer.shade(mesh, view, panX, panY, ratio, stride, dark)
@@ -107,92 +96,46 @@ export function createSurface(canvas: HTMLCanvasElement, options: SurfaceOptions
     } else schedule()
   }
 
-  // Кольца лежат на секущей плоскости. При захвате кольца нельзя брать
-  // глубину задней стенки, которую видно через полупрозрачную поверхность.
-  function pick(x: number, y: number): Position | null {
-    if (!buffer || dirty || options.top) return null
-    const depth = buffer.depthAt(x * ratio, y * ratio)
-    x -= panX
-    y -= panY
-    if (options.section) {
-      const plane = view.fromScreen(x, y, 0, options.level)
-      const [u, v] = plane
-      if (Math.abs(u / 2 + v / 3) <= 1.94 && Math.abs(v - 1.5 * u) <= 1.69) {
-        if (!Number.isFinite(depth)) return plane
-        for (const loop of contoursAt(options.level))
-          for (const p of loop) {
-            const [a, b] = view.project(...p)
-            if (hypot(a - x, b - y) < 9) return plane
-          }
-      }
-    }
-    return Number.isFinite(depth) ? view.fromScreen(x, y, depth) : null
+  // Ближний край движется за указателем. Оси поворота не зависят
+  // от глубины точки захвата, формы поверхности и текущего азимута.
+  function rotate(right: number, down: number) {
+    pose.yaw -= right
+    if (options.top) return
+    const key = options.section ? 'cutPitch' : 'pitch'
+    pose[key] = limitPitch(pose[key] + down)
   }
   function start(e: PointerEvent) {
     if (e.button !== 0 || drag || !w || !h) return
     e.preventDefault()
-    const bounds = canvas.getBoundingClientRect()
-    const x = e.clientX - bounds.left,
-      y = e.clientY - bounds.top
-    const point = pick(x, y)
-    let yawDir = -1,
-      tiltDir = -1
-    if (point) {
-      // Проверяем направление движения именно захваченной точки, с учётом
-      // проекции и подбора масштаба для нового угла.
-      const test = (a: number, p: number) => camera(mesh, w, h, a, p, 4).project(...point)
-      const a = pose.yaw,
-        b = pitch()
-      if (test(a + 0.07, b)[0] > test(a - 0.07, b)[0]) yawDir = 1
-      if (test(a, b + 0.07)[1] > test(a, b - 0.07)[1]) tiltDir = 1
-    }
     drag = {
       x: e.clientX,
       y: e.clientY,
       id: e.pointerId,
       moved: false,
-      point,
-      yawDir,
-      tiltDir,
-      startX: x,
-      startY: y,
-      travelX: 0,
-      travelY: 0,
-      radial: options.top && hypot(x - w / 2, y - h / 2) > min(w, h) * 0.16,
+      pan: options.zoom > 1 && (options.pan || e.shiftKey),
     }
     canvas.setPointerCapture(e.pointerId)
   }
-  function rotate(e: PointerEvent) {
+  function move(e: PointerEvent) {
     if (!drag || drag.id !== e.pointerId) return
     const dx = e.clientX - drag.x,
       dy = e.clientY - drag.y
     if (!dx && !dy) return
-    const turn = (2 * PI) / clamp(w, 420, 720)
-    if (drag.radial) {
-      const x = drag.startX + drag.travelX - w / 2,
-        y = drag.startY + drag.travelY - h / 2
-      const d = Math.atan2(x * dy - y * dx, x * (x + dx) + y * (y + dy))
-      const limit = hypot(dx, dy) * turn * 1.4
-      pose.yaw += clamp(d, -limit, limit)
-    } else pose.yaw += drag.yawDir * dx * turn
-    drag.travelX += dx
-    if (!options.top) {
-      const key = options.section ? 'cutPitch' : 'pitch'
-      const old = pose[key],
-        speed = (drag.tiltDir * PI) / clamp(h, 340, 480)
-      pose[key] = limitPitch(old + dy * speed)
-      drag.travelY += (pose[key] - old) / speed
-    } else drag.travelY += dy
     drag.x = e.clientX
     drag.y = e.clientY
     drag.moved = true
+    if (drag.pan) {
+      panX += dx
+      panY += dy
+    } else {
+      rotate((dx * 2 * PI) / clamp(w, 420, 720), (dy * PI) / clamp(h, 340, 480))
+    }
     schedule()
   }
   function finish(e: PointerEvent | FocusEvent) {
     if (!drag || ('pointerId' in e && drag.id !== e.pointerId)) return
-    if (e.type === 'pointerup' && 'pointerId' in e) rotate(e)
+    if (e.type === 'pointerup' && 'pointerId' in e) move(e)
     const { id, moved } = drag
-    if (moved && dirty) align()
     drag = null
     if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id)
     pose.yaw %= 2 * PI
@@ -205,31 +148,34 @@ export function createSurface(canvas: HTMLCanvasElement, options: SurfaceOptions
   }
   function keyboard(e: KeyboardEvent) {
     if (e.altKey || e.ctrlKey || e.metaKey) return
-    const key = options.section ? 'cutPitch' : 'pitch'
+    if (options.zoom > 1 && (options.pan || e.shiftKey) && e.key.startsWith('Arrow')) {
+      panX += e.key === 'ArrowRight' ? 24 : e.key === 'ArrowLeft' ? -24 : 0
+      panY += e.key === 'ArrowDown' ? 24 : e.key === 'ArrowUp' ? -24 : 0
+      e.preventDefault()
+      schedule()
+      return
+    }
     switch (e.key) {
       case 'Home':
         resetView()
         break
       case 'ArrowLeft':
-        pose.yaw -= PI / 12
-        break
       case 'ArrowRight':
-        pose.yaw += PI / 12
+        rotate(e.key === 'ArrowRight' ? PI / 12 : -PI / 12, 0)
         break
       case 'ArrowUp':
       case 'ArrowDown':
         if (options.top) return
-        pose[key] = limitPitch(pose[key] + ((e.key === 'ArrowUp' ? 1 : -1) * PI) / 24)
+        rotate(0, e.key === 'ArrowDown' ? PI / 24 : -PI / 24)
         break
       default:
         return
     }
     e.preventDefault()
-    panX = panY = 0
     schedule()
   }
   canvas.addEventListener('pointerdown', start, { signal })
-  canvas.addEventListener('pointermove', (e) => (e.buttons & 1 ? rotate(e) : finish(e)), { signal })
+  canvas.addEventListener('pointermove', (e) => (e.buttons & 1 ? move(e) : finish(e)), { signal })
   for (const name of ['pointerup', 'pointercancel', 'lostpointercapture'] as const)
     canvas.addEventListener(name, finish, { signal })
   canvas.addEventListener('keydown', keyboard, { signal })
@@ -245,11 +191,29 @@ export function createSurface(canvas: HTMLCanvasElement, options: SurfaceOptions
   return {
     resetView,
     update(next: SurfaceOptions) {
-      const changed = next.section !== options.section || next.top !== options.top
-      if (next.section !== options.section) mesh = buildMesh(next.section)
-      if (changed) panX = panY = 0
+      const newMesh =
+        next.kind === 'field'
+          ? next.mesh !== mesh
+          : options.kind !== 'search' || next.section !== options.section
+      const changed = newMesh || next.top !== options.top
+      const resized = next.zoom !== options.zoom
+      // Пока движется ползунок, рисуем с той же детализацией, что и при
+      // повороте. После остановки восстанавливаем полное разрешение.
+      if (resized) {
+        clearTimeout(zoomTimer)
+        zoomTimer = window.setTimeout(() => {
+          zoomTimer = 0
+          schedule()
+        }, 120)
+      }
+      if (newMesh) mesh = next.kind === 'field' ? next.mesh : buildMesh(next.section)
+      if (changed || (resized && next.zoom <= 1)) panX = panY = 0
+      else if (resized) {
+        panX *= next.zoom / options.zoom
+        panY *= next.zoom / options.zoom
+      }
       options = next
-      schedule(changed)
+      schedule(changed || resized)
     },
     destroy() {
       events.abort()
@@ -257,6 +221,7 @@ export function createSurface(canvas: HTMLCanvasElement, options: SurfaceOptions
       resize.disconnect()
       intersection.disconnect()
       clearTimeout(timer)
+      clearTimeout(zoomTimer)
       cancelAnimationFrame(raf)
     },
   }

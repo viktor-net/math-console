@@ -1,55 +1,42 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { useMemo, useState } from 'react'
 import { Button } from '@reon-iam/ui-kit/Button/Button'
-import { Pause, Play, RotateCcw } from 'lucide-react'
 import { fmt, Range } from './Controls'
-import { palette } from './Plot'
-import { objective, type paths } from './math/search.ts'
+import { Surface, tracks } from './Surface'
+import { objective, paths } from './math/search.ts'
 import { heightScale } from './surface/height.ts'
-import { createSurface } from './surface3d'
+import { heightTrack } from './surface/heightTrack.ts'
 import s from './OptimizationSurface.module.css'
 
-type Props = {
-  results: ReturnType<typeof paths>
-  chosen: number
-  step: number
+const cut = { label: 'Высота сечения', min: -1.25, max: 1.25, step: 0.05 }
+const cutTrack = heightTrack(heightScale(true), cut, (level) => level)
+
+// В галерее и в расчёте шкала и кнопки управляют одной траекторией.
+export function useSearchPath() {
+  const [results] = useState(paths)
+  const [chosen, select] = useState(2)
+  const [step, advance] = useState(results[2].path.length - 1)
+  const [playing, play] = useState(false)
+  function setStep(next: number) {
+    play(false)
+    advance(next)
+  }
+  function choose(i: number) {
+    select(i)
+    setStep(0)
+  }
+  const steps = { step, max: results[chosen].path.length - 1, set: advance, playback: { playing, play } }
+  return { surface: { results, chosen, step, setStep, pause: () => play(false) }, choose, steps }
 }
 
-const reducedMotion = '(prefers-reduced-motion: reduce)'
-const tracks = [palette[0], palette[2], palette[3]]
-const colors = { '--hooke': tracks[0], '--descent': tracks[1], '--newton': tracks[2] } as CSSProperties
-
-function HeightLegend({ section, z }: { section: boolean; z: number }) {
-  const { gradient, position, ticks, max } = heightScale(section)
-  const point = section ? 'Высота сечения' : 'Высота текущей точки'
-  return (
-    <div
-      className={s.height}
-      role="img"
-      aria-label={`Высота z. От тёмно-синего при −1,265625 через бирюзовый при нуле до красного при ${fmt(max)}. ${point} ${fmt(z)}.`}
-    >
-      <span>Высота z</span>
-      <div className={s.scale}>
-        <div className={s.bar} style={{ background: gradient }}>
-          <span className={s.marker} style={{ left: position(z) * 100 + '%' }} />
-        </div>
-        {ticks.map(({ z: value, offset }) => (
-          <span key={value} className={s.tick} style={{ left: offset * 100 + '%' }}>
-            {fmt(value)}
-          </span>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-export function OptimizationSurface({ results, chosen, step }: Props) {
-  const canvas = useRef<HTMLCanvasElement>(null)
-  const viewer = useRef<ReturnType<typeof createSurface> | null>(null)
+export function OptimizationSurface({ results, chosen, step, setStep, pause }: ReturnType<typeof useSearchPath>['surface']) {
   const [section, setSection] = useState(false)
   const [level, setLevel] = useState(-0.5)
-  const [top, setTop] = useState(false)
-  const [animated, setAnimated] = useState(() => !window.matchMedia(reducedMotion).matches)
-  const animationLabel = animated ? 'Остановить перелив цвета' : 'Включить перелив цвета'
+  const path = results[chosen].path
+  const pathTrack = useMemo(() => heightTrack(
+    heightScale(false),
+    { label: 'Шаг', min: 0, max: path.length - 1, step: 1 },
+    (i) => objective(path[i]),
+  ), [path])
   const contour =
     level < 0
       ? 'Две замкнутые линии'
@@ -57,85 +44,32 @@ export function OptimizationSurface({ results, chosen, step }: Props) {
         ? 'Одна замкнутая линия'
         : 'Линии пересекаются в седловой точке'
 
-  useEffect(() => {
-    const preference = window.matchMedia(reducedMotion)
-    const change = () => setAnimated(!preference.matches)
-    preference.addEventListener('change', change)
-    return () => preference.removeEventListener('change', change)
-  }, [])
-
-  // При смене метода и шага сохраняем выбранный ракурс.
-  useLayoutEffect(() => {
-    const options = { results, chosen, step, section, level, top, animated }
-    if (viewer.current) viewer.current.update(options)
-    else viewer.current = createSurface(canvas.current!, options)
-  }, [results, chosen, step, section, level, top, animated])
-  useLayoutEffect(() => {
-    return () => {
-      viewer.current?.destroy()
-      viewer.current = null
-    }
-  }, [])
-
   return (
     <div className={s.wrap}>
-      <div className={s.controls} role="group" aria-label="Вид поверхности">
-        <div>
-          <Button aria-pressed={section} onClick={() => setSection(!section)}>
-            Сечение
-          </Button>
-          <Button aria-pressed={top} onClick={() => setTop(!top)}>
-            Вид сверху
-          </Button>
-        </div>
-        <div>
-          <Button
-            title={animationLabel}
-            aria-label={animationLabel}
-            onClick={() => setAnimated(!animated)}
-          >
-            {animated ? <Pause /> : <Play />} Перелив
-          </Button>
-          <Button
-            title="Исходный ракурс"
-            aria-label="Исходный ракурс"
-            onClick={() => {
-              setTop(false)
-              viewer.current?.resetView()
-            }}
-          >
-            <RotateCcw />
-          </Button>
-        </div>
-      </div>
-      <canvas
-        ref={canvas}
-        style={colors}
-        className={s.canvas}
-        tabIndex={0}
-        role="img"
-        onKeyDown={(event) => {
-          if (event.key === 'Home') setTop(false)
-        }}
-        aria-label={
+      <Surface
+        scene={{ kind: 'search', results, chosen, step, section, level }}
+        description={
           section
             ? `Сечение поверхности на высоте ${fmt(level)}. ${contour}.`
             : `Поверхность с двумя минимумами и седловой точкой. ${results[chosen].name}, шаг ${step}.`
         }
-        aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Home"
-        aria-description="Стрелки поворачивают поверхность. Клавиша Home возвращает исходный ракурс."
+        controls={
+          <Button aria-pressed={section} onClick={() => {
+            pause()
+            setSection(!section)
+          }}>
+            Сечение
+          </Button>
+        }
+        label="Высота z"
+        track={section ? cutTrack : pathTrack}
+        z={section ? level : objective(path[step])}
+        value={section ? level : step}
+        set={section ? setLevel : setStep}
       />
-      <HeightLegend section={section} z={section ? level : objective(results[chosen].path[step])} />
       {section ? (
         <div className={s.section}>
-          <Range
-            label="Высота сечения"
-            min={-1.25}
-            max={1.25}
-            step={0.05}
-            value={level}
-            set={setLevel}
-          />
+          <Range {...cut} value={level} set={setLevel} />
           <span role="status">{contour}</span>
         </div>
       ) : (

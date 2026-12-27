@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Button } from '@reon-iam/ui-kit/Button/Button'
-import { ArrowDown, ArrowUpLeft } from 'lucide-react'
+import { ArrowDown, ArrowUpLeft, Boxes } from 'lucide-react'
 import {
   Choice,
   LabSections,
@@ -17,11 +17,13 @@ import {
   vector,
 } from '../Controls'
 import { Plot, curve, palette, type Curve } from '../Plot'
-import { OptimizationSurface } from '../OptimizationSurface'
+import { StudyFigure } from '../StudyFigure'
+import figure from '../StudyFigure.module.css'
+import { OptimizationSurface, useSearchPath } from '../OptimizationSurface'
 import { bookMode } from '../print/bookMode'
 import { grid, type Point } from '../math/common.ts'
 import { methods, minimize, quartic, target } from '../math/minimum.ts'
-import { paths, objective, solid } from '../math/search.ts'
+import { objective, solid } from '../math/search.ts'
 import s from '../Layout.module.css'
 import views from './Optimization.module.css'
 
@@ -149,6 +151,7 @@ function OneVariable({ scheme, initial = 2 }: { scheme: boolean; initial?: numbe
           <Steps step={k} max={last} set={set} />
         </Card>
       </div>
+      <StudyFigure lab models={['minimum']} />
       <Card title="Сравнение методов" extra={<span>ε = {fmt(eps, 6)}</span>}>
         <p>
           Точка минимума x* — аргумент, при котором функция принимает наименьшее значение на отрезке. В
@@ -305,10 +308,9 @@ const contours: Curve[] = [-1.15, -0.65, -0.14, 0.5, 1.6, 3, 6, 11, 18].flatMap(
   })
 })
 function TwoVariables() {
-  const [chosen, pick] = useState(2),
-    [view, setView] = useState(0),
-    [results] = useState(paths),
-    [step, set] = useState(results[2].path.length - 1)
+  const [view, setView] = useState(0)
+  const { surface, choose, steps } = useSearchPath()
+  const { results, chosen, step } = surface
   const r = results[chosen],
     point = r.path[step]
   const lines: Curve[] = results.map((m, i) => ({
@@ -347,7 +349,11 @@ function TwoVariables() {
           {!bookMode && view === 0 ? (
             <div>
               <div className={views.screen}>
-                <OptimizationSurface results={results} chosen={chosen} step={step} />
+                <OptimizationSurface {...surface} />
+                <a className={figure.link} href="#/graphs/search">
+                  <Boxes size={17} aria-hidden="true" />
+                  Все 3D-графики
+                </a>
               </div>
               <div className={views.forPrint}>{projection}</div>
             </div>
@@ -360,10 +366,7 @@ function TwoVariables() {
             label="Метод"
             items={results.map((m) => m.name)}
             index={chosen}
-            set={(i) => {
-              pick(i)
-              set(0)
-            }}
+            set={choose}
           />
           <Stats
             items={[
@@ -371,7 +374,7 @@ function TwoVariables() {
               ['Значение f', fmt(objective(point), 9)],
             ]}
           />
-          <Steps step={step} max={r.path.length - 1} set={set} />
+          <Steps {...steps} />
         </Card>
       </div>
       <Card title="Сравнение методов">
