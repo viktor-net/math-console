@@ -5,7 +5,7 @@ import { createContext, useContext, useState, type ReactNode } from 'react'
 import { blobUrl, type Material } from '../materials'
 import styles from './Blocks.module.css'
 
-export const ReadingMode = createContext<'theory' | 'solution' | 'reference'>('reference')
+export const ReadingContext = createContext<{ solution: boolean; chapter: number } | null>(null)
 
 type Children = { children: ReactNode }
 
@@ -24,8 +24,8 @@ export function PageHeader({
   lead?: ReactNode
   color?: string
 }) {
-  const mode = useContext(ReadingMode)
-  if (mode !== 'reference') return mode === 'theory' && lead ? <Lead>{lead}</Lead> : null
+  const reading = useContext(ReadingContext)
+  if (reading) return !reading.solution && lead ? <Lead>{lead}</Lead> : null
   return (
     <header className={styles.pageHeader} style={{ ['--hc' as string]: color ?? 'var(--accent)' }}>
       <div className={styles.kicker}>{kicker}</div>
@@ -47,6 +47,10 @@ function slugify(text: string) {
   )
 }
 
+export function Variant({ chapter }: { chapter: number }) {
+  return chapter > 1 && chapter < 12 ? <span className={styles.variant}>Вариант 2</span> : null
+}
+
 export function Section({
   id,
   title,
@@ -61,8 +65,8 @@ export function Section({
   titleAction?: ReactNode
   aside?: ReactNode
 } & Children) {
-  const mode = useContext(ReadingMode)
-  if (mode !== 'reference' && (mode === 'solution') !== (id === 'practice')) return null
+  const reading = useContext(ReadingContext)
+  if (reading && reading.solution !== (id === 'practice')) return null
   return (
     <section id={id ?? slugify(title)} className={styles.section}>
       <h2 className={styles.sectionTitle}>
@@ -70,6 +74,7 @@ export function Section({
           {number != null && <span className={styles.sectionNumber}>{number}. </span>}
           {title}
         </span>
+        {reading?.solution && <Variant chapter={reading.chapter} />}
         {titleAction}
         {aside && <span className={styles.sectionAside}>{aside}</span>}
       </h2>

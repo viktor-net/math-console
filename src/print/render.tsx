@@ -4,7 +4,7 @@ import '@fontsource-variable/inter'
 import '../../vendor/ui-kit/src/uiTheme.css'
 import '../course/index.css'
 import { chapters } from '../chapters'
-import { ReadingMode } from '../course/components/Blocks'
+import { ReadingContext } from '../course/components/Blocks'
 import { formulaText } from '../course/components/formulaText'
 import { GENERAL_MATERIALS } from '../course/materials'
 import Roadmap from '../course/pages/Roadmap'
@@ -60,9 +60,9 @@ function Content({ part }: { part: Part }) {
       {c && (kind === 'theory' || kind === 'solution') && (
         <article data-reading="">
           {kind === 'solution' && c.note && <div className={a.note}>{c.note}</div>}
-          <ReadingMode.Provider value={kind}>
+          <ReadingContext value={{ solution: kind === 'solution', chapter: c.n }}>
             <c.Read solution={kind === 'solution'} />
-          </ReadingMode.Provider>
+          </ReadingContext>
         </article>
       )}
       {c?.lab && kind === 'lab' && (

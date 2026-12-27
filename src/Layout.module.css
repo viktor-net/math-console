@@ -3,6 +3,14 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 20px;
 }
+.labTitle {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  color: var(--text-strong);
+  font-size: 20px;
+  line-height: 1.3;
+}
 .tabs {
   composes: segments from './Reon.module.css';
   max-width: 100%;

@@ -194,17 +194,6 @@
   container: tools / inline-size;
   min-width: 0;
 }
-.variant {
-  display: inline-block;
-  white-space: nowrap;
-  font-size: 12px;
-  color: #52647a;
-  padding: 3px 7px;
-  border: 1px solid #dce3ea;
-  border-radius: 7px;
-  font-weight: 650;
-  background: #fff;
-}
 .documents > details {
   display: var(--document-menu, none);
   --action-padding-inline: 3px;

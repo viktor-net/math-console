@@ -7,7 +7,7 @@ import { ChapterTabHelp } from './ChapterTabHelp'
 import '@fontsource-variable/inter'
 import '../vendor/ui-kit/src/uiTheme.css'
 import './course/index.css'
-import { ReadingMode } from './course/components/Blocks'
+import { ReadingContext, Variant } from './course/components/Blocks'
 import { copyFormulas } from './course/components/copyFormulas'
 import { TeacherMaterials } from './course/TeacherMaterials'
 import { blobUrl } from './course/materials'
@@ -141,8 +141,8 @@ function ChapterPage({ chapter: c, mode }: { chapter: Chapter; mode: Mode }) {
       <PageHeading title={c.title}>
         <div className={a.chapterNav}>
           <ChapterTabs chapter={c} mode={mode} />
-          <div className={a.chapterTools}>
-            {files && files.length > 1 && (
+          {files && files.length > 1 && (
+            <div className={a.chapterTools}>
               <div className={a.documents}>
                 <div className={a.modes}>
                   <SegmentedControl
@@ -165,11 +165,8 @@ function ChapterPage({ chapter: c, mode }: { chapter: Chapter; mode: Mode }) {
                   onChange={(value) => select(Number(value))}
                 />
               </div>
-            )}
-            {n > 1 && (mode === 'solution' || mode === 'lab') && (
-              <span className={a.variant}>Вариант 2</span>
-            )}
-          </div>
+            </div>
+          )}
         </div>
         <div className={a.actions} role="group" aria-label="Действия главы">
           <div className={a.codeSlot}>
@@ -218,14 +215,17 @@ function ChapterPage({ chapter: c, mode }: { chapter: Chapter; mode: Mode }) {
         <TeacherMaterials n={n} material={material} />
       ) : mode === 'lab' && lab ? (
         <div className={s.page}>
+          <h2 className={s.labTitle} data-toc-label="Расчёт">
+            Расчёт <Variant chapter={n} />
+          </h2>
           <lab.Page key={reset} />
         </div>
       ) : (
         <article data-reading="" className={a.reading} key={mode}>
           {mode === 'solution' && c.note && <div className={a.note}>{c.note}</div>}
-          <ReadingMode.Provider value={mode === 'solution' ? 'solution' : 'theory'}>
+          <ReadingContext value={{ solution: mode === 'solution', chapter: n }}>
             <Read solution={mode === 'solution'} />
-          </ReadingMode.Provider>
+          </ReadingContext>
         </article>
       )}
       {mode === 'solution' && <Sheet n={n} />}
