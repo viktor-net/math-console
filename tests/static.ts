@@ -1,4 +1,5 @@
 import { sheetPages, pageImage } from '../src/sheets.ts'
+import { topics } from '../src/course/exam.ts'
 import { chapterFiles, originalPage } from '../src/course/originals.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -7,6 +8,111 @@ import { pathToFileURL } from 'node:url'
 import { openBrowser } from '../scripts/print.ts'
 import katex from 'katex'
 import type { Locator } from 'playwright-core'
+
+test('Темы карты занимают одну строку и плавно исчезают перед пометкой или краем', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' })
+    await page.goto(pathToFileURL('dist/index.html').href + '#/map')
+    const rows = page.locator('#program li[data-coverage]')
+    await rows.first().waitFor()
+    await page.evaluate(() => document.fonts.ready)
+    for (const width of [2293, 320, 740]) {
+      await page.setViewportSize({ width, height: 900 })
+      const entries = await rows.evaluateAll(async (items) => {
+        // После смены ширины ResizeObserver обновляет признак переполнения.
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+        return items.map((row) => {
+          const label = row.querySelector('a > span, button > span:not([aria-hidden])')!
+          const suffix = label.nextElementSibling
+          const box = label.getBoundingClientRect()
+          const end = suffix?.getBoundingClientRect()
+          const right = row.getBoundingClientRect().right
+          const style = getComputedStyle(label)
+          return {
+            text: label.textContent,
+            singleLine: box.height <= parseFloat(style.lineHeight) + 1,
+            overflow: label.scrollWidth > label.clientWidth,
+            mask: style.maskImage,
+            space: (end?.left ?? right) - box.right,
+            suffixVisible:
+              end &&
+              suffix &&
+              end.width > 0 &&
+              end.right <= right + 1 &&
+              getComputedStyle(suffix).maskImage === 'none',
+          }
+        })
+      })
+      assert.equal(entries.length, topics.length)
+      for (const [i, entry] of entries.entries()) {
+        const topic = topics[i]
+        const where = `${width} px, ${topic.text}`
+        assert.equal(entry.text, topic.text, where)
+        assert.ok(entry.singleLine && entry.space >= 0, where)
+        if (topic.lesson || topic.coverage === 'independent') assert.ok(entry.suffixVisible, where)
+        if (entry.overflow) {
+          assert.match(entry.mask, /linear-gradient/, where)
+          assert.ok(entry.space < 12, where)
+        } else assert.equal(entry.mask, 'none', where)
+      }
+      if (width === 320) assert.ok(entries.some((entry) => entry.overflow))
+      if (width === 740) assert.ok(entries.every((entry) => !entry.overflow))
+    }
+  } finally {
+    await browser.close()
+  }
+})
+
+test('Легенда карты объясняет цвета, а отметки открывают сведения о выбранной теме', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' })
+    const root = pathToFileURL('dist/index.html').href
+    await page.goto(root + '#/map')
+    const legend = page.getByRole('group', { name: 'Легенда карты' })
+    const dialog = page.getByRole('dialog', { name: 'Легенда' })
+    await legend.waitFor()
+    for (const width of [1920, 1366, 390, 320]) {
+      await page.setViewportSize({ width, height: 800 })
+      assert.ok(await page.locator('#program').evaluate((el) => el.scrollWidth <= el.clientWidth + 1))
+      for (const [label, state] of [
+        ['По лекциям', 'covered'],
+        ['Самостоятельный разбор', 'independent'],
+        ['Нет разбора', 'missing'],
+        ['Специальная часть', 'special'],
+      ]) {
+        const button = legend.getByRole('button', { name: label })
+        await button.click()
+        await dialog.waitFor()
+        assert.ok(await dialog.getByRole('heading', { name: label, exact: true }).isVisible())
+        assert.equal(await dialog.locator('li').count(), topics.filter((t) => t.coverage === state).length)
+        assert.ok(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1))
+        await page.keyboard.press('Escape')
+        await dialog.waitFor({ state: 'hidden' })
+        assert.ok(await button.evaluate((el) => el === document.activeElement))
+      }
+    }
+    assert.equal(await page.locator('[data-coverage="missing"] a').count(), 0)
+    assert.equal(await page.locator('a[href*="undefined"]').count(), 0)
+    for (const [name, id] of [
+      ['Метод Холецкого', 'cholesky'],
+      ['Кубические интерполяционные сплайны', 'splines'],
+    ]) {
+      const row = page.locator('[data-coverage="independent"]').filter({ hasText: name })
+      await row.getByRole('button').click()
+      await dialog.waitFor()
+      assert.equal(await dialog.locator('li').count(), 1)
+      await dialog.locator('a[href="#/exam/' + id + '"]').click()
+      await page.locator('#' + id).waitFor()
+      assert.equal(await page.locator('.katex-error').count(), 0)
+      await page.goto(root + '#/map')
+      await legend.waitFor()
+    }
+  } finally {
+    await browser.close()
+  }
+})
 
 test('Кнопки главы сохраняют подписи и равные боковые отступы', async () => {
   const browser = await openBrowser()

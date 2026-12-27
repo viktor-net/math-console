@@ -98,8 +98,8 @@
   font: inherit;
 }
 
-.legendButton:is(:hover, :focus-visible) .mark,
-.topicMark:is(:hover, :focus-visible) .mark {
+.legendButton:focus-visible .mark,
+.topicMark:focus-visible .mark {
   outline: 2px solid currentColor;
   box-shadow: 0 0 0 3px #d4dfef;
 }
@@ -164,6 +164,7 @@
 
 .column {
   composes: panel from '../../Panel.module.css';
+  min-width: 0;
   padding: 0.9rem 0.85rem;
   color: #53647d;
 }
@@ -210,6 +211,7 @@ ul.topics {
 .topics a,
 .topics .topicMark {
   display: flex;
+  min-width: 0;
   align-items: flex-start;
   gap: 0.4rem;
   padding: var(--topic-padding, 0.26rem) 0;
@@ -230,6 +232,8 @@ ul.topics {
 
 .topics [data-coverage='missing'] .topicMark {
   flex: 1;
+  max-width: none;
+  padding-right: 0;
 }
 
 .topics .mark {
@@ -240,6 +244,22 @@ ul.topics {
 
 .topicText {
   min-width: 0;
+}
+
+@media screen {
+  .map .topicText {
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .map .topicText > span {
+    display: block;
+    width: max-content;
+  }
+
+  .map .topicText[data-overflow] {
+    mask-image: linear-gradient(to right, #000 calc(100% - min(2em, 35%)), transparent);
+  }
 }
 
 .topicLink {

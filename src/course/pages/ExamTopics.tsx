@@ -1,6 +1,7 @@
 import { createPortal } from 'react-dom'
 import { Button } from '@reon-iam/ui-kit/Button/Button'
 import { Dialog } from '@reon-iam/ui-kit/Dialog/Dialog'
+import { DialogLabel } from '@reon-iam/ui-kit/Dialog/DialogLabel'
 import { BookOpen, Check } from 'lucide-react'
 import { link } from '../../chapters'
 import { dialogTitles } from '../../dialogTabs'
@@ -12,22 +13,22 @@ const legend = {
   covered: {
     label: 'По лекциям',
     description:
-      'Зелёным отмечены темы, которые преподаватель разобрал в лекциях и по которым готов полный конспект. Номер справа указывает на лекцию. В главе можно сверить конспект с оригиналом на вкладке «Материалы».',
+      'Зелёным отмечены темы, которые преподаватель дал в лекциях и мы полностью разобрали в конспекте. Номер справа указывает на лекцию. Её оригинал доступен на вкладке «Материалы».',
   },
   independent: {
     label: 'Самостоятельный разбор',
     description:
-      'Жёлтым отмечены вопросы программы, для которых в лекциях нет полного разбора. Мы подготовили объяснения самостоятельно. Значок книги ведёт к нужному месту в разделе «Остальное к экзамену».',
+      'Жёлтым отмечены вопросы программы, которые мы разобрали самостоятельно. В лекциях преподавателя они только упомянуты или отсутствуют. Значок книги ведёт в раздел «Остальное к экзамену».',
   },
   missing: {
     label: 'Нет разбора',
     description:
-      'Красным отмечены вопросы программы, которых нет в лекциях преподавателя и для которых мы пока не подготовили разбор. Для каждого вопроса указано, чего именно не хватает.',
+      'Красным отмечены вопросы программы, которых нет в лекциях преподавателя. Самостоятельного разбора для них пока тоже нет.',
   },
   special: {
     label: 'Специальная часть',
     description:
-      'Серым отмечены все вопросы четвёртого раздела программы «Комплексы программ и вычислительный эксперимент». Здесь цвет указывает на раздел экзамена. Нажмите на тему, чтобы открыть соответствующий материал в обзоре.',
+      'Серый цвет обозначает принадлежность к специальной части экзамена. Это все вопросы раздела 4 независимо от полноты разбора. Нажмите на тему, чтобы перейти к ней в обзоре.',
   },
 } satisfies Record<Coverage, { label: string; description: string }>
 
@@ -73,17 +74,21 @@ export function TopicLegend({ explain }: { explain: Explain }) {
   )
 }
 
-function TopicLink({ topic }: { topic: ExamTopic }) {
+function TopicLink({ topic, compact = false }: { topic: ExamTopic; compact?: boolean }) {
   const { text, coverage, lesson, review } = topic
   if (!lesson && !review) return null
   const title = lesson ? 'Открыть лекцию ' + lesson : 'Открыть в разделе «Остальное к экзамену»'
   return (
     <a
       href={lesson ? link(lesson) : `#/exam/${review}`}
-      title={title}
+      title={compact ? `${text}. ${title}` : title}
       aria-label={`${text}. ${legend[coverage].label}. ${title}`}
     >
-      <span className={styles.topicText}>{text}</span>
+      {compact ? (
+        <DialogLabel className={styles.topicText} text={text} />
+      ) : (
+        <span className={styles.topicText}>{text}</span>
+      )}
       {lesson && <span className={styles.topicLink}>Л{lesson}</span>}
       {coverage === 'independent' && (
         <BookOpen className={styles.bookIcon} size={15} aria-hidden="true" />
@@ -98,28 +103,28 @@ export function TopicList({ items, explain }: { items: ExamTopic[]; explain: Exp
       {items.map((topic) => {
         const state = topic.coverage
         const mark = <Mark state={state} checked />
-        const gap = topic.gap && <span className={styles.topicText}>{topic.text}</span>
+        const hint = 'Пояснение к отметке «' + legend[state].label + '»'
         return (
           <li key={topic.id} data-coverage={state}>
             {bookMode ? (
               <>
                 {mark}
-                {gap}
+                {topic.gap && <span className={styles.topicText}>{topic.text}</span>}
               </>
             ) : (
               <Button
                 type="button"
                 className={styles.topicMark}
                 aria-haspopup="dialog"
-                title={'Пояснение к отметке «' + legend[state].label + '»'}
+                title={topic.gap ? `${topic.text}. ${hint}` : hint}
                 aria-label={`${legend[state].label}. Почему так отмечена тема «${topic.text}»?`}
                 onClick={() => explain({ state, topic })}
               >
                 {mark}
-                {gap}
+                {topic.gap && <DialogLabel className={styles.topicText} text={topic.text} />}
               </Button>
             )}
-            {!topic.gap && <TopicLink topic={topic} />}
+            {!topic.gap && <TopicLink topic={topic} compact={!bookMode} />}
           </li>
         )
       })}
@@ -164,6 +169,12 @@ export function LegendDialog({ selection, close }: { selection: Explanation; clo
             </section>
           )
         })}
+        {topic?.note && <p>{topic.note}</p>}
+        {topic?.lesson && (
+          <p>
+            <a href={link(topic.lesson, 'sources')}>Материалы преподавателя к лекции {topic.lesson}</a>
+          </p>
+        )}
       </div>
     </Dialog>,
     document.body,
