@@ -1,10 +1,11 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { Button } from '@reon-iam/ui-kit/Button/Button'
 import { SingleChoiceField, SegmentedControl } from '@reon-iam/ui-kit/controls'
 import { TableHead, TableBody, TableColumn } from '@reon-iam/ui-kit/DataTable/TableParts'
 import { InfoCallout } from '@reon-iam/ui-kit/InfoCallout/InfoCallout'
 import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, Download } from 'lucide-react'
 import s from './Layout.module.css'
+import { bookMode } from './print/bookMode'
 
 export function fmt(v: number, d = 6) {
   if (!Number.isFinite(v)) return '—'
@@ -25,6 +26,12 @@ export function Tabs({
   set: (n: number) => void
   label?: string
 }) {
+  if (bookMode)
+    return (
+      <p>
+        {label} — <b>{labels[index]}</b>
+      </p>
+    )
   return (
     <div className={s.tabs}>
       <SegmentedControl
@@ -36,6 +43,43 @@ export function Tabs({
     </div>
   )
 }
+export function LabSections({ sections }: { sections: [string, ReactNode][] }) {
+  const [tab, set] = useState(0)
+  if (bookMode) {
+    return sections.map(([title, content]) => (
+      <section key={title} data-experiment="">
+        <h2>{title}</h2>
+        {content}
+      </section>
+    ))
+  }
+  return (
+    <>
+      <Tabs labels={sections.map(([title]) => title)} index={tab} set={set} />
+      {sections[tab][1]}
+    </>
+  )
+}
+
+// Таблицы всех методов доступны в книге, в приложении переключаются по одной.
+export function MethodTables({
+  names,
+  selected,
+  children,
+}: {
+  names: string[]
+  selected: number
+  children: (index: number) => ReactNode
+}) {
+  if (!bookMode) return children(selected)
+  return names.map((name, i) => (
+    <Fragment key={name}>
+      <h3>{name}</h3>
+      {children(i)}
+    </Fragment>
+  ))
+}
+
 export function Choice({
   label,
   items,
@@ -47,6 +91,12 @@ export function Choice({
   index: number
   set: (n: number) => void
 }) {
+  if (bookMode)
+    return (
+      <p>
+        {label} — <b>{items[index]}</b>
+      </p>
+    )
   return (
     <div className={s.field}>
       <SingleChoiceField
