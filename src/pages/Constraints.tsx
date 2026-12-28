@@ -14,7 +14,7 @@ import {
 } from '../Controls'
 import { bookMode } from '../print/bookMode'
 import { Plot, type Curve } from '../Plot'
-import { StudyFigure } from '../StudyFigure'
+import { ModelLink } from '../GraphLinks'
 import { patterns, stated, waste, cutting, direct, cost, penalties } from '../math/constraints.ts'
 import s from '../Layout.module.css'
 
@@ -131,7 +131,7 @@ function Direct() {
           <Steps step={step} max={r.path.length - 1} set={set} />
         </Card>
       </div>
-      <StudyFigure lab models={['constraints']} />
+      <ModelLink id="constraints" lab />
       <Card title="Результаты">
         <p>
           В методе Бокса заменяют худшую вершину набора допустимых точек. Метод проекции направляет

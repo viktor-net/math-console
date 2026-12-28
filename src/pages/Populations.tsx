@@ -2,8 +2,9 @@ import { useState, useMemo } from 'react'
 import { Card, LabSections, Stats, Note, Range, Tabs, Table, Csv, fmt, vector } from '../Controls'
 import { Plot, type Curve } from '../Plot'
 import { competition, generations, predator } from '../math/populations.ts'
-import { StudyFigure } from '../StudyFigure'
-import { growth, invariant } from '../surface/models.ts'
+import { ModelLink } from '../GraphLinks'
+import { PredatorDynamics } from '../ModelDynamics'
+import { bookMode } from '../print/bookMode'
 import s from '../Layout.module.css'
 
 function Discrete({ mode }: { mode: number }) {
@@ -95,7 +96,7 @@ function Discrete({ mode }: { mode: number }) {
           ][mode]
         }
       </Note>
-      {mode === 1 && <StudyFigure lab models={['generations']} parameter={{ value, set }} />}
+      {mode === 1 && <ModelLink id="generations" lab />}
       <Card title="Сравнение параметров">
         <p>
           При малой численности множитель роста за поколение близок к R. Параметр a измеряется в обратных
@@ -161,7 +162,6 @@ function Competition() {
     [x, X] = useState(200),
     [y, Y] = useState(100)
   const { path, limit } = competition(u, v, x, y)
-  const fields = useMemo(() => ({ first: growth(u, v, false), second: growth(u, v, true) }), [u, v])
   return (
     <>
       <div className={s.split}>
@@ -184,7 +184,7 @@ function Competition() {
           <Range min={100} max={200} label="Начальное N₂" value={y} set={Y} />
         </Card>
       </div>
-      <StudyFigure lab models={['first', 'second']} overrides={fields} />
+      <ModelLink id="first" lab />
       <Card title={u < 0.75 ? 'Виды сосуществуют' : 'Первый вид вытесняется'}>
         <p>
           Коэффициент α₁₂ измеряет влияние второго вида на первый. Например, при α₁₂ = 0,5 две особи
@@ -216,12 +216,15 @@ function Predator() {
   const [q, Q] = useState(1.5),
     [f, F] = useState(0.2)
   const r = useMemo(() => predator(q, f), [q, f])
-  const cycles = useMemo(() => invariant(q), [q])
   return (
     <>
       <div className={s.split}>
         <Card title="11.5. Хищник и жертва" extra={<Csv data={r.path} labels={['t', 'N', 'C']} />}>
-          <Curves path={r.path} names={['Жертвы', 'Хищники']} />
+          {bookMode ? (
+            <Curves path={r.path} names={['Жертвы', 'Хищники']} />
+          ) : (
+            <PredatorDynamics path={r.path} />
+          )}
         </Card>
         <Card title="Параметры">
           <Range min={0.1} max={2} step={0.1} label="Смертность q" value={q} set={Q} />
@@ -236,7 +239,7 @@ function Predator() {
           />
         </Card>
       </div>
-      <StudyFigure lab models={['cycles']} overrides={{ cycles }} />
+      <ModelLink id="predator" lab />
       <Card title="Периодические колебания">
         <p>
           Численность жертв обозначена через N, хищников — через C. Параметр q задаёт удельную смертность

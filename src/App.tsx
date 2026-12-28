@@ -40,7 +40,7 @@ import { available, chapters, modes, type Chapter, type Mode } from './chapters'
 import Roadmap from './course/pages/Roadmap'
 import { SurfaceGallery } from './SurfaceGallery'
 import { GraphTarget } from './GraphLinks'
-import { graphKey, graphAnchor, graphTopic } from './surface/catalog.ts'
+import { graphKey, graphAnchor, graphTopic, initialMethod } from './surface/catalog.ts'
 import Notation from './course/pages/Notation'
 import ExamRest from './course/pages/ExamRest'
 import s from './Layout.module.css'
@@ -105,7 +105,7 @@ function currentRoute() {
       if (detail) page += '/' + detail
     }
     const section = Number(hash.split('&section=')[1]) || topic.section
-    const id = anchor
+    const id = topic.legacy && mode === 'lab' ? topic.group.models[0] : anchor
     const at = mode === 'theory' ? '[data-model-section="' + section + '"]' : ''
     model = scope + ' [data-models~="' + id + '"]' + at
   }
@@ -409,7 +409,7 @@ export default function App() {
       >
         <h1 className={a.pageTitle}>{chapter?.title ?? tabTitle}</h1>
         {graph ? (
-          <SurfaceGallery current={graph} />
+          <SurfaceGallery current={graph} method={initialMethod(graph, hash)} />
         ) : chapter ? (
           <GraphTarget value={anchor}>
             <ChapterPage key={path} chapter={chapter} mode={mode} detail={detail} />

@@ -1,6 +1,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { graphKey, graphUrl, sections, studies } from '../src/surface/catalog.ts'
+import {
+  graphKey,
+  initialMethod,
+  modelEntry,
+  graphUrl,
+  sections,
+  studies,
+  experiments,
+  graphTopic,
+  graphAnchor,
+  chapterGraphUrl,
+} from '../src/surface/catalog.ts'
 import { makeField, type Study } from '../src/surface/field.ts'
 import { taylorStudy } from '../src/surface/methods.ts'
 import { invariant } from '../src/surface/models.ts'
@@ -16,10 +27,26 @@ function near(v: number, expected: number, eps = 1e-8) {
 
 test('В каталоге каждой главе соответствует группа с уникальными адресами графиков', () => {
   assert.equal(sections.length, 12)
-  const ids = sections.flatMap((group) => group.models)
-  assert.deepEqual([...ids].sort(), [...Object.keys(studies), 'search'].sort())
-  for (const id of ids) assert.equal(graphKey(graphUrl(id)), id)
-  assert.equal(graphKey('#/graphs'), 'search')
+  const ids = sections.flatMap((group) => group.topics.flatMap((t) => t.models))
+  assert.deepEqual(
+    [...ids].sort(),
+    [...Object.keys(studies), ...Object.keys(experiments), 'search'].sort(),
+  )
+  assert.deepEqual(
+    ids.filter((id) => graphTopic(id).legacy),
+    ['roots', 'minimum'],
+  )
+  for (const id of ids) {
+    assert.equal(graphKey(graphUrl(id)), id)
+    assert.equal(graphAnchor(chapterGraphUrl(id)), id)
+    const { related, practice, solution } = graphTopic(id)
+    for (const [section] of related ?? [])
+      assert.equal(graphAnchor(chapterGraphUrl(id, 'theory', section)), id)
+    if (practice) assert.equal(graphAnchor(chapterGraphUrl(id, practice[0])), id)
+    if (solution) assert.equal(graphAnchor(chapterGraphUrl(id, 'solution')), id)
+    assert.equal(graphAnchor(chapterGraphUrl(id, 'theory', 999)), null)
+  }
+  assert.equal(graphKey('#/graphs'), 'length')
   assert.equal(graphKey('#/l9/lab'), null)
 })
 
@@ -151,4 +178,24 @@ test('При нулевом центре сечение погрешности �
       near(model.evaluate(x, x), 0)
     }
   }
+})
+
+test('Переход из темы открывает именно её метод', () => {
+  for (const [key, section, method] of [
+    ['algorithm', 2, 0],
+    ['algorithm', 3, 1],
+    ['algorithm', 4, 2],
+    ['algorithm', 5, 3],
+    ['interval', 3, 0],
+    ['interval', 4, 2],
+    ['search', 2, 0],
+    ['search', 3, 1],
+    ['search', 4, 2],
+  ] as const) {
+    const { href } = modelEntry(key, section)
+    assert.equal(graphKey(href), key)
+    assert.equal(initialMethod(key, href), method)
+  }
+  assert.equal(graphKey('#/graphs/heat?method=newton'), null)
+  assert.equal(graphKey('#/graphs/algorithm?method=mistake'), null)
 })

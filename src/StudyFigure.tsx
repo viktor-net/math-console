@@ -1,97 +1,65 @@
-import { useContext, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Button } from '@reon-iam/ui-kit/Button/Button'
 import { Play, Pause, RotateCcw } from 'lucide-react'
-import { Choice, fmt, Range, Steps, Tabs } from './Controls'
-import { graphExamples } from './course/graphExamples'
-import { GraphLinks, GraphTarget } from './GraphLinks'
+import { Choice, fmt, Range, Steps } from './Controls'
 import { OptimizationSurface, useSearchPath } from './OptimizationSurface'
+import { usePointCalculator } from './PointCalculator'
 import { Surface } from './Surface'
-import { bookMode } from './print/bookMode'
-import { prose } from './prose'
-import { makeField, type Study } from './surface/field.ts'
-import {
-  chapterGraphUrl,
-  graphTitle,
-  graphUrl,
-  shortNames,
-  studies,
-  type GraphKey,
-  type StudyKey,
-} from './surface/catalog.ts'
+import { HeatProfile } from './ModelDynamics'
+import { PlanarModel } from './PlanarModels'
+import { NormsPlane } from './NormsPlane'
+import { makeField } from './surface/field.ts'
+import { studies, type StudyKey } from './surface/catalog.ts'
+import { isNorm } from './surface/point.ts'
+import { objective } from './math/search.ts'
 import s from './StudyFigure.module.css'
 
-type Props = {
-  models: StudyKey[]
-  overrides?: Partial<Record<StudyKey, Study>>
-  selected?: StudyKey
-  parameter?: { value: number; set: (v: number) => void }
-  lab?: boolean
-  solution?: boolean
-}
-export function StudyFigure(props: Props) {
-  if (bookMode) return null
-  return <StudyContent {...props} />
-}
-
-export function TopicFigure({ models, selected }: { models: GraphKey[]; selected?: GraphKey }) {
-  if (bookMode) return null
-  if (selected === 'search' || models[0] === 'search') return <SearchFigure gallery={!!selected} />
-  return <StudyFigure models={models.filter((id) => id !== 'search')} selected={selected} />
-}
-
-function SearchFigure({ gallery }: { gallery: boolean }) {
-  const { surface, choose, steps } = useSearchPath()
-  const title = graphTitle('search')
+export function SearchFigure({ initial }: { initial?: number }) {
+  const { surface, choose, steps } = useSearchPath(initial)
+  const [cut, setCut] = useState(false)
+  const { path, name } = surface.results[surface.chosen]
+  const [x, y] = path[surface.step]
   return (
-    <figure className={s.figure} data-surface="search">
-      <figcaption className={s.caption}>
-        <h3 data-section-title="" data-toc-label={'3D · ' + title}>
-          {prose(title)}
-        </h3>
-        <GraphLinks id="search" from={gallery ? 'gallery' : 'theory'} />
-      </figcaption>
-      <p className={s.note}>{prose(graphExamples.search)}</p>
-      <div className={s.equation}>f(x, y) = x⁴ + y² − 3xy</div>
-      <OptimizationSurface {...surface} />
-      <div className={s.method}>
-        <Choice
-          label="Метод"
-          items={surface.results.map((r) => r.name)}
-          index={surface.chosen}
-          set={choose}
-        />
-        <Steps {...steps} />
-      </div>
-      <p className={s.note}>
-        Из точки (−1, 3) метод Ньютона приходит в левый минимум, два других метода — в правый. При высоте
-        сечения 0 линии уровня встречаются в седловой точке.
-      </p>
-    </figure>
+    <>
+      <OptimizationSurface {...surface} gallery onSectionChange={setCut} />
+      {!cut && (
+        <>
+          <div className={s.method}>
+            <Choice
+              label="Метод"
+              items={surface.results.map((r) => r.name)}
+              index={surface.chosen}
+              set={choose}
+            />
+            <Steps {...steps} />
+          </div>
+          <p className={s.note}>
+            {name}. На шаге {surface.step} получена точка ({fmt(x, 5)}; {fmt(y, 5)}), значение функции{' '}
+            {fmt(objective([x, y]), 6)}. Из точки (−1; 3) метод Ньютона приходит в левый минимум, два
+            других метода приходят в правый.
+          </p>
+        </>
+      )}
+    </>
   )
 }
 
-function StudyContent({ models, selected, overrides, lab, solution, parameter }: Props) {
-  const target = useContext(GraphTarget)
-  const [index, select] = useState(0)
-  const requested = models.find((key) => key === target)
-  const id = selected ?? requested ?? models[index]
-  const study = overrides?.[id] ?? studies[id]
-  const { title, formula, axes, note, control } = study
+export function StudyFigure({ id }: { id: StudyKey }) {
+  const study = studies[id]
+  const calculator = usePointCalculator(id)
+  const { title, axes, control } = study
   const { label, min, max, step, initial } = control
   const [p, setP] = useState<{ label: string; value: number } | null>(null)
   const [playing, play] = useState(false)
-  const value =
-    parameter?.value ?? (p?.label === label ? Math.min(max, Math.max(min, p.value)) : initial)
+  const value = p?.label === label ? Math.min(max, Math.max(min, p.value)) : initial
   const field = useMemo(() => makeField(study), [study])
   const mesh = useMemo(() => field.build(), [field])
   const { point, curve, reference, xy, value: z } = field.inspect(value)
   const number = (v: number) => (Math.abs(v) < 1e-10 ? '0' : fmt(v, 4))
   const values = [...xy, z].map((v, i) => axes[i] + ' = ' + number(v))
   const frame = { axes, point, curve, reference, label: values[study.markX ? 0 : 2] }
-  const Heading = lab ? 'h2' : 'h3'
   function setValue(next: number) {
-    if (parameter) parameter.set(next)
-    else setP({ label, value: next })
+    setP({ label, value: next })
   }
   useEffect(() => {
     if (!playing) return
@@ -108,43 +76,31 @@ function StudyContent({ models, selected, overrides, lab, solution, parameter }:
     token = requestAnimationFrame(advance)
     return () => cancelAnimationFrame(token)
   }, [playing, study])
+  useEffect(() => play(false), [id])
   function adjust(v: number) {
     play(false)
     setValue(v)
   }
-  function change(i: number) {
-    play(false)
-    if (selected) location.hash = graphUrl(models[i])
-    else if (requested) location.hash = chapterGraphUrl(models[i], lab ? 'lab' : 'theory')
-    else select(i)
-  }
   const action = playing ? 'Остановить движение' : 'Двигать сечение'
   return (
-    <figure className={s.figure} data-surface={id}>
-      <figcaption className={s.caption}>
-        <Heading data-section-title="" data-toc-label={'3D · ' + title}>
-          {prose(title)}
-        </Heading>
-        <GraphLinks id={id} from={selected ? 'gallery' : lab || solution ? 'practice' : 'theory'} />
-      </figcaption>
-      {!lab && !solution && <p className={s.note}>{prose(graphExamples[id])}</p>}
-      <div className={s.equation}>{formula}</div>
-      {models.length > 1 && (
-        <Tabs
-          label="Модель"
-          labels={models.map((k) => shortNames[k] ?? studies[k].title)}
-          index={models.indexOf(id)}
-          set={change}
-        />
-      )}
+    <>
+      {calculator.editor}
+      {isNorm(id) && <NormsPlane xy={calculator.xy} onChange={calculator.move} />}
+      {calculator.example && <p className={s.note}>{calculator.example}</p>}
       <Surface
-        scene={{ kind: 'field', section: false, mesh, frame }}
+        scene={{
+          kind: 'field',
+          section: false,
+          mesh,
+          frame,
+          marker: calculator.marker && field.toScene(calculator.marker),
+        }}
         label={axes[2]}
         z={z}
         track={field.track}
         value={value}
         set={adjust}
-        description={title + '. ' + values.join(', ') + '.'}
+        description={title + '. ' + values.join(', ') + '.' + (calculator.description ?? '')}
       />
       <div className={s.details}>
         <div className={s.row}>
@@ -161,6 +117,7 @@ function StudyContent({ models, selected, overrides, lab, solution, parameter }:
           </Button>
         </div>
         <output className={s.coords} aria-live={playing ? 'off' : 'polite'}>
+          <span className={s.probe}>Сечение</span>
           {values.map((v) => (
             <span key={v}>{v}</span>
           ))}
@@ -173,7 +130,10 @@ function StudyContent({ models, selected, overrides, lab, solution, parameter }:
           </span>
         ))}
       </div>
-      <p className={s.note}>{prose(note)}</p>
-    </figure>
+      {id === 'heat' && <HeatProfile time={value} />}
+      {(id === 'production' || id === 'utility' || id === 'constraints') && (
+        <PlanarModel id={id} value={value} />
+      )}
+    </>
   )
 }

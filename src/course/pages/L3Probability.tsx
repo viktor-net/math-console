@@ -20,7 +20,7 @@ import {
 import { Plot } from '../components/Plot'
 import { M, MB, tex } from '../components/Tex'
 import { Symbols } from '../Lesson'
-import { StudyFigure } from '../../StudyFigure'
+import { ModelLink } from '../../GraphLinks'
 import s from './Page.module.css'
 
 const states = ['☀ Ясно', '☁ Облачно', '🌧 Дождь']
@@ -847,7 +847,6 @@ Func<double, double> Fstar(IReadOnlyList<double> sample) =>
             yRange={[0, 0.45]}
             height={240}
           />
-          <StudyFigure models={['gaussian']} />
           <Def title="Функция Лапласа">
             <p>
               <b>Функцией Лапласа</b> в лекции называют интеграл плотности стандартного нормального
@@ -900,6 +899,7 @@ Func<double, double> Fstar(IReadOnlyList<double> sample) =>
             <M>{tex`x`}</M>. Если нижний предел интегрирования равен <M>{tex`-\infty`}</M>, то получают
             функцию распределения, значения которой на <M>{tex`0{,}5`}</M> больше табличных.
           </Warn>
+          <ModelLink id="gaussian" section={5} />
         </Sub>
         <Extra title="Схема Бернулли">
           <p>
@@ -949,6 +949,7 @@ Func<double, double> Fstar(IReadOnlyList<double> sample) =>
             ]}
           />
         </Extra>
+        <ModelLink id="applicants" section={5} />
       </Section>
 
       <Section slug="stochastic-processes" number={6} title="Случайные процессы и марковские цепи">
@@ -1169,6 +1170,7 @@ P(X\ge3)&=C_5^3\,0{,}485^3\,0{,}515^2+C_5^4\,0{,}485^4\,0{,}515+C_5^5\,0{,}485^5
             сдавших, поэтому меньшие значения <M>n</M> тоже не подходят.
           </Note>
           <Answer>Минимум 100 абитуриентов.</Answer>
+          <ModelLink id="applicants" />
         </Task>
 
         <Task

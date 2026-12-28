@@ -21,7 +21,7 @@ import {
 import { Plot } from '../components/Plot'
 import { M, MB, tex } from '../components/Tex'
 import { Symbols } from '../Lesson'
-import { StudyFigure } from '../../StudyFigure'
+import { ModelLink } from '../../GraphLinks'
 import s from './Page.module.css'
 
 const data = [64, 72, 80, 63, 65, 97, 70, 62, 84, 95]
@@ -693,7 +693,6 @@ var stratified = employees
           В лекции для случая b) условие тоже записано через модуль <M>{tex`|Z_{набл}|`}</M>. Для
           односторонней альтернативы нужно сравнивать само <M>{tex`Z_{набл}`}</M>.
         </Erratum>
-        <StudyFigure models={['statistics']} />
         <Analogy
           title="Z-тест прямо в SQL (A/B-тест)"
           sql={`-- сравнение среднего чека двух групп A/B
@@ -874,6 +873,7 @@ WHERE a.grp = 'A' AND b.grp = 'B';`}
             оценку плотности.
           </Note>
 
+          <ModelLink id="ratings" />
           <Sub title="б) Среднее, медиана, мода">
             <p>
               <b>Выборочное среднее</b> равно сумме всех результатов, делённой на их число.{' '}

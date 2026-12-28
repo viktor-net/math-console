@@ -1,7 +1,7 @@
 import { useContext } from 'react'
 import { Section, Sub, Lead, Lecture, Answer, Thm, ReadingContext } from './components/Blocks'
 import { M, MB } from './components/Tex'
-import { TopicFigure } from '../StudyFigure'
+import { ModelLink } from '../GraphLinks'
 import { prose } from '../prose'
 import { sections } from '../surface/catalog.ts'
 import styles from './components/Blocks.module.css'
@@ -110,6 +110,11 @@ export function Lesson({ data, solution }: { data: LessonData; solution: boolean
         {data.solution?.map((part) => (
           <Sub slug={part.slug} title={part.title} key={part.title}>
             <Content part={part} />
+            {topics
+              ?.filter((t) => t.solution === part.title)
+              .map((t) => (
+                <ModelLink key={t.models[0]} id={t.models[0]} />
+              ))}
           </Sub>
         ))}
         {data.answer && (
@@ -125,11 +130,9 @@ export function Lesson({ data, solution }: { data: LessonData; solution: boolean
         <Text value={data.lead} />
       </Lead>
       {data.parts.map((part, i) => {
-        const topic = topics?.find((t) => t.section === i + 1)
         return (
           <Section slug={part.slug} key={part.title} number={i + 1} title={part.title}>
             <Content part={part} />
-            {topic && <TopicFigure models={topic.models} />}
           </Section>
         )
       })}

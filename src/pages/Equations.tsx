@@ -1,4 +1,3 @@
-import { taylorStudy } from '../surface/methods.ts'
 import { useMemo, useState } from 'react'
 import { Button } from '@reon-iam/ui-kit/Button/Button'
 import { Shuffle } from 'lucide-react'
@@ -34,7 +33,7 @@ import {
   errors,
 } from '../math/approx.ts'
 import { branch, root, F } from '../math/roots.ts'
-import { StudyFigure } from '../StudyFigure'
+import { ModelLink } from '../GraphLinks'
 import { MethodGraph, MethodPanel, colors, type Mark, type Trace } from './MethodGraph'
 import s from '../Layout.module.css'
 
@@ -106,7 +105,7 @@ function Gauss() {
           <Steps step={k} max={2} set={set} />
         </Card>
       </div>
-      <StudyFigure lab models={['residual']} />
+      <ModelLink id="residual" lab />
       <Note title="Точный ответ.">
         x = (−11738, −13591, 40180)ᵀ / 9497. По условию все вычисления № 5 проводят в Mathcad. Здесь
         можно независимо проверить результат.
@@ -182,6 +181,7 @@ export function Iterations({ compact = false }: { compact?: boolean }) {
   if (compact) return <MethodPanel>{chart}</MethodPanel>
   return (
     <>
+      <ModelLink id="iterations" lab />
       {chart}
       <Card title={bookMode ? 'Таблицы шагов' : names[k]}>
         <p>
@@ -321,8 +321,6 @@ export function Series({ trig, compact = false }: { trig: boolean; compact?: boo
     lines.push({ ...curve(name, fn, -b, b, palette[i + 1]), dash: !errorView })
   })
   const item = family[choice ? choice - 1 : 5]
-  const degree = choice ? choice - 1 : 5
-  const study = useMemo(() => (trig ? undefined : taylorStudy(degree, b)), [trig, degree, b])
   lines.push(
     errorSegment(
       item.at,
@@ -381,7 +379,7 @@ export function Series({ trig, compact = false }: { trig: boolean; compact?: boo
   if (compact) return <MethodPanel>{chart}</MethodPanel>
   return (
     <>
-      {study && <StudyFigure lab models={['taylor']} overrides={{ taylor: study }} />}
+      {!trig && <ModelLink id="approximation" lab />}
       {chart}
       <Card title="Оценка погрешности" extra={<span>Сетка из 20 001 точки</span>}>
         <p>
@@ -758,7 +756,7 @@ export function Roots({ compact = false, initial = 0 }: { compact?: boolean; ini
           />
         </Card>
       </div>
-      <StudyFigure lab models={['roots']} />
+      <ModelLink id="algorithm" lab />
       {chart}
       <Card title="Четыре метода" extra={<span>Положительный корень № {index + 1}</span>}>
         <p>

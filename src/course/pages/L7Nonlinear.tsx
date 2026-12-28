@@ -19,7 +19,7 @@ import {
 import { Plot } from '../components/Plot'
 import { M, MB, tex } from '../components/Tex'
 import { Symbols } from '../Lesson'
-import { StudyFigure } from '../../StudyFigure'
+import { ModelLink } from '../../GraphLinks'
 import s from './Page.module.css'
 
 /* ---------------- данные для графиков ---------------- */
@@ -159,7 +159,6 @@ export default function L7Nonlinear() {
             ],
           ]}
         />
-        <StudyFigure models={['roots']} />
       </Section>
 
       <Section slug="bisection" number={2} title="Метод дихотомии (деления отрезка пополам)">
@@ -841,6 +840,7 @@ export default function L7Nonlinear() {
               </tr>
             </tbody>
           </table>
+          <ModelLink id="algorithm" />
           <p>
             <b>Точность.</b> Все четыре приближения согласуются в пределах заданного допуска. После
             десяти делений дихотомия даёт середину отрезка 1,18330 с гарантированной оценкой ошибки.

@@ -1,6 +1,7 @@
 import { Button } from '@reon-iam/ui-kit/Button/Button'
 import { CodeBlock } from '../../CodeBlock'
-import { ChapterGraphs } from '../../GraphLinks'
+import { GraphTarget, ModelLink } from '../../GraphLinks'
+import { sections } from '../../surface/catalog.ts'
 import { Progressive } from '../../Progressive'
 import { prose } from '../../prose'
 import { bookMode } from '../../print/bookMode'
@@ -20,13 +21,7 @@ export function Lecture({ children }: Children) {
 }
 
 export function Lead({ children }: Children) {
-  const reading = useContext(ReadingContext)
-  return (
-    <div className={styles.lead}>
-      {prose(children)}
-      {!bookMode && reading && !reading.solution && <ChapterGraphs chapter={reading.chapter} />}
-    </div>
-  )
+  return <div className={styles.lead}>{prose(children)}</div>
 }
 
 export function PageHeader({
@@ -84,7 +79,19 @@ export function Section({
   aside?: ReactNode
 } & Children) {
   const reading = useContext(ReadingContext)
+  const target = useContext(GraphTarget)
   if (reading && reading.solution !== (id === 'practice')) return null
+  const topics =
+    !bookMode && reading && number && !reading.solution
+      ? sections
+          .find((g) => g.chapter === reading.chapter)
+          ?.topics.filter(
+            (t) =>
+              (!t.legacy || (target && t.models.includes(target))) &&
+              !t.inline &&
+              (t.section === number || t.related?.some(([n]) => n === number)),
+          )
+      : undefined
   return (
     <section id={id ?? slugify(title)} className={styles.section}>
       <h2 className={styles.sectionTitle}>
@@ -96,7 +103,12 @@ export function Section({
         {titleAction}
         {aside && <span className={styles.sectionAside}>{aside}</span>}
       </h2>
-      <Progressive batch={reading?.solution ? 1 : 3}>{prose(children)}</Progressive>
+      <Progressive batch={reading?.solution ? 1 : 3}>
+        {prose(children)}
+        {topics?.map(({ models }) => (
+          <ModelLink key={models[0]} id={models[0]} section={number} />
+        ))}
+      </Progressive>
     </section>
   )
 }

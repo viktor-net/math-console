@@ -20,7 +20,7 @@ import {
 } from '../components/Blocks'
 import { M, MB, tex } from '../components/Tex'
 import { Symbols } from '../Lesson'
-import { StudyFigure } from '../../StudyFigure'
+
 import s from './Page.module.css'
 
 export default function L1Functional() {
@@ -946,7 +946,6 @@ GROUP BY a.i;`}
             ],
           ]}
         />
-        <StudyFigure models={['length', 'sum', 'max']} />
         <Warn title="Метрика и норма">
           Метрика задаёт расстояние между двумя точками множества. Норма определяет длину вектора и
           согласована с линейными операциями. Дискретная метрика на ненулевом действительном линейном

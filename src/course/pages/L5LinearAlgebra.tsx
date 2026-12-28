@@ -20,7 +20,7 @@ import {
 import { Plot } from '../components/Plot'
 import { M, MB, tex } from '../components/Tex'
 import { Symbols } from '../Lesson'
-import { StudyFigure } from '../../StudyFigure'
+import { ModelLink } from '../../GraphLinks'
 import s from './Page.module.css'
 
 const jacobi: [number, string, string, string, string, string][] = [
@@ -141,11 +141,7 @@ export default function L5LinearAlgebra() {
               'В методе Гаусса после исключения неизвестных выполняют обратную подстановку.',
               'Расчёт завершают при выполнении критерия остановки, например когда оценка погрешности не превышает заданного допуска.',
             ],
-            [
-              'Примеры',
-              'Метод Гаусса, LU-разложение, метод прогонки.',
-              'Метод Якоби, метод Зейделя.',
-            ],
+            ['Примеры', 'Метод Гаусса, LU-разложение, метод прогонки.', 'Метод Якоби, метод Зейделя.'],
             [
               'Число операций',
               <>
@@ -439,7 +435,6 @@ export default function L5LinearAlgebra() {
             ],
           ]}
         />
-        <StudyFigure models={['residual']} />
       </Section>
 
       <Section slug="iterative-methods" number={5} title="Итерационные методы">
@@ -975,6 +970,7 @@ x_3^{(1)}&=4{,}102041+0{,}061224\,\mathbf{(-1{,}201352)}-0{,}142857\,\mathbf{(-1
           </Thesis>
         </Task>
 
+        <ModelLink id="iterations" />
         <Task n="5" title="Собственные значения и собственные векторы матрицы A">
           <Steps>
             <li>

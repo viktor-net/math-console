@@ -1,28 +1,11 @@
 .gallery {
   display: grid;
   min-width: 0;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
-}
-.head,
-.title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  justify-content: space-between;
-  flex-wrap: wrap;
-}
-.head {
-  min-height: 36px;
-}
-.layout {
-  display: grid;
   align-items: start;
   grid-template-columns: minmax(0, 1fr) clamp(300px, 30%, 356px);
   gap: 20px;
 }
 .list {
-  composes: panel from './Panel.module.css';
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-column: 2;
@@ -30,6 +13,10 @@
   padding: 10px;
 }
 .title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
   color: var(--blue-deep);
   grid-column: 1/-1;
   padding: 6px 8px 12px;
@@ -37,72 +24,64 @@
   margin-bottom: 4px;
   border-bottom: 1px solid var(--border);
 }
-.title span {
-  margin-left: auto;
-  color: var(--muted);
-  font: 500 12px var(--sans);
-}
 .group {
-  padding: 7px 9px;
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.4;
 }
-.group:has([aria-current]) {
+.group:hover {
+  background: var(--subtle-hover-bg);
+}
+.group[aria-current] {
   background: #e9f1fb;
-}
-.chapter {
-  display: block;
-  font-weight: 700;
-  color: var(--ink);
-}
-.chapter span {
-  font-size: 12px;
-  font-weight: 550;
-  color: var(--muted);
-  margin-right: 5px;
-  white-space: nowrap;
-}
-.models {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 14px;
-  color: var(--blue-deep);
-  margin-top: 1px;
-}
-.models a {
-  padding-block: 2px;
-  max-width: 100%;
-}
-.group a:hover,
-.models [aria-current] {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.models [aria-current] {
   color: #184b91;
-  font-weight: 750;
+}
+.group span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.compact {
+  display: none;
+}
+.question {
+  font-weight: 600;
+  line-height: 1.55;
+}
+.reason {
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.reason h3 {
+  font-size: 15px;
+  margin-bottom: 5px;
 }
 @container page (width < 840px) {
-  .layout {
+  .gallery {
     grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
   }
-  .list {
-    grid-template-columns: repeat(auto-fit, minmax(min(262px, 100%), 1fr));
-    grid-column: 1;
-    grid-row: 2;
-    align-items: start;
-  }
-  .models a {
-    padding-block: 5px;
-  }
-}
-@media print {
-  .head,
   .list {
     display: none;
   }
-  .layout {
+  .compact {
+    display: flex;
+    min-width: 0;
+  }
+  .compact > * {
+    width: 100%;
+    min-width: 0;
+  }
+}
+@media print {
+  .compact,
+  .list {
+    display: none;
+  }
+  .gallery {
     display: block;
   }
   .gallery [data-surface] {

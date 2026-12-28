@@ -17,8 +17,7 @@ import {
   vector,
 } from '../Controls'
 import { Plot, curve, palette, type Curve } from '../Plot'
-import { StudyFigure } from '../StudyFigure'
-import { GraphLinks, GraphTarget } from '../GraphLinks'
+import { GraphTarget, ModelLink } from '../GraphLinks'
 import { colors, MethodGraph, MethodPanel } from './MethodGraph'
 import { OptimizationSurface, useSearchPath } from '../OptimizationSurface'
 import { bookMode } from '../print/bookMode'
@@ -216,7 +215,7 @@ export function OneVariable({
   if (compact) return <MethodPanel>{chart}</MethodPanel>
   return (
     <>
-      <StudyFigure lab models={['minimum']} />
+      <ModelLink id="interval" lab />
       {chart}
       <Card title="Сравнение методов" extra={<span>ε = {fmt(eps, 6)}</span>}>
         <p>
@@ -401,7 +400,8 @@ function TwoVariables() {
   )
   return (
     <>
-      <div className={s.split} data-surface={!bookMode && view === 0 ? 'search' : undefined}>
+      <ModelLink id="search" lab />
+      <div className={s.split}>
         <Card
           title={<span className={s.formula}>f(x, y) = x⁴ + y² − 3xy</span>}
           extra={
@@ -418,7 +418,6 @@ function TwoVariables() {
             <div>
               <div className={views.screen}>
                 <OptimizationSurface {...surface} />
-                <GraphLinks id="search" from="practice" />
               </div>
               <div className={views.forPrint}>{projection}</div>
             </div>
@@ -427,12 +426,7 @@ function TwoVariables() {
           )}
         </Card>
         <Card title="Траектория" extra={bookMode ? undefined : start}>
-          <Choice
-            label="Метод"
-            items={results.map((m) => m.name)}
-            index={chosen}
-            set={choose}
-          />
+          <Choice label="Метод" items={results.map((m) => m.name)} index={chosen} set={choose} />
           <Stats
             items={[
               [<span>Координаты точки</span>, vector(point, 6)],
