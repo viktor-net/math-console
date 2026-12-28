@@ -82,6 +82,23 @@ function Passage({ block }: { block: Block }) {
   )
 }
 
+// Номера фрагментов в перечне вопросов отсчитываются с единицы.
+export function MaterialExcerpt({ file, positions }: { file: string; positions: number[] }) {
+  const blocks = sources['./sources/' + file.replace(/\.pdf$/, '.json')]
+  return (
+    <div className={app.reading}>
+      <div className={styles.document}>
+        {positions.map((position, i) => (
+          <div key={position}>
+            {i > 0 && position !== positions[i - 1] + 1 && <p>…</p>}
+            <Passage block={blocks[position - 1]} />
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export function TeacherMaterials({ n, material }: { n: number; material: Original }) {
   const blocks = sources['./sources/' + material.file.replace(/\.pdf$/, '.json')]
   return (

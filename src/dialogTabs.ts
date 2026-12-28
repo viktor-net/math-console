@@ -1,6 +1,8 @@
 export const dialogTitles = {
   connections: 'Связи тем',
   legend: 'Легенда',
+  excerpt: 'Материалы',
+  original: 'Оригинал',
 }
 
 // Вкладка и окно с её пояснением носят одно название.

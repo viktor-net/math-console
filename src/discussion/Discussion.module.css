@@ -1,0 +1,366 @@
+.page {
+  --original-mark: #ffedb3;
+  --revision-mark: #d7f5e6;
+  max-width: 1030px;
+  margin: 0 auto;
+  padding: 6px 0 24px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.meta,
+.actions,
+.filters,
+.end {
+  display: flex;
+  align-items: center;
+  gap: 8px 14px;
+  flex-wrap: wrap;
+}
+.lead {
+  font-size: 14px;
+  line-height: 1.55;
+  margin-top: 14px;
+  text-wrap: pretty;
+}
+.legend {
+  composes: lead;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 22px;
+}
+.legend span {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+.legend span::before {
+  content: '';
+  flex: 0 0 0.9em;
+  height: 0.9em;
+  border-radius: 2px;
+  background: var(--original-mark);
+  border: 1px solid #e8ba42;
+}
+.legend span + span::before {
+  background: var(--revision-mark);
+  border-color: #78c7a2;
+}
+.tools {
+  composes: toolbar from '../Reon.module.css';
+  --count-space: 56px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 4px;
+}
+.search {
+  composes: search from '../Reon.module.css';
+  position: relative;
+  justify-self: center;
+}
+.tools .search {
+  width: fit-content;
+}
+/* Счётчик остаётся справа и не смещает середину поля при вводе. */
+.search [role='status'] {
+  position: absolute;
+  left: calc(100% + 8px);
+  min-width: 0;
+}
+.end,
+.filters {
+  gap: 4px;
+  min-width: 0;
+  --action-font-size: 14px;
+  --action-padding-inline: 8px;
+}
+.end {
+  justify-content: flex-end;
+}
+.end > *,
+.filters > * {
+  max-width: 100%;
+  min-width: 0;
+}
+.end .print {
+  --action-padding-inline: 12px;
+  gap: 6px;
+  line-height: 20px;
+}
+.back,
+.page .link {
+  color: var(--accent);
+  font-weight: 650;
+  font-size: inherit;
+}
+.actions .action,
+.page .link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: inherit;
+  font-weight: 650;
+  background: none;
+  color: var(--blue-deep);
+  min-height: 28px;
+  box-shadow: none;
+  border: 0;
+}
+.actions a.action,
+.page .link {
+  padding: 4px 0;
+}
+.filters .link {
+  font-size: 13px;
+}
+.actions .action:hover,
+.page a:hover,
+.page .link:hover {
+  color: var(--accent);
+}
+.actions {
+  --action-padding-inline: 8px;
+  margin-inline: calc(-1 * var(--action-padding-inline));
+  font-size: 13px;
+  color: var(--muted);
+  gap: 6px 4px;
+}
+.group > h2 {
+  font-size: 18px;
+  line-height: 1.25;
+  color: var(--text-strong);
+  margin-top: 26px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--border-strong);
+  break-after: avoid;
+}
+.entry {
+  border-bottom: 1px solid var(--border);
+  padding: 16px 0 18px;
+  font: 400 16px/1.53 var(--sans);
+  color: var(--text);
+}
+.entry h3 {
+  color: var(--ink);
+  font:
+    750 18px/1.35 Manrope,
+    sans-serif;
+}
+.entry h3 a:hover,
+.entry h3 a:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.entry p {
+  max-width: 94ch;
+  margin-block: 7px;
+}
+.entry b,
+.comparison dt {
+  color: var(--text-strong);
+  display: block;
+  font-size: 0.92em;
+  margin-right: 6px;
+  font-weight: 650;
+}
+.comparison {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 26px;
+  max-width: 860px;
+  margin: 12px 0;
+  break-inside: avoid;
+}
+.comparison dd {
+  margin: 2px 0 0;
+  padding-inline-end: 2px;
+  text-wrap: pretty;
+}
+.comparison mark {
+  color: #624400;
+  background: var(--original-mark);
+  font-weight: 600;
+  padding: 1px 2px;
+  box-decoration-break: clone;
+  print-color-adjust: exact;
+}
+.comparison > div + div mark {
+  color: #115c40;
+  background: var(--revision-mark);
+}
+.meta {
+  align-items: baseline;
+  gap: 4px 12px;
+  font-size: 13px;
+  line-height: 1.3;
+  font-weight: 600;
+}
+.meta span {
+  color: #576d88;
+}
+.entry .question {
+  border-left: 3px solid var(--accent-light);
+  padding-left: 12px;
+  color: var(--text-strong);
+  margin: 13px 0 10px;
+  font-weight: 600;
+}
+.empty {
+  padding-block: 30px;
+}
+.excerpt {
+  padding: 10px 18px 22px;
+  overflow: auto;
+  line-height: 1.55;
+  color: var(--ink);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.excerpt > p {
+  font-size: 14px;
+  color: var(--muted);
+  margin: 6px 0;
+}
+.excerpt > div {
+  padding: 8px 0 16px;
+  overflow-x: auto;
+  container-type: inline-size;
+}
+.excerpt img {
+  max-width: 100%;
+  height: auto;
+}
+.excerpt table {
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.excerpt :is(td, th) {
+  border: 1px solid var(--border);
+  padding: 4px 7px;
+  min-width: 36px;
+}
+.excerpt th[rowspan] {
+  min-width: 100px;
+}
+.excerpt :is(p, h3) {
+  margin-block: 8px;
+}
+@container page (width >= 880px) {
+  .tools:has(.search) {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: start;
+  }
+  .filters,
+  .search + .end {
+    padding-block: 4px;
+  }
+  .search + .end {
+    margin-inline-start: var(--count-space);
+  }
+}
+@container page (width < 960px) {
+  .end,
+  .filters {
+    --action-font-size: 13px;
+    --action-padding-inline: 4px;
+    --filter-font-size: 14px;
+  }
+}
+@container page (880px <= width < 910px) {
+  .tools {
+    --count-space: 45px;
+  }
+  .search [role='status'] {
+    font-size: 10px;
+  }
+  .end {
+    gap: 0;
+  }
+}
+@container page (width < 880px) {
+  .tools .search {
+    grid-area: 1 / 1 / 2 / -1;
+    max-width: calc(100% - 2 * var(--count-space));
+  }
+}
+@container page (width < 740px) {
+  .meta {
+    gap: 4px 8px;
+  }
+  .entry {
+    font-size: 15px;
+  }
+  .entry h3 {
+    font-size: 17px;
+  }
+}
+@container page (width < 560px) {
+  .comparison {
+    grid-template-columns: 1fr;
+  }
+}
+@container page (width < 475px) {
+  .tools:has(.search) :is(.filters, .end) {
+    display: contents;
+  }
+  .tools details {
+    grid-column: 1;
+  }
+  .search + .end .print {
+    grid-area: 2 / 2;
+  }
+  .filters .link {
+    grid-area: 3 / 2;
+    justify-self: center;
+  }
+}
+@container page (width < 395px) {
+  .meta {
+    font-size: 12px;
+  }
+}
+.printIntro {
+  display: none;
+}
+@media print {
+  .printIntro {
+    display: block;
+    break-after: avoid;
+    font:
+      10pt/1.35 'Segoe UI',
+      sans-serif;
+    margin: 3pt 0 7pt;
+  }
+  .page .header,
+  .actions,
+  .group > h2,
+  .meta svg,
+  .entry p b {
+    display: none;
+  }
+  .entry {
+    break-inside: avoid;
+    font:
+      400 11pt/1.32 'Segoe UI',
+      sans-serif;
+    padding: 9pt 0;
+  }
+  .entry h3 {
+    font-size: 12pt;
+  }
+  .entry p {
+    margin: 4pt 0;
+  }
+  .comparison {
+    margin: 5pt 0;
+  }
+  .meta {
+    font-size: 9pt;
+  }
+  .entry .question {
+    text-wrap: pretty;
+    padding: 0;
+    border: none;
+    margin: 5pt 0;
+  }
+}
