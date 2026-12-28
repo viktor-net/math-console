@@ -14,6 +14,7 @@ export type Part = {
 }
 
 export type Entry = Part & { start: number; pages: number }
+export type IndexPage = { kind: 'contents' | 'materials'; entries: Entry[] }
 
 export function reviewParts(chapter: ReviewChapter): Part[] {
   const review = chapter.key

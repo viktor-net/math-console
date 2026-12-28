@@ -9,13 +9,14 @@ import { formulaText } from '../course/components/formulaText'
 import { GENERAL_MATERIALS } from '../course/materials'
 import { reviewChapters, reviewGroups } from '../course/reviews'
 import Roadmap from '../course/pages/Roadmap'
+import { CourseMaterials } from '../course/pages/CourseMaterials'
 import Notation from '../course/pages/Notation'
 import ExamRest from '../course/pages/ExamRest'
 import { ReviewMaterials, ReviewSolution, ReviewSheet } from '../course/ReviewPractice'
 import { CodeBlock } from '../CodeBlock'
 import { sourceTabs } from '../dialogTabs'
 import { sourceText, type ModuleName } from '../SourceCode'
-import { chapterParts, reviewParts, type Part, type Entry } from './plan'
+import { chapterParts, reviewParts, type Part, type Entry, type IndexPage } from './plan'
 import a from '../App.module.css'
 import styles from './Book.module.css'
 
@@ -155,16 +156,26 @@ function Contents({ entries }: { entries: Entry[] }) {
 }
 
 const root = createRoot(document.getElementById('root')!)
-async function show(item: Part | Entry[], compact = false, side = 0) {
-  const sheet =
-    !Array.isArray(item) && item.kind === 'sheets' && reviewChapters.find((c) => c.key === item.review)
+async function show(item: Part | IndexPage, compact = false, side = 0) {
+  const sheet = item.kind === 'sheets' && reviewChapters.find((c) => c.key === item.review)
   flushSync(() =>
     root.render(
       sheet ? (
         <ReviewSheet chapter={sheet} index={side} />
       ) : (
         <div data-book="" data-compact={compact || undefined} className={styles.book}>
-          {Array.isArray(item) ? <Contents entries={item} /> : <Content part={item} />}
+          {!('entries' in item) ? (
+            <Content part={item} />
+          ) : item.kind === 'contents' ? (
+            <Contents entries={item.entries} />
+          ) : (
+            <article data-reading="">
+              <style>
+                {'@page course { @bottom-left { content: "Карта кандидатского минимума" } }'}
+              </style>
+              <CourseMaterials entries={item.entries} />
+            </article>
+          )}
         </div>
       ),
     ),
@@ -187,7 +198,7 @@ async function show(item: Part | Entry[], compact = false, side = 0) {
     ) ||
     document.querySelector('.katex-error')
   ) {
-    const section = Array.isArray(item) ? 'Содержание' : [item.chapter, item.title].join(' ')
+    const section = 'entries' in item ? 'Указатель' : [item.chapter, item.title].join(' ')
     throw new Error('Проверьте содержимое и формулы раздела «' + section + '»')
   }
   if (sheet && (document.body.scrollHeight > 1123 || document.body.scrollWidth > 794)) {

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import test from 'node:test'
@@ -173,8 +174,11 @@ test('Печать всего курса', async () => {
     titles.map((entry) => parseInt(entry.title)),
     chapters,
   )
-  const reviews = entries.filter(e => reviewChapters.some(c => c.title === e.title))
-  assert.deepEqual(reviews.map((e) => e.title), reviewChapters.map((c) => c.title))
+  const reviews = entries.filter((e) => reviewChapters.some((c) => c.title === e.title))
+  assert.deepEqual(
+    reviews.map((e) => e.title),
+    reviewChapters.map((c) => c.title),
+  )
   for (const { start, title } of reviews) assert.equal(start % 2, 0, title)
   for (const [i, { start }] of titles.entries()) {
     const pdf = await load(`dist/print/chapter-${i + 1}.pdf`)
@@ -258,7 +262,7 @@ test('Печать восьми разборов', async () => {
 
 test('Двусторонняя печать', () => {
   const sheets = entries.filter((e) => e.title === 'Чистовые листы')
-  const filled = [...sheetPages, ...reviewChapters.map(c => reviewSheets(c).length)]
+  const filled = [...sheetPages, ...reviewChapters.map((c) => reviewSheets(c).length)]
   assert.equal(sheets.length, 19)
   for (const { title, start } of entries) {
     // Внутренние индексы начинаются с нуля.
@@ -312,6 +316,137 @@ test('Ссылки PDF на карте', async () => {
   }
 })
 
+test('Разделы карты', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' })
+    await page.addInitScript(() => {
+      localStorage.setItem(
+        'math-console.bookmarks',
+        JSON.stringify(['#/map/theory/Карта кандидатского минимума', '#/map/theory/Связи между темами']),
+      )
+    })
+    const root = pathToFileURL('dist/index.html').href + '#/map'
+    await page.goto(root)
+    const outline = page.getByRole('navigation', { name: 'Содержание' })
+    await outline.getByRole('button', { name: 'Материалы курса' }).waitFor()
+    const titles = ['Темы экзамена', 'Связи между главами', 'Материалы курса']
+    assert.equal(await page.locator('#program h2, #program a[href^="#/map/"]').count(), 0)
+    assert.deepEqual(await page.locator('main h2 [data-section-title]').allTextContents(), [
+      '2. ' + titles[1],
+      '3. ' + titles[2],
+    ])
+    assert.deepEqual(
+      await outline
+        .locator('[data-bookmarked]')
+        .evaluateAll((buttons) => buttons.map((b) => b.ariaLabel)),
+      titles.slice(0, 2),
+    )
+    for (const [id, name] of [
+      ['connections', titles[1]],
+      ['materials', titles[2]],
+      ['program', titles[0]],
+    ]) {
+      await outline.getByRole('button', { name }).click()
+      assert.equal(page.url(), root + '/' + id)
+      await page.waitForFunction((id) => {
+        const top = document.getElementById(id)!.getBoundingClientRect().top
+        return top >= 0 && top < innerHeight
+      }, id)
+    }
+    await page.goto(root + '/materials')
+    await outline
+      .getByRole('button', { name: titles[2] })
+      .and(outline.locator('[aria-current]'))
+      .waitFor()
+    for (const width of [1440, 768, 390, 320]) {
+      await page.setViewportSize({ width, height: 850 })
+      assert.ok(await page.locator('#materials').evaluate((el) => el.scrollWidth <= el.clientWidth + 1))
+    }
+  } finally {
+    await browser.close()
+  }
+})
+
+test('Только PDF преподавателя', async () => {
+  const browser = await openBrowser()
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' })
+    await page.goto(pathToFileURL('dist/index.html').href + '#/map/materials')
+    const section = page.locator('#materials')
+    await section.waitFor()
+    const files = [
+      'program.pdf',
+      'questions.pdf',
+      'problems-fan.pdf',
+      ...chapters.flatMap((n) =>
+        chapterFiles(n)
+          .slice(0, 2)
+          .map((doc) => doc.file),
+      ),
+    ]
+    assert.equal(files.length, 26)
+    assert.deepEqual(
+      [...files].sort(),
+      readdirSync('public/materials')
+        .filter((f) => f.endsWith('.pdf'))
+        .sort(),
+    )
+    const links = section.getByRole('link')
+    assert.equal(await links.count(), files.length)
+    assert.equal(await section.getByRole('table').count(), 0)
+    const grid = section.getByRole('group', { name: 'Лекции и практические задания' })
+    assert.equal(await grid.evaluate((el) => getComputedStyle(el).display), 'grid')
+    const cards = grid.locator(':scope > div')
+    assert.deepEqual(
+      await cards.evaluateAll((items) => items.map((item) => item.querySelectorAll('a').length)),
+      chapters.map((n) => (n === 12 ? 1 : 2)),
+    )
+    const documents = await links.evaluateAll(async (anchors) =>
+      Promise.all(
+        anchors.map(async (el) => {
+          const a = el as HTMLAnchorElement
+          const response = await fetch(a.href)
+          const digest = await crypto.subtle.digest('SHA-256', await response.arrayBuffer())
+          return {
+            type: response.headers.get('content-type'),
+            target: a.target,
+            hash: Array.from(new Uint8Array(digest)),
+          }
+        }),
+      ),
+    )
+    for (const [i, file] of files.entries()) {
+      const hash = createHash('sha256')
+        .update(readFileSync('public/materials/' + file))
+        .digest()
+      assert.deepEqual(
+        documents[i],
+        { type: 'application/pdf', target: '_blank', hash: [...hash] },
+        file,
+      )
+    }
+  } finally {
+    await browser.close()
+  }
+})
+
+test('Указатель материалов в книге', () => {
+  const page = course.getPage(entries[1].start - 1)
+  const links = page.node.Annots()!.asArray()
+  const expected = [
+    entries[1],
+    entries[2],
+    entries.find((e) => e.title === 'Задачник')!,
+    ...entries.filter((e) => e.title === 'Лекция' || e.title === 'Задание'),
+  ]
+  assert.equal(links.length, 26)
+  assert.deepEqual(
+    links.map((ref) => course.context.lookup(ref, PDFDict).lookup(PDFName.of('Dest'), PDFArray).get(0)),
+    expected.map(({ start }) => course.getPage(start).ref),
+  )
+})
+
 test('Вкладки восьми глав', async () => {
   const browser = await openBrowser()
   try {
@@ -356,16 +491,20 @@ test('Вкладки восьми глав', async () => {
         assert.ok(await tabs.locator('input[value="theory"]').isChecked())
       }
       await tabs.locator('label').filter({ hasText: 'Материалы' }).click()
-      await article.locator('a[href^="#/exam/"]').last().waitFor()
+      await article.locator('a[href*="/theory/section/"]').last().waitFor()
       await page.getByRole('progressbar').waitFor({ state: 'hidden' })
       assert.deepEqual(
         await article
-          .locator('a[href^="#/exam/"]')
+          .locator('a[href*="/theory/section/"]')
           .evaluateAll((links) => links.map((a) => a.getAttribute('href'))),
-        topics.map((id) => '#/exam/' + id),
+        topics.map(topicLink),
       )
       for (const [i, file] of reviewFiles.entries()) {
-        if (i) await header.locator('label').filter({ hasText: file.title }).click()
+        if (i) {
+          await header.locator('label').filter({ hasText: file.title }).click()
+          await header.locator('input[value="' + i + '"]:checked').waitFor({ state: 'attached' })
+          assert.equal(page.url(), index.href + link(key, 'sources') + '/questions')
+        }
         const original = header.getByRole('link', { name: 'Посмотреть оригинал' })
         const size = await original.evaluate(
           async (el: HTMLAnchorElement) => (await (await fetch(el.href)).blob()).size,
@@ -402,6 +541,9 @@ test('Вкладки восьми глав', async () => {
       )
       assert.equal(await sheet.getByRole('link').getAttribute('href'), './print/sheets-' + key + '.pdf')
       assert.equal(await page.locator('.katex-error').count(), 0)
+      assert.equal(page.url(), index.href + link(key, 'solution') + '/sheets')
+      await page.evaluate(() => window.scrollTo(0, 0))
+      await page.waitForURL(index.href + link(key, 'solution'))
       await header.getByRole('button', { name: 'Печать решения', exact: true }).click()
       assert.equal(await page.locator('body').getAttribute('data-printed'), link(key, 'solution'))
       await page.emulateMedia({ media: 'print' })
@@ -432,7 +574,7 @@ test('Вкладки восьми глав', async () => {
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
       await article.getByRole('link', { name: 'К теории по этой задаче' }).last().click()
       await article.locator('#sparse').waitFor()
-      assert.equal(page.url(), index.href + '#/exam/sparse')
+      assert.equal(page.url(), index.href + topicLink('sparse'))
     }
   } finally {
     await browser.close()
@@ -475,9 +617,13 @@ test('Кнопки печати', async () => {
     }
     for (const n of chapters) {
       await page.goto(index.href + '#/l' + n + '/sources')
-      await page.locator(`aside nav a[aria-current="page"][href="#/l${n}"]`).waitFor({ state: 'attached' })
+      await page
+        .locator(`aside nav a[aria-current="page"][href="${link(n)}"]`)
+        .waitFor({ state: 'attached' })
       const original = page.getByRole('link', { name: 'Посмотреть оригинал', exact: true })
-      const size = await original.evaluate(async (a: HTMLAnchorElement) => (await (await fetch(a.href)).blob()).size)
+      const size = await original.evaluate(
+        async (a: HTMLAnchorElement) => (await (await fetch(a.href)).blob()).size,
+      )
       assert.equal(size, readFileSync('public/materials/' + chapterFiles(n)[0].file).length)
       await page.locator('[aria-label="Материалы преподавателя"] :is(p, img)').first().waitFor()
       await check('Печать всей главы', 'chapter-' + n + '.pdf')

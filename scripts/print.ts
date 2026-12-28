@@ -12,7 +12,7 @@ import {
   rgb,
   type PDFRef,
 } from 'pdf-lib'
-import type { Entry, Part } from '../src/print/plan.ts'
+import type { Entry, IndexPage, Part } from '../src/print/plan.ts'
 import { reviewChapters } from '../src/course/reviews.ts'
 import { pdfFormulas } from './pdfFormulas.ts'
 
@@ -50,7 +50,7 @@ export async function openBrowser() {
   }
 }
 
-async function render(page: Page, item: Part | Entry[], compact = false, side = 0) {
+async function render(page: Page, item: Part | IndexPage, compact = false, side = 0) {
   const { links, formulas } = await page.evaluate(
     ({ item, compact, side }) => window.book.show(item, compact, side),
     { item, compact, side },
@@ -115,15 +115,15 @@ function bookmarks(pdf: PDFDocument, entries: Entry[], titles: string[]) {
   pdf.catalog.set(PDFName.of('Outlines'), root)
 }
 
-async function addContents(page: Page, pdf: PDFDocument, entries: Entry[]) {
-  let contents = await render(page, entries)
+async function fillIndex(page: Page, pdf: PDFDocument, item: IndexPage, at: number) {
+  let contents = await render(page, item)
   // При переносах длинных названий уменьшаем интервалы и заново измеряем ссылки.
-  if (contents.doc.getPageCount() > 1) contents = await render(page, entries, true)
+  if (contents.doc.getPageCount() > 1) contents = await render(page, item, true)
   const { doc, links } = contents
-  if (doc.getPageCount() !== 1) throw Error('Содержание не помещается на странице')
+  if (doc.getPageCount() !== 1) throw Error('Указатель не помещается на странице · ' + item.kind)
   const [index] = await pdf.copyPages(doc, [0])
-  pdf.removePage(0)
-  pdf.insertPage(0, index)
+  pdf.removePage(at)
+  pdf.insertPage(at, index)
   const pt = 72 / 96
   const x = (px: number) => (12 * 72) / 25.4 + px * pt
   const y = (px: number) => index.getHeight() - (14 * 72) / 25.4 - px * pt
@@ -216,6 +216,7 @@ async function assemble(page: Page, sheetPage: Page) {
   const course = await PDFDocument.create()
   const contents: Entry[] = []
   course.addPage(PageSizes.A4) // Содержание заполняем после расчёта всех номеров.
+  let materialsPage = 0
   let chapter = await PDFDocument.create()
   let entries: Entry[] = []
   for (const [i, part] of parts.entries()) {
@@ -229,6 +230,11 @@ async function assemble(page: Page, sheetPage: Page) {
       : kind === 'sheets'
         ? await cleanSheets(sheetPage, part)
         : (await render(page, part)).doc
+    // Указатель завершает карту. Резервируем страницу до нумерации оригиналов и глав.
+    if (kind === 'map') {
+      materialsPage = target.getPageCount() + doc.getPageCount()
+      doc.addPage(PageSizes.A4)
+    }
     const pages = doc.getPageCount()
     const expected = review && kind === 'sheets' ? part.pages! + (part.pages! % 2) : part.pages
     if (!pages || (expected && pages !== expected)) throw Error('Проверьте страницы ' + part.title)
@@ -269,7 +275,8 @@ async function assemble(page: Page, sheetPage: Page) {
     chapter = await PDFDocument.create()
     entries = []
   }
-  await addContents(page, course, contents)
+  await fillIndex(page, course, { kind: 'contents', entries: contents }, 0)
+  await fillIndex(page, course, { kind: 'materials', entries: contents }, materialsPage)
   await save(course, 'course', 'Вычислительная консоль · Весь курс', contents, titles)
 }
 
