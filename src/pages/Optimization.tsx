@@ -19,10 +19,11 @@ import {
 import { Plot, curve, palette, type Curve } from '../Plot'
 import { StudyFigure } from '../StudyFigure'
 import { GraphLinks, GraphTarget } from '../GraphLinks'
+import { colors, MethodGraph, MethodPanel } from './MethodGraph'
 import { OptimizationSurface, useSearchPath } from '../OptimizationSurface'
 import { bookMode } from '../print/bookMode'
 import { grid, type Point } from '../math/common.ts'
-import { methods, minimize, quartic, target } from '../math/minimum.ts'
+import { methods, minimize, quartic, target, excess } from '../math/minimum.ts'
 import { objective, solid } from '../math/search.ts'
 import s from '../Layout.module.css'
 import views from './Optimization.module.css'
@@ -33,17 +34,96 @@ const rules = [
   'Каждая пробная точка делит отрезок в золотом отношении. Меньшая часть относится к большей так же, как большая ко всему отрезку. При каждом сужении сохраняем одно из двух вычисленных значений.',
   'Числа Фибоначчи начинаются с 0 и 1, каждое следующее равно сумме двух предыдущих. Находим наименьшее n, при котором 2/Fₙ < ε. Пробные точки определяются отношениями Fₙ₋₂/Fₙ и Fₙ₋₁/Fₙ. После сужения отрезка уменьшаем n на единицу.',
 ]
-function OneVariable({ scheme, initial = 2 }: { scheme: boolean; initial?: number }) {
+function IntervalPlot({
+  result,
+  step,
+  compact,
+}: {
+  result: ReturnType<typeof minimize>
+  step: number
+  compact: boolean
+}) {
+  const [whole, setWhole] = useState(0)
+  const { steps } = result
+  const { bounds, probes } = steps[step]
+  const next = steps[step + 1]
+  const [a, b] = bounds
+  const zoom = !whole && b - a < 0.02
+  const fn = zoom ? excess : quartic
+  const names = probes.length === 3 ? ['u', 'm', 'v'] : ['u', 'v']
+  const marks = probes.map((x, i) => {
+    const reused = steps[step - 1]?.probes.includes(x)
+    return {
+      label: !next ? 'Результат' : names[i] + (reused ? ' · повторно' : ''),
+      color: !next
+        ? colors.next
+        : reused
+          ? colors.reused
+          : [colors.current, colors.next, colors.fixed][i],
+      point: [x, fn(x)] as Point,
+    }
+  })
+  marks.unshift({ label: 'Минимум', color: '#236eaa', point: [target, fn(target)] })
+  const values = probes.map(quartic)
+  const lowest = names[values.indexOf(Math.min(...values))]
+  const compare =
+    values.length === 3
+      ? 'Наименьшее значение получено в точке ' + lowest + '.'
+      : 'f(u) ' + (values[0] < values[1] ? '<' : values[0] > values[1] ? '>' : '=') + ' f(v).'
+  return (
+    <Card
+      title={compact ? 'Сравнение проб' : <span className={s.formula}>f(x) = 3x⁴ − 37x + 13</span>}
+      extra={
+        <Tabs label="Масштаб поиска" labels={['Шаг', 'Весь отрезок']} index={whole} set={setWhole} />
+      }
+    >
+      <MethodGraph
+        label="График целевой функции и отрезок поиска минимума"
+        bounds={whole ? [0, 2] : bounds}
+        fn={fn}
+        name={zoom ? 'f(x) − f(x*)' : 'f(x)'}
+        keep={next?.bounds}
+        marks={marks}
+      />
+      {next ? (
+        <p className={s.hint}>
+          {names.map((n, i) => n + ' ≈ ' + fmt(probes[i], 9)).join(', ')}. {compare}{' '}
+          {values.length === 2 && 'Разность f(v) − f(u) ≈ ' + fmt(values[1] - values[0], 7) + '. '}
+          {next.bounds[0] === a
+            ? 'Отбрасываем правую часть'
+            : next.bounds[1] === b
+              ? 'Отбрасываем левую часть'
+              : 'Отбрасываем обе крайние части'}
+          , оставляем [{fmt(next.bounds[0], 9)}; {fmt(next.bounds[1], 9)}].
+        </p>
+      ) : (
+        <p className={s.hint}>
+          Поиск завершён. Минимум достигается при x* ≈ {fmt(target, 9)}. Ошибка по аргументу равна{' '}
+          {sci(result.error)}.
+        </p>
+      )}
+    </Card>
+  )
+}
+
+export function OneVariable({
+  scheme,
+  initial = 2,
+  compact = false,
+}: {
+  scheme: boolean
+  initial?: number
+  compact?: boolean
+}) {
   const [method, pick] = useState(initial),
     [precision, change] = useState(4),
-    [k, set] = useState(1)
+    [k, set] = useState(0)
   const eps = 10 ** (-2 - precision)
   const results = methods.map((_, i) => minimize(i, eps)),
     current = results[method],
     last = current.steps.length - 1
   const {
     bounds: [a, b],
-    probes,
   } = current.steps[k]
   function select(i: number) {
     pick(i)
@@ -106,52 +186,38 @@ function OneVariable({ scheme, initial = 2 }: { scheme: boolean; initial?: numbe
         <p>{rules[method]}</p>
       </Card>
     )
+  const chart = (
+    <div className={s.split}>
+      <IntervalPlot result={current} step={k} compact={compact} />
+      <Card title="Ход поиска">
+        <Choice label="Метод" items={methods} index={method} set={select} />
+        <Choice
+          label="Точность ε"
+          items={['10⁻²', '10⁻³', '10⁻⁴', '10⁻⁵', '10⁻⁶']}
+          index={precision}
+          set={(v) => {
+            change(v)
+            set(0)
+          }}
+        />
+        <Stats
+          items={[
+            [
+              k === last ? 'Результат' : 'Текущий отрезок',
+              k === last ? 'x ≈ ' + fmt(current.x, 9) : '[' + fmt(a, 9) + ' ; ' + fmt(b, 9) + ']',
+            ],
+            ['Длина отрезка', fmt(b - a, 9)],
+          ]}
+        />
+        <Steps key={method + '-' + precision} step={k} max={last} set={set} />
+      </Card>
+    </div>
+  )
+  if (compact) return <MethodPanel>{chart}</MethodPanel>
   return (
     <>
-      <div className={s.split}>
-        <Card
-          title={<span className={s.formula}>f(x) = 3x⁴ − 37x + 13</span>}
-          extra={<span>Отрезок [0, 2]</span>}
-        >
-          <Plot
-            label="График целевой функции и отрезок поиска минимума"
-            lines={[curve('Целевая функция', quartic, 0, 2)]}
-            domain={[0, 2]}
-            limits={[-32, 16]}
-            band={[a, b]}
-            points={probes.map((x) => [x, quartic(x)])}
-            marker={[target, quartic(target)]}
-            caption={'x* ≈ ' + fmt(target)}
-            fill
-          />
-          <p className={s.hint}>
-            Выделен текущий отрезок [a, b]. Точки на графике показывают, где метод вычисляет f(x). Допуск
-            ε задают в единицах аргумента x.
-          </p>
-        </Card>
-        <Card title="Ход поиска">
-          <Choice label="Метод" items={methods} index={method} set={select} />
-          <Choice
-            label="Точность ε"
-            items={['10⁻²', '10⁻³', '10⁻⁴', '10⁻⁵', '10⁻⁶']}
-            index={precision}
-            set={(v) => {
-              change(v)
-              set(0)
-            }}
-          />
-          <Stats
-            items={[
-              [
-                k === last ? 'Результат' : 'Текущий отрезок',
-                k === last ? 'x ≈ ' + fmt(current.x, 9) : '[' + fmt(a, 7) + ' ; ' + fmt(b, 7) + ']',
-              ],
-            ]}
-          />
-          <Steps step={k} max={last} set={set} />
-        </Card>
-      </div>
       <StudyFigure lab models={['minimum']} />
+      {chart}
       <Card title="Сравнение методов" extra={<span>ε = {fmt(eps, 6)}</span>}>
         <p>
           Точка минимума x* — аргумент, при котором функция принимает наименьшее значение на отрезке. В
