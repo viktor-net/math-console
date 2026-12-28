@@ -1,0 +1,119 @@
+.model {
+  --less: #b7c8df;
+  --selected: #c7611c;
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
+  color: #425673;
+  font: 500 14px/1.6 var(--sans);
+}
+.model p {
+  margin: 0;
+  text-indent: 0;
+  text-align: left;
+}
+.model strong {
+  color: var(--text-strong);
+}
+.control,
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  font-weight: 650;
+}
+.legend,
+.model .axis {
+  justify-content: center;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.legend span::before {
+  content: '';
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  background-color: var(--blue);
+}
+.legend span:first-child::before {
+  background-color: var(--less);
+}
+.plot {
+  margin-inline: 36px 16px;
+  min-width: 0;
+}
+.plot + .axis {
+  margin-top: -12px;
+}
+.chart {
+  display: block;
+  width: 100%;
+  height: 180px;
+  overflow: visible;
+  fill: #62728b;
+  font: 500 11.5px var(--mono);
+}
+.cutoff {
+  fill: #aa4e13;
+  font-weight: 750;
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 248px), 1fr));
+  gap: 14px;
+}
+.pair .plot {
+  margin-top: 6px;
+}
+.scores {
+  composes: choices from './Reon.module.css';
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 4px;
+}
+.scores button {
+  --action-min-height: 34px;
+  --action-padding-inline: 2px;
+  font: 600 14px var(--mono);
+  justify-content: center;
+  background-color: #f1f5fb;
+}
+.scores button[aria-pressed='true'] {
+  color: #97400b;
+  background-color: #fff0df;
+}
+.table > div {
+  margin: 0;
+}
+.table table {
+  width: 100%;
+}
+.model .table tr :is(th, td) {
+  text-align: center;
+  padding: 5px 8px;
+}
+.table td button {
+  color: var(--blue-deep);
+  font: inherit;
+}
+@container (width < 400px) {
+  .minor {
+    display: none;
+  }
+  .scores {
+    grid-template-columns: repeat(5, 1fr);
+  }
+  .model .table tr :is(th, td) {
+    padding-inline: 3px;
+    font-size: 11px;
+  }
+}
