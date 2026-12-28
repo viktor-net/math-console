@@ -12,6 +12,7 @@ import { Button } from '@reon-iam/ui-kit/Button/Button'
 import { SegmentedControl, SingleChoiceFilter } from '@reon-iam/ui-kit/controls'
 import { RotateCcw } from 'lucide-react'
 import { ChapterTabHelp } from './ChapterTabHelp'
+import { handleDialogPointerDown } from './dialogDrag'
 import '@fontsource-variable/inter'
 import '../vendor/ui-kit/src/uiTheme.css'
 import './course/index.css'
@@ -354,6 +355,7 @@ export default function App() {
       )}
       <main
         className={path === '#/map' && !graph ? `${a.main} ${a.mapMain}` : a.main}
+        onPointerDown={handleDialogPointerDown}
         onPointerOver={highlightColumn}
         onPointerOut={highlightColumn}
       >

@@ -55,6 +55,32 @@
 
 :global(dialog[data-dialog-surface] > header) {
   color: var(--ink);
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+:global(dialog[data-dialog-surface][data-positioned]) {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  z-index: 61;
+}
+
+:global(dialog[data-dialog-surface]:popover-open::backdrop) {
+  pointer-events: none;
+}
+
+:global(dialog[data-dragging] > header),
+:global(dialog[data-dragging] > header *) {
+  cursor: grabbing;
+}
+
+@media print {
+  :global(dialog[data-dialog-surface][data-positioned]) {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
