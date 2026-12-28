@@ -8,12 +8,7 @@
   composes: choices from './Reon.module.css';
   display: flex;
   align-items: center;
-  justify-content: space-between;
   flex-wrap: wrap;
-  gap: 4px;
-}
-.controls > div {
-  display: flex;
   gap: 3px;
 }
 .controls button {
@@ -253,5 +248,32 @@
   .legend {
     flex-direction: column;
     gap: 5px;
+  }
+}
+
+.cross {
+  display: grid;
+  grid-template-columns: minmax(180px, 42%) minmax(0, 1fr);
+  gap: 8px 20px;
+  align-items: center;
+  color: var(--muted);
+  font: 500 14px/1.55 var(--sans);
+}
+.cross svg {
+  width: 100%;
+  max-height: 250px;
+  fill: var(--muted);
+  font: 500 12px var(--sans);
+}
+.cross strong {
+  color: var(--ink);
+}
+.cross .controls {
+  margin-block: 8px;
+  gap: 7px;
+}
+@container (width<480px) {
+  .cross {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

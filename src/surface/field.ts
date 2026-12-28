@@ -75,5 +75,5 @@ export function makeField(study: Study) {
     const line = study.trace?.(parameter) ?? sample((t) => [mix(...x, t), parameter])
     return { xy, value, point: toScene(xy), curve: line.map(toScene), reference }
   }
-  return { scale, track, build, inspect }
+  return { scale, track, build, inspect, toScene }
 }

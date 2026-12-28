@@ -51,17 +51,31 @@ export function contoursAt(level: number): Position[][] {
   )
 }
 
+function searchLimit(section: boolean) {
+  return section ? Math.sqrt(9 / 8 + Math.sqrt(upperLevel(section) - minimum)) : 1.82
+}
+
+function searchSlice(x: number, section: boolean): Point {
+  const v = Math.sqrt(Math.max(0, upperLevel(section) - minimum - (x * x - 9 / 8) ** 2))
+  return section
+    ? [1.5 * x - v, 1.5 * x + v]
+    : [Math.max(-3.4, 1.5 * x - 1.95), Math.min(3.35, 1.5 * x + v)]
+}
+
+export function onSearchSurface([x, y]: Point, section: boolean) {
+  if (Math.abs(x) > searchLimit(section)) return false
+  const [lo, hi] = searchSlice(x, section)
+  return y >= lo && y <= hi
+}
+
 // В окрестности минимумов увеличиваем масштаб высоты. Вычисляем z по исходной функции.
 export function buildMesh(section: boolean) {
-  const stretch = section ? 0.62 : 0.151,
-    cap = upperLevel(section)
-  const limit = section ? Math.sqrt(9 / 8 + Math.sqrt(cap - minimum)) : 1.82
+  const stretch = section ? 0.62 : 0.151
+  const limit = searchLimit(section)
   const points: Vertex[] = []
   for (let i = 0; i <= size; i++) {
     const x = limit * (section ? Math.sin(Math.PI * (i / size - 0.5)) : (2 * i) / size - 1)
-    const v = Math.sqrt(Math.max(0, cap - minimum - (x * x - 9 / 8) ** 2))
-    const lo = section ? 1.5 * x - v : Math.max(-3.4, 1.5 * x - 1.95)
-    const hi = section ? 1.5 * x + v : Math.min(3.35, 1.5 * x + v)
+    const [lo, hi] = searchSlice(x, section)
     for (let j = 0; j <= size; j++) {
       const y = mix(lo, hi, j / size)
       const z = objective([x, y])

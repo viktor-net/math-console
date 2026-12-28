@@ -1,0 +1,68 @@
+.calculator {
+  composes: choices from './Reon.module.css';
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  font-size: 14px;
+}
+.calculator label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+}
+.calculator input {
+  width: 116px;
+  padding: 7px 9px;
+  border: 1px solid var(--ui-field-border);
+  border-radius: 7px;
+  font: 500 13px/1.5 var(--mono);
+  color: var(--ink);
+  background: var(--bg-card);
+}
+.calculator input[aria-invalid='true'] {
+  border-color: #b63843;
+}
+.result {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--text-strong);
+  font: 650 14px/1.5 var(--mono);
+}
+.result[data-visible='true']::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  background: #c02e60;
+  transform: rotate(45deg);
+}
+.note {
+  flex-basis: 100%;
+  font-size: 13px;
+  color: var(--muted);
+}
+@container (width < 490px) {
+  .calculator {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 12px;
+    justify-items: start;
+  }
+  .calculator label {
+    width: 100%;
+  }
+  .calculator input {
+    min-width: 0;
+    width: 100%;
+  }
+  .note {
+    grid-column: 1/-1;
+  }
+  .result {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+    max-width: 100%;
+  }
+}

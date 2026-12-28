@@ -9,11 +9,12 @@ import {
   contoursAt,
   corners,
   type Mesh,
+  type Position,
   type View,
   type Vertex,
 } from './geometry.ts'
 
-export type SurfaceScene =
+type Model =
   | {
       kind: 'search'
       results: ReturnType<typeof paths>
@@ -28,6 +29,7 @@ export type SurfaceScene =
       mesh: Mesh
       frame: FieldFrame
     }
+export type SurfaceScene = Model & { marker?: Position }
 export type SurfaceOptions = SurfaceScene & {
   top: boolean
   animated: boolean
@@ -94,6 +96,12 @@ export function paint(
     ctx.fillStyle = c
     ctx.fill()
     ctx.restore()
+  }
+  const marker = options.marker && project(...options.marker)
+  const boxes = [[34, 35, 35]]
+  if (marker) boxes.push([...marker, 10])
+  function markPoint() {
+    if (marker) dot(marker, 7, '#c02e60', true)
   }
   function path(points: number[][]) {
     const list = [project(points[0][0], points[0][1])]
@@ -241,9 +249,9 @@ export function paint(
     }
     line(trace, css(bg, 0.96), 5.6)
     line(trace, dark ? '#88eaff' : '#074f77', 2.8)
-    const boxes = [[34, 35, 35]]
     label(pin, caption, pin[0] < w / 2 ? -32 : 32, pin[1] < 58 ? 39 : -39, boxes)
     dot(pin, 5, fg)
+    markPoint()
     compass()
     return
   }
@@ -253,8 +261,7 @@ export function paint(
   const left = project(-xMin, -1.5 * xMin),
     right = project(xMin, 1.5 * xMin)
   const start = project(-1, 3),
-    saddle = project(0, 0),
-    boxes = [[34, 35, 35]]
+    saddle = project(0, 0)
   const span = left[0] < right[0] ? 1 : -1
   const shift = min(42, w * 0.061),
     vertical = abs(left[0] - right[0]) < abs(left[1] - right[1])
@@ -273,5 +280,6 @@ export function paint(
     dot(current, 6, series[chosen])
     dot(current, 2, fg)
   }
+  markPoint()
   compass()
 }

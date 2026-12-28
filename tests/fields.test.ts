@@ -8,6 +8,7 @@ import { original, taylor } from '../src/math/approx.ts'
 import { target, quartic } from '../src/math/minimum.ts'
 import { F } from '../src/math/roots.ts'
 import { camera, mix } from '../src/surface/geometry.ts'
+import { calculatePoint, coordinate } from '../src/surface/point.ts'
 
 function near(v: number, expected: number, eps = 1e-8) {
   assert.ok(Math.abs(v - expected) < eps, v + ' ≠ ' + expected)
@@ -20,6 +21,45 @@ test('В каталоге каждой главе соответствует г�
   for (const id of ids) assert.equal(graphKey(graphUrl(id)), id)
   assert.equal(graphKey('#/graphs'), 'search')
   assert.equal(graphKey('#/l9/lab'), null)
+})
+
+test('Координаты принимают дроби и кратные π', () => {
+  for (const [input, expected] of [
+    ['0', 0],
+    ['  −0,8 ', -0.8],
+    ['+.25', 0.25],
+    ['1/12', 1 / 12],
+    ['-π/2', -Math.PI / 2],
+    ['2pi', 2 * Math.PI],
+    ['PI', Math.PI],
+  ] as const)
+    assert.equal(coordinate(input), expected)
+  for (const input of ['', ' ', '-', '.', '1.2,3', '/2', '1/0', 'NaN', 'Infinity', '1+2'])
+    assert.equal(coordinate(input), null)
+})
+
+test('Расчёт точки учитывает границы поверхности и ограничения модели', () => {
+  assert.equal(calculatePoint('heat', [0, 0])?.value, 0)
+  assert.equal(calculatePoint('heat', [Math.PI, 1])?.visible, true)
+  assert.equal(calculatePoint('heat', [-0.001, 0]), null)
+  assert.equal(calculatePoint('heat', [0, 1.001]), null)
+  assert.equal(calculatePoint('gaussian', [0, 0]), null)
+  const outside = calculatePoint('length', [3, 4])!
+  assert.equal(outside.value, 5)
+  assert.equal(outside.visible, false)
+  assert.match(outside.note, /за пределами/)
+  assert.equal(calculatePoint('search', [-1, 3])?.visible, true)
+  assert.equal(calculatePoint('search', [-1, 3], true)?.visible, false)
+  assert.equal(calculatePoint('search', [0, 0], true)?.visible, true)
+  assert.equal(calculatePoint('search', [0, -2])?.visible, false)
+  assert.equal(calculatePoint('search', [2, 3])?.visible, false)
+  assert.equal(calculatePoint('search', [1e100, 0]), null)
+  assert.equal(calculatePoint('production', [2, 4])?.note, '')
+  assert.match(calculatePoint('production', [2.1, 4])!.note, /запас ресурсов/)
+  assert.match(calculatePoint('production', [1, 5])!.note, /запас ресурсов/)
+  assert.equal(calculatePoint('utility', [20, 20])?.note, '')
+  assert.match(calculatePoint('utility', [20, 21])!.note, /превышает бюджет/)
+  assert.match(calculatePoint('utility', [19, 20])!.note, /не полностью/)
 })
 
 test('Высоты, координаты сечений и точки на поверхности остаются в пределах шкал', () => {
