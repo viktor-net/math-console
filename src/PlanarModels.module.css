@@ -1,0 +1,96 @@
+.plan {
+  display: grid;
+  grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
+  gap: 12px 22px;
+  align-items: center;
+  font: 500 13px/1.5 var(--sans);
+  color: #425673;
+  text-indent: 0;
+  text-align: left;
+}
+.plan svg {
+  width: 100%;
+  max-width: 380px;
+  height: auto;
+  justify-self: center;
+  font: 12px var(--mono);
+  fill: #516480;
+}
+.plan line {
+  stroke: #647d9b40;
+}
+.first {
+  --area: #bdede0;
+}
+.second {
+  --area: #c9d6f7;
+}
+.zero {
+  --area: #f7ddb3;
+}
+.plan polygon {
+  fill: var(--area);
+}
+.plan polyline,
+.guides {
+  fill: none;
+  stroke: var(--line, #6e7c91);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.main {
+  --line: #194f65;
+}
+.edge {
+  --line: #8d7442;
+}
+.level {
+  --line: #854d96;
+  stroke-dasharray: 6 3;
+}
+.guides {
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.legend {
+  display: flex;
+  flex-direction: column;
+  gap: 6px 16px;
+}
+.legend span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.legend span::before {
+  content: '';
+  flex: none;
+  width: 16px;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--area);
+}
+.legend :is(.main, .level)::before {
+  height: 0;
+  border-top: 2px solid var(--line);
+}
+.legend .level::before {
+  border-top-style: dashed;
+}
+.legend .selected::before {
+  margin-inline: 3px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #d3551d;
+}
+@container (width < 590px) {
+  .plan {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .legend {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}

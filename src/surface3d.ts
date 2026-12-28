@@ -189,7 +189,6 @@ export function createSurface(canvas: HTMLCanvasElement, options: SurfaceOptions
   })
   intersection.observe(canvas)
   return {
-    resetView,
     update(next: SurfaceOptions) {
       const newMesh =
         next.kind === 'field'

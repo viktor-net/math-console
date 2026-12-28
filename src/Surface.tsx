@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Button } from '@reon-iam/ui-kit/Button/Button'
-import { Minus, Move, Pause, Play, Plus, RotateCcw } from 'lucide-react'
+import { Minus, Move, Plus } from 'lucide-react'
 import { fmt } from './Controls'
 import { palette } from './Plot'
 import type { HeightTrack } from './surface/heightTrack.ts'
@@ -105,13 +105,7 @@ export function Surface({ scene, description, controls, ...legend }: Props) {
     setPercent(Math.max(minZoom, Math.min(maxZoom, value)))
     if (value <= 100) setPan(false)
   }
-  function reset() {
-    setTop(false)
-    zoomTo(100)
-    viewer.current?.resetView()
-  }
   const [animated, setAnimated] = useState(() => !window.matchMedia(reducedMotion).matches)
-  const animationLabel = animated ? 'Остановить перелив цвета' : 'Включить перелив цвета'
   useEffect(() => {
     const preference = window.matchMedia(reducedMotion)
     const change = () => setAnimated(!preference.matches)
@@ -135,24 +129,10 @@ export function Surface({ scene, description, controls, ...legend }: Props) {
   return (
     <div className={s.wrap}>
       <div className={s.controls} role="group" aria-label="Вид поверхности">
-        <div>
-          {controls}
-          <Button aria-pressed={top} onClick={() => setTop(!top)}>
-            Вид сверху
-          </Button>
-        </div>
-        <div>
-          <Button
-            title={animationLabel}
-            aria-label={animationLabel}
-            onClick={() => setAnimated(!animated)}
-          >
-            {animated ? <Pause /> : <Play />} Перелив
-          </Button>
-          <Button title="Исходный ракурс" aria-label="Исходный ракурс" onClick={reset}>
-            <RotateCcw />
-          </Button>
-        </div>
+        {controls}
+        <Button aria-pressed={top} onClick={() => setTop(!top)}>
+          Вид сверху
+        </Button>
       </div>
       <div className={s.plot}>
         <div className={s.zoom} role="group" aria-label="Масштаб и перемещение">
