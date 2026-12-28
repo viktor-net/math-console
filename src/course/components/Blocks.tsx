@@ -69,6 +69,7 @@ export function Variant({ chapter }: { chapter: number }) {
 
 export function Section({
   id,
+  slug,
   title,
   number,
   titleAction,
@@ -76,6 +77,7 @@ export function Section({
   children,
 }: {
   id?: string
+  slug?: string
   title: string
   number?: number
   titleAction?: ReactNode
@@ -86,7 +88,7 @@ export function Section({
   return (
     <section id={id ?? slugify(title)} className={styles.section}>
       <h2 className={styles.sectionTitle}>
-        <span data-section-title className={styles.sectionTitleText}>
+        <span data-section-title data-section-key={slug ?? id} className={styles.sectionTitleText}>
           {number != null && <span className={styles.sectionNumber}>{number}. </span>}
           {prose(title)}
         </span>
@@ -101,13 +103,18 @@ export function Section({
 
 export function Sub({
   id,
+  slug,
   title,
   inContents,
   children,
-}: { id?: string; title: string; inContents?: boolean } & Children) {
+}: { id?: string; slug?: string; title: string; inContents?: boolean } & Children) {
   return (
     <div id={id} className={styles.sub}>
-      <h3 className={styles.subTitle} data-section-title={inContents || undefined}>
+      <h3
+        className={styles.subTitle}
+        data-section-title={inContents || undefined}
+        data-section-key={slug ?? id}
+      >
         {prose(title)}
       </h3>
       {prose(children)}

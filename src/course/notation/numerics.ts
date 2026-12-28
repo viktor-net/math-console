@@ -2,6 +2,7 @@ import { direct, implementation, analogy, type Group } from './types.ts'
 
 export const numerics: Group[] = [
   {
+    slug: 'linear-algebra',
     title: 'Линейная алгебра',
     sources: [5, 'exam'],
     rows: [
@@ -314,6 +315,7 @@ export const numerics: Group[] = [
     ],
   },
   {
+    slug: 'linear-systems',
     title: 'Гаусс, прогонка и итерации',
     sources: [5, 'exam'],
     rows: [
@@ -800,6 +802,7 @@ export const numerics: Group[] = [
     ],
   },
   {
+    slug: 'approximation',
     title: 'Приближение функций',
     sources: [6, 'exam'],
     rows: [
@@ -1211,6 +1214,7 @@ export const numerics: Group[] = [
     ],
   },
   {
+    slug: 'roots',
     title: 'Корни и точность',
     sources: [7],
     rows: [

@@ -372,7 +372,11 @@ function NotationTable({ group, references }: { group: Group; references: boolea
   if (code) headings.push('.NET · SQL')
   if (types) headings.push('Типы C#')
   return (
-    <Section title={group.title} aside={references && <References sources={group.sources} />}>
+    <Section
+      slug={group.slug}
+      title={group.title}
+      aside={references && <References sources={group.sources} />}
+    >
       <div className={styles.tableWrap}>
         <table className={styles.table} aria-label={group.title} data-columns={headings.length}>
           <TableHead>

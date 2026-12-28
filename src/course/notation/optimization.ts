@@ -2,6 +2,7 @@ import { direct, implementation, analogy, type Group } from './types.ts'
 
 export const optimization: Group[] = [
   {
+    slug: 'optimization',
     title: 'Оптимизация',
     sources: [8, 9, 10, 'exam'],
     rows: [
@@ -131,6 +132,7 @@ export const optimization: Group[] = [
     ],
   },
   {
+    slug: 'one-dimensional-search',
     title: 'Одномерный поиск',
     sources: [8],
     rows: [
@@ -322,6 +324,7 @@ export const optimization: Group[] = [
     ],
   },
   {
+    slug: 'multidimensional-search',
     title: 'Многомерный поиск',
     sources: [9, 10, 'exam'],
     rows: [
@@ -818,6 +821,7 @@ export const optimization: Group[] = [
     ],
   },
   {
+    slug: 'linear-programming',
     title: 'Линейное программирование и перевозки',
     sources: [10, 12],
     rows: [
@@ -959,6 +963,7 @@ export const optimization: Group[] = [
     ],
   },
   {
+    slug: 'constraints',
     title: 'Ограничения, проекция и штрафы',
     sources: [10, 'exam'],
     rows: [

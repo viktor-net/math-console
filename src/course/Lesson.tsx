@@ -9,6 +9,7 @@ import styles from './components/Blocks.module.css'
 export type SymbolList = [notation: string, meaning: string][]
 
 type Part = {
+  slug: string
   title: string
   text: string
   theorem?: { title: string; text: string }
@@ -107,7 +108,7 @@ export function Lesson({ data, solution }: { data: LessonData; solution: boolean
           <Text value={data.task!} />
         </p>
         {data.solution?.map((part) => (
-          <Sub title={part.title} key={part.title}>
+          <Sub slug={part.slug} title={part.title} key={part.title}>
             <Content part={part} />
           </Sub>
         ))}
@@ -126,7 +127,7 @@ export function Lesson({ data, solution }: { data: LessonData; solution: boolean
       {data.parts.map((part, i) => {
         const topic = topics?.find((t) => t.section === i + 1)
         return (
-          <Section key={part.title} number={i + 1} title={part.title}>
+          <Section slug={part.slug} key={part.title} number={i + 1} title={part.title}>
             <Content part={part} />
             {topic && <TopicFigure models={topic.models} />}
           </Section>

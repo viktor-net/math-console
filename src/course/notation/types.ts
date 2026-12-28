@@ -48,4 +48,4 @@ type Extra = {
 
 export type Entry = [symbol: string, reading: string, meaning: string, extra?: Extra]
 
-export type Group = { title: string; sources: Source[]; rows: Entry[] }
+export type Group = { slug: string; title: string; sources: Source[]; rows: Entry[] }

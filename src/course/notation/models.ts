@@ -2,6 +2,7 @@ import { direct, implementation, analogy, type Group } from './types.ts'
 
 export const models: Group[] = [
   {
+    slug: 'populations',
     title: 'Популяции и динамика',
     sources: [11],
     rows: [
@@ -348,6 +349,7 @@ export const models: Group[] = [
     ],
   },
   {
+    slug: 'spatial-models',
     title: 'Пространственные модели и запаздывание',
     sources: [2, 11],
     rows: [
@@ -515,6 +517,7 @@ export const models: Group[] = [
     ],
   },
   {
+    slug: 'economics',
     title: 'Экономические модели',
     sources: [12],
     rows: [

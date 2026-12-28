@@ -131,7 +131,7 @@ export default function L3Probability() {
         }
       />
 
-      <Section number={1} title="События">
+      <Section slug="events" number={1} title="События">
         <Def>
           <p>
             <b>Испытанием</b> называют опыт или наблюдение, результат которого заранее неизвестен. Каждый
@@ -229,7 +229,7 @@ export default function L3Probability() {
         </p>
       </Section>
 
-      <Section number={2} title="Три определения вероятности">
+      <Section slug="probability-definitions" number={2} title="Три определения вероятности">
         <Def title="Классическая вероятность">
           <p>
             Если число элементарных исходов конечно и все они равновозможны, <b>вероятностью события</b>{' '}
@@ -378,7 +378,7 @@ FROM omega;`}
         />
       </Section>
 
-      <Section number={3} title="Теоремы сложения и умножения">
+      <Section slug="probability-rules" number={3} title="Теоремы сложения и умножения">
         <Thm title="Теорема сложения">
           <p>
             Чтобы найти вероятность наступления хотя бы одного из двух событий, складывают их вероятности
@@ -543,7 +543,7 @@ SELECT sum(p_h * p_a_given_h) FROM hypotheses;`}
         </Erratum>
       </Section>
 
-      <Section number={4} title="Случайные величины">
+      <Section slug="random-variables" number={4} title="Случайные величины">
         <Def>
           <p>
             <b>Случайная величина</b> — измеримая функция <M>{tex`X:\Omega\to\mathbb{R}`}</M>, которая
@@ -714,7 +714,7 @@ SELECT avg(x), var_pop(x), stddev_pop(x) FROM observations;`}
         />
       </Section>
 
-      <Section number={5} title="Функция распределения и плотность">
+      <Section slug="distribution" number={5} title="Функция распределения и плотность">
         <Def>
           <p>
             <b>Функцией распределения</b> случайной величины в этой лекции называют функцию, которая
@@ -951,7 +951,7 @@ Func<double, double> Fstar(IReadOnlyList<double> sample) =>
         </Extra>
       </Section>
 
-      <Section number={6} title="Случайные процессы и марковские цепи">
+      <Section slug="stochastic-processes" number={6} title="Случайные процессы и марковские цепи">
         <Def title="Случайный процесс">
           <p>
             <b>Случайный процесс</b> — семейство случайных величин <M>{tex`X(t)`}</M>, заданных на одном

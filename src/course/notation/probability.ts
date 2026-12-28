@@ -2,6 +2,7 @@ import { analogy, direct, implementation, type Group } from './types.ts'
 
 export const probability: Group[] = [
   {
+    slug: 'probability',
     title: 'Вероятность и статистика',
     sources: [3, 4, 'exam'],
     rows: [
@@ -528,6 +529,7 @@ export const probability: Group[] = [
     ],
   },
   {
+    slug: 'descriptive-statistics',
     title: 'Выборка и описательная статистика',
     sources: [3, 4],
     rows: [
@@ -914,6 +916,7 @@ export const probability: Group[] = [
     ],
   },
   {
+    slug: 'estimation',
     title: 'Оценки и проверка гипотез',
     sources: [3, 4, 'exam'],
     rows: [
@@ -1290,6 +1293,7 @@ export const probability: Group[] = [
     ],
   },
   {
+    slug: 'stochastic-processes',
     title: 'Случайные процессы и цепи Маркова',
     sources: [3, 12, 'exam'],
     rows: [

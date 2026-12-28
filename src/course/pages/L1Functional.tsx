@@ -39,7 +39,7 @@ export default function L1Functional() {
         }
       />
 
-      <Section number={1} title="Связи между пространствами">
+      <Section slug="spaces" number={1} title="Связи между пространствами">
         <p>
           Выбор структуры на множестве <M>{tex`X`}</M> зависит от задачи. Для исследования сходимости
           достаточно задать метрику. Чтобы складывать функции и умножать их на числа, нужны линейные
@@ -124,7 +124,7 @@ export default function L1Functional() {
         </p>
       </Section>
 
-      <Section number={2} title="Элементы теории множеств">
+      <Section slug="sets" number={2} title="Элементы теории множеств">
         <Def>
           <p>
             <b>Множество</b> — это совокупность различных объектов, рассматриваемая как единое целое. Эти
@@ -291,7 +291,7 @@ UNION
         </Extra>
       </Section>
 
-      <Section number={3} title="Метрические пространства">
+      <Section slug="metric-spaces" number={3} title="Метрические пространства">
         <Def>
           <p>
             <b>Метрика</b> — это функция <M>{tex`\rho:X\times X\to\mathbb{R}`}</M>, которая каждой паре
@@ -515,7 +515,7 @@ FROM generate_series(0, 1, 0.001) AS t;
         />
       </Section>
 
-      <Section number={4} title="Полнота">
+      <Section slug="completeness" number={4} title="Полнота">
         <p>
           Последовательность называют <b>фундаментальной</b>, или <b>последовательностью Коши</b>, если
           для каждого <M>{tex`\varepsilon>0`}</M> найдётся номер, начиная с которого расстояние между
@@ -577,7 +577,7 @@ FROM generate_series(0, 1, 0.001) AS t;
         </Analogy>
       </Section>
 
-      <Section number={5} title="Линейные пространства">
+      <Section slug="linear-spaces" number={5} title="Линейные пространства">
         <Def>
           <p>
             <b>Линейным пространством</b> (векторным пространством) называют множество <M>L</M>, элементы
@@ -679,7 +679,7 @@ public readonly record struct Vec(double[] X) :
         />
       </Section>
 
-      <Section number={6} title="Функционалы и операторы">
+      <Section slug="operators" number={6} title="Функционалы и операторы">
         <Def title="Функционал">
           <p>
             Функционал сопоставляет каждому вектору линейного пространства <M>{tex`L`}</M> действительное
@@ -815,7 +815,7 @@ GROUP BY a.i;`}
         </Analogy>
       </Section>
 
-      <Section number={7} title="Спектр оператора">
+      <Section slug="spectrum" number={7} title="Спектр оператора">
         <Def>
           <p>
             <b>Собственным вектором</b> линейного оператора называют ненулевой вектор, который оператор
@@ -894,7 +894,7 @@ GROUP BY a.i;`}
         </Example>
       </Section>
 
-      <Section number={8} title="Нормированные и банаховы пространства">
+      <Section slug="banach-spaces" number={8} title="Нормированные и банаховы пространства">
         <Def>
           <p>
             <b>Норма</b> — это функция, которая каждому вектору ставит в соответствие неотрицательную
@@ -959,7 +959,7 @@ GROUP BY a.i;`}
         </Thesis>
       </Section>
 
-      <Section number={9} title="Евклидовы и гильбертовы пространства">
+      <Section slug="hilbert-spaces" number={9} title="Евклидовы и гильбертовы пространства">
         <Def>
           <p>
             В действительном линейном пространстве <b>скалярным произведением</b> называют функцию,
@@ -1066,8 +1066,8 @@ SELECT sum(sin(t) * cos(t)) * 0.001 FROM generate_series(0, 2*pi(), 0.001) t;`}
         </Analogy>
       </Section>
 
-      <Section title="Пространства и операторы" aside="К экзамену">
-        <Sub title="Метрические и нормированные пространства" inContents>
+      <Section slug="spaces-and-operators" title="Пространства и операторы" aside="К экзамену">
+        <Sub slug="metric-and-normed-spaces" title="Метрические и нормированные пространства" inContents>
           <p>
             Как измерить ошибку приближённого решения? <b>Метрическое пространство</b> — множество с
             заданным на нём расстоянием. Расстояние неотрицательно, равно нулю только для совпадающих
@@ -1085,7 +1085,7 @@ SELECT sum(sin(t) * cos(t)) * 0.001 FROM generate_series(0, 2*pi(), 0.001) t;`}
             <M>{tex`d(u,v)=|5-4{,}8|=0{,}2`}</M>.
           </p>
         </Sub>
-        <Sub title="Полнота пространства" inContents>
+        <Sub slug="complete-spaces" title="Полнота пространства" inContents>
           <p>
             В <b>последовательности Коши</b> расстояние между любыми двумя членами с достаточно большими
             номерами становится сколь угодно малым. Пространство <b>полно</b>, если каждая такая
@@ -1095,7 +1095,7 @@ SELECT sum(sin(t) * cos(t)) * 0.001 FROM generate_series(0, 2*pi(), 0.001) t;`}
             евклидовым.
           </p>
         </Sub>
-        <Sub title="Линейные операторы и собственные функции" inContents>
+        <Sub slug="eigenfunctions" title="Линейные операторы и собственные функции" inContents>
           <p>
             Линейный оператор сохраняет линейные комбинации. Если результатом служит число, оператор
             называют линейным функционалом. Ненулевую функцию <M>u</M> называют{' '}
@@ -1106,7 +1106,7 @@ SELECT sum(sin(t) * cos(t)) * 0.001 FROM generate_series(0, 2*pi(), 0.001) t;`}
             поскольку <M>{tex`(e^{2x})'=2e^{2x}`}</M>.
           </p>
         </Sub>
-        <Sub title="Норма оператора и сжимающие отображения" inContents>
+        <Sub slug="contractions" title="Норма оператора и сжимающие отображения" inContents>
           <ul>
             <li>
               По неравенству Коши–Буняковского модуль скалярного произведения не превосходит произведения
@@ -1425,7 +1425,7 @@ SELECT min(sqrt((a.x - :px)^2 + (a.y - :py)^2)) FROM a;`}
         </Task>
       </Section>
 
-      <Section title="Дополнительные задачи 3–5">
+      <Section slug="extra-problems" title="Дополнительные задачи 3–5">
         <p>
           <b>Открытый шар</b> состоит из точек, расстояние от которых до центра меньше радиуса. В
           замкнутый шар входят также точки, удалённые от центра ровно на величину радиуса. Множество{' '}
@@ -1551,7 +1551,7 @@ SELECT min(sqrt((a.x - :px)^2 + (a.y - :py)^2)) FROM a;`}
         </Task>
       </Section>
 
-      <Section title="Уточнения к лекции 1">
+      <Section slug="clarifications" title="Уточнения к лекции 1">
         <table className={s.errTable}>
           <tbody>
             <tr>

@@ -2,6 +2,7 @@ import { direct, implementation, analogy, type Group } from './types.ts'
 
 export const experiment: Group[] = [
   {
+    slug: 'numerical-integration',
     title: 'Нелинейные системы и численное интегрирование',
     sources: ['exam'],
     rows: [
@@ -140,6 +141,7 @@ export const experiment: Group[] = [
     ],
   },
   {
+    slug: 'differential-equations',
     title: 'ОДУ и устойчивость динамики',
     sources: ['exam'],
     rows: [
@@ -376,6 +378,7 @@ export const experiment: Group[] = [
     ],
   },
   {
+    slug: 'difference-schemes',
     title: 'Сетки и разностные схемы',
     sources: ['exam'],
     rows: [
@@ -514,6 +517,7 @@ export const experiment: Group[] = [
     ],
   },
   {
+    slug: 'physical-models',
     title: 'Физические модели и обратные задачи',
     sources: ['exam'],
     rows: [
@@ -619,6 +623,7 @@ export const experiment: Group[] = [
     ],
   },
   {
+    slug: 'experiment',
     title: 'Вычислительный эксперимент',
     sources: ['exam'],
     rows: [

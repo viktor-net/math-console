@@ -2,6 +2,7 @@ import { analogy, direct, implementation, type Group } from './types.ts'
 
 export const analysis: Group[] = [
   {
+    slug: 'functional-analysis',
     title: 'Функциональный анализ',
     sources: [1, 'exam'],
     rows: [
@@ -521,6 +522,7 @@ export const analysis: Group[] = [
     ],
   },
   {
+    slug: 'operators',
     title: 'Операторы и функционалы',
     sources: [1],
     rows: [
@@ -926,6 +928,7 @@ export const analysis: Group[] = [
     ],
   },
   {
+    slug: 'partial-derivatives',
     title: 'Анализ и УрЧП',
     sources: [2, 'exam'],
     rows: [

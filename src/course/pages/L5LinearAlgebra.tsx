@@ -108,7 +108,7 @@ export default function L5LinearAlgebra() {
         }
       />
 
-      <Section number={1} title="Прямые и итерационные методы">
+      <Section slug="direct-and-iterative-methods" number={1} title="Прямые и итерационные методы">
         <p>
           <b>Решение системы</b> — набор значений неизвестных, который обращает все её уравнения в верные
           равенства. Систему называют <b>совместной</b>, если она имеет хотя бы одно решение, и{' '}
@@ -164,7 +164,7 @@ export default function L5LinearAlgebra() {
         </p>
       </Section>
 
-      <Section number={2} title="Метод Гаусса">
+      <Section slug="gaussian-elimination" number={2} title="Метод Гаусса">
         <Def>
           <p>
             <b>Метод Гаусса</b> — прямой метод решения системы путём последовательного исключения
@@ -286,7 +286,7 @@ export default function L5LinearAlgebra() {
         </Warn>
       </Section>
 
-      <Section number={3} title="Метод прогонки (трёхдиагональные системы)">
+      <Section slug="tridiagonal-systems" number={3} title="Метод прогонки (трёхдиагональные системы)">
         <p>
           Матрицу называют <b>трёхдиагональной</b>, если ненулевые элементы могут находиться только на
           главной диагонали и на двух соседних с ней диагоналях. В каждом уравнении такой системы
@@ -350,7 +350,7 @@ export default function L5LinearAlgebra() {
         </Erratum>
       </Section>
 
-      <Section number={4} title="Нормы векторов и матриц, обусловленность">
+      <Section slug="conditioning" number={4} title="Нормы векторов и матриц, обусловленность">
         <Def title="Нормы векторов и согласованные с ними нормы матриц">
           <p>
             <b>Норма вектора</b> измеряет его длину. В первой норме складывают модули компонент, в
@@ -442,7 +442,7 @@ export default function L5LinearAlgebra() {
         <StudyFigure models={['residual']} />
       </Section>
 
-      <Section number={5} title="Итерационные методы">
+      <Section slug="iterative-methods" number={5} title="Итерационные методы">
         <Def title="Метод простых итераций (Якоби)">
           <p>
             В <b>методе простых итераций</b> систему приводят к виду <M>{tex`x=\beta+\alpha x`}</M>.
@@ -600,7 +600,7 @@ GROUP BY b.i, b.v;`}
         </Analogy>
       </Section>
 
-      <Section number={6} title="Собственные значения и векторы матриц">
+      <Section slug="eigenvalues" number={6} title="Собственные значения и векторы матриц">
         <Def title="Собственный вектор и значение">
           <p>
             <b>Собственный вектор</b> квадратной матрицы — ненулевой вектор, который при умножении на
@@ -1057,7 +1057,7 @@ x_3^{(1)}&=4{,}102041+0{,}061224\,\mathbf{(-1{,}201352)}-0{,}142857\,\mathbf{(-1
         </Example>
       </Section>
 
-      <Section title="Опечатки лекции 5">
+      <Section slug="errata" title="Опечатки лекции 5">
         <table className={s.errTable}>
           <tbody>
             <tr>

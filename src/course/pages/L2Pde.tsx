@@ -46,7 +46,7 @@ export default function L2Pde() {
         }
       />
 
-      <Section number={1} title="Основные определения">
+      <Section slug="definitions" number={1} title="Основные определения">
         <Def title="Порядок уравнения">
           <p>
             <b>Частная производная</b> — производная функции нескольких переменных по одной из них при
@@ -146,7 +146,7 @@ export default function L2Pde() {
         </Analogy>
       </Section>
 
-      <Section number={2} title="Классификация уравнений второго порядка">
+      <Section slug="classification" number={2} title="Классификация уравнений второго порядка">
         <Def title="Характеристическая форма линейного уравнения">
           <p>
             <b>Главной частью</b> линейного уравнения называют сумму слагаемых, содержащих производные
@@ -255,7 +255,7 @@ enum PdeType { Elliptic, Parabolic, Hyperbolic }`}
         />
       </Section>
 
-      <Section number={3} title="Три классических уравнения математической физики">
+      <Section slug="classical-equations" number={3} title="Три классических уравнения математической физики">
         <p>
           <b>Волновое уравнение</b> описывает колебания среды и связывает ускорение с пространственными
           производными смещения и внешними силами. <b>Уравнение теплопроводности</b> связывает скорость
@@ -362,7 +362,7 @@ enum PdeType { Elliptic, Parabolic, Hyperbolic }`}
         <StudyFigure models={['wave', 'cooling', 'potential']} />
       </Section>
 
-      <Section number={4} title="Начальные и граничные условия">
+      <Section slug="initial-and-boundary-conditions" number={4} title="Начальные и граничные условия">
         <p>
           <b>Начальные условия</b> задают состояние системы в начальный момент времени во всей области{' '}
           <M>{tex`G\subset\mathbb{R}^n`}</M>. <b>Граничные условия</b> определяют, каким требованиям
@@ -393,7 +393,7 @@ enum PdeType { Elliptic, Parabolic, Hyperbolic }`}
         <StudyFigure models={['heat']} />
       </Section>
 
-      <Section number={5} title="Корректность по Адамару">
+      <Section slug="well-posedness" number={5} title="Корректность по Адамару">
         <Def title="Корректно поставленная задача">
           <p>
             Задачу называют <b>корректной по Адамару</b>, если для любых допустимых данных решение
@@ -433,7 +433,7 @@ enum PdeType { Elliptic, Parabolic, Hyperbolic }`}
         </Erratum>
       </Section>
 
-      <Section number={6} title="Как выбор модели определяет вид задачи">
+      <Section slug="modeling" number={6} title="Как выбор модели определяет вид задачи">
         <p>
           Вид задачи зависит от того, как описана эволюция системы, в какой области ищут решение и какие
           данные известны.
@@ -555,8 +555,8 @@ enum PdeType { Elliptic, Parabolic, Hyperbolic }`}
         </Sub>
       </Section>
 
-      <Section title="Типы уравнений и граничные условия" aside="К экзамену">
-        <Sub title="Типы уравнений с частными производными" inContents>
+      <Section slug="boundary-problems" title="Типы уравнений и граничные условия" aside="К экзамену">
+        <Sub slug="equation-types" title="Типы уравнений с частными производными" inContents>
           <p>
             В уравнение с частными производными входят производные искомой функции нескольких переменных.
             Порядок уравнения равен наивысшему порядку этих производных. У линейного уравнения второго
@@ -582,7 +582,7 @@ enum PdeType { Elliptic, Parabolic, Hyperbolic }`}
             <M>C=3</M>. Получаем <M>{tex`B^2-AC=4-3=1>0`}</M>, поэтому тип гиперболический.
           </p>
         </Sub>
-        <Sub title="Краевые и начально-краевые задачи" inContents>
+        <Sub slug="boundary-value-problems" title="Краевые и начально-краевые задачи" inContents>
           <p>
             В <b>краевой задаче</b> ищут решение уравнения, удовлетворяющее условиям на границе области.
             Например, для уравнения Лапласа можно задать значения функции на границе. В{' '}
@@ -591,7 +591,7 @@ enum PdeType { Elliptic, Parabolic, Hyperbolic }`}
             температура на концах совпадает с заданными там значениями.
           </p>
         </Sub>
-        <Sub title="Граничные условия Дирихле, Неймана и Робена" inContents>
+        <Sub slug="boundary-conditions" title="Граничные условия Дирихле, Неймана и Робена" inContents>
           <p>
             Условие <b>Дирихле</b> задаёт на границе значение самой функции. Условие <b>Неймана</b>{' '}
             задаёт производную по внешней нормали, то есть в направлении, перпендикулярном границе и
@@ -874,7 +874,7 @@ ORDER BY t, x;`}
         </Warn>
       </Section>
 
-      <Section title="Опечатки лекции 2">
+      <Section slug="errata" title="Опечатки лекции 2">
         <table className={s.errTable}>
           <tbody>
             <tr>

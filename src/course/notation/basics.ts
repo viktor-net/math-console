@@ -2,6 +2,7 @@ import { direct, implementation, analogy, type Group } from './types.ts'
 
 export const basics: Group[] = [
   {
+    slug: 'logic',
     title: 'Логика и кванторы',
     sources: [1, 'exam', 'base'],
     rows: [
@@ -208,6 +209,7 @@ export const basics: Group[] = [
     ],
   },
   {
+    slug: 'sets',
     title: 'Множества',
     sources: [1, 3, 'base'],
     rows: [
@@ -513,6 +515,7 @@ export const basics: Group[] = [
     ],
   },
   {
+    slug: 'numbers',
     title: 'Числа, индексы, суммы',
     sources: ['base'],
     rows: [
@@ -856,6 +859,7 @@ export const basics: Group[] = [
     ],
   },
   {
+    slug: 'functions',
     title: 'Знаки и элементарные функции',
     sources: ['base'],
     rows: [
@@ -1159,6 +1163,7 @@ export const basics: Group[] = [
     ],
   },
   {
+    slug: 'abbreviations',
     title: 'Сокращения курса',
     sources: ['base'],
     rows: [

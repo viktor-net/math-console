@@ -117,7 +117,7 @@ export default function L7Nonlinear() {
         }
       />
 
-      <Section number={1} title="Постановка задачи">
+      <Section slug="problem" number={1} title="Постановка задачи">
         <p>
           Уравнение <M>{tex`f(x)=0`}</M> с одной неизвестной называют <b>нелинейным</b>, если{' '}
           <M>{tex`f`}</M> не имеет вида <M>{tex`ax+b`}</M> с постоянными коэффициентами. <b>Корень</b>{' '}
@@ -161,7 +161,7 @@ export default function L7Nonlinear() {
         <StudyFigure models={['roots']} />
       </Section>
 
-      <Section number={2} title="Метод дихотомии (деления отрезка пополам)">
+      <Section slug="bisection" number={2} title="Метод дихотомии (деления отрезка пополам)">
         <Thm title="Условия применения метода">
           <p>
             Функция <M>{tex`f`}</M> непрерывна на <M>{tex`[a,b]`}</M>, <M>{tex`f(a)f(b)<0`}</M>, и на
@@ -231,7 +231,7 @@ export default function L7Nonlinear() {
         </Warn>
       </Section>
 
-      <Section number={3} title="Метод Ньютона (метод касательных)">
+      <Section slug="newton" number={3} title="Метод Ньютона (метод касательных)">
         <Thm title="Теорема 7.1 (условия единственности корня)">
           <p>
             Если <M>{tex`f`}</M> непрерывна на <M>{tex`[a,b]`}</M> и имеет на нём непрерывные производные
@@ -298,7 +298,7 @@ export default function L7Nonlinear() {
         </Erratum>
       </Section>
 
-      <Section number={4} title="Метод хорд">
+      <Section slug="secant" number={4} title="Метод хорд">
         <p>
           Хорда проходит через точку графика с фиксированной абсциссой <M>{tex`c`}</M> и точку с текущей
           абсциссой <M>{tex`x_{k-1}`}</M>. Абсцисса пересечения хорды с осью <M>{tex`Ox`}</M> служит
@@ -340,7 +340,7 @@ export default function L7Nonlinear() {
         </Warn>
       </Section>
 
-      <Section number={5} title="Метод простой итерации">
+      <Section slug="fixed-point" number={5} title="Метод простой итерации">
         <p>
           Уравнение приводят к равносильному виду <M>{tex`x=\varphi(x)`}</M>. Решение называют{' '}
           <b>неподвижной точкой</b> отображения <M>{tex`\varphi`}</M>, поскольку оно переходит в себя. В
@@ -446,7 +446,7 @@ export default function L7Nonlinear() {
         </Warn>
       </Section>
 
-      <Section number={6} title="Сравнение методов">
+      <Section slug="comparison" number={6} title="Сравнение методов">
         <p>
           Итерации сходятся к корню, если погрешность стремится к нулю. Сходимость называют по меньшей
           мере линейной, если с некоторого шага новая погрешность не превышает фиксированной доли{' '}
@@ -855,7 +855,7 @@ export default function L7Nonlinear() {
         </Sub>
       </Section>
 
-      <Section number={7} title="Аналогии в программировании">
+      <Section slug="programming" number={7} title="Аналогии в программировании">
         <Analogy
           title="Итерационный алгоритм и контроль сходимости"
           csharp={`double F(double x) => x * x * Math.Cos(2 * x) + 1;
