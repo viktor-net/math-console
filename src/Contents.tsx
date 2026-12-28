@@ -1,11 +1,30 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Button } from '@reon-iam/ui-kit/Button/Button'
 import { Bookmark } from 'lucide-react'
-import type { Mode } from './chapters'
+import { chapterRoute, type Mode } from './routes'
 import { formulaText } from './course/components/formulaText'
+import { mapSections } from './course/mapSections'
 import s from './Contents.module.css'
 
-type Item = { el: HTMLElement; label: string; id: string }
+type Item = { el: HTMLElement; label: string; id: string; href: string }
+type Route = { page: string; hash: string; mode: Mode; model?: string }
+
+function sectionLink(page: string, el: HTMLElement, index: number) {
+  const key = el.dataset.sectionKey
+  if (page === '#/map') return page + '/' + (key ?? el.id)
+  if (el.dataset.task) return page + '/task/' + el.dataset.task
+  if (el.id === 'sheets-title') return page + '/sheets'
+  if (el.dataset.sheet) return page + '/sheets/' + el.dataset.sheet
+  return page + '/section/' + (key ?? index + 1)
+}
+
+// Сохранённые в браузере закладки по-прежнему читаем по их исходным ключам.
+function bookmarkPath(page: string) {
+  const chapter = chapterRoute(page)
+  if (chapter?.n) return '#/l' + chapter.n
+  if (chapter?.review) return chapter.mode === 'theory' ? '#/exam' : '#/exam/' + chapter.review.key
+  return page === '#/notation/all' ? '#/notation' : page.split('/').slice(0, 2).join('/')
+}
 
 function readableText(el: Element) {
   const copy = el.cloneNode(true) as Element
@@ -42,26 +61,109 @@ function excerpt(el: HTMLElement) {
   return ''
 }
 
-function useOutline(path: string, mode: Mode) {
+function useOutline(route: Route) {
   const [items, setItems] = useState<Item[]>([])
   const [active, setActive] = useState(0)
+  const jump = useRef<(item: Item) => void>(() => {})
   useLayoutEffect(() => {
+    const { page, mode, model } = route
+    const path = bookmarkPath(page)
     const main = document.querySelector('main')!
     let list: Item[] = []
-    function update() {
-      if (!window.scrollY || !list.length) {
-        setActive(0)
-        return
-      }
+    let address = route.hash
+    let pending = address !== page
+    let frame = 0
+    let destination: { el: Element; top: number } | undefined
+    let smoothScroll = false
+
+    function current() {
+      if (!window.scrollY || !list.length) return 0
       let i = list.length - 1
-      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
-        setActive(i)
-        return
-      }
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) return i
       // В решении заголовок листов и подпись первой страницы стоят близко.
       const threshold = mode === 'solution' ? 48 : 100
       while (i > 0 && list[i].el.getBoundingClientRect().top > threshold) i--
-      setActive(Math.max(0, i))
+      return i
+    }
+
+    function replace(href: string) {
+      if (href === address || location.hash !== address) return
+      history.replaceState(history.state, '', href)
+      address = href
+    }
+
+    // У нижнего края окна несколько коротких разделов могут иметь одну позицию.
+    // Сохраняем выбранный пункт, пока читатель сам не продолжит прокрутку.
+    function onScroll() {
+      if (pending || smoothScroll || location.hash !== address) return
+      // Когда над ссылкой дорисовывается график, браузер компенсирует изменение
+      // высоты через scrollY. При этом сама ссылка остаётся на месте в окне.
+      if (
+        destination?.el.isConnected &&
+        Math.abs(destination.el.getBoundingClientRect().top - destination.top) < 1
+      )
+        return
+      destination = undefined
+      const i = current()
+      setActive(i)
+      replace(window.scrollY && list[i] ? list[i].href : page)
+    }
+
+    function onScrollEnd() {
+      if (!smoothScroll) return
+      smoothScroll = false
+      onScroll()
+    }
+
+    function move(item: Item, smooth: boolean) {
+      const position = window.scrollY + item.el.getBoundingClientRect().top
+      const top = Math.max(
+        0,
+        Math.min(position - 28, document.documentElement.scrollHeight - innerHeight),
+      )
+      destination = { el: item.el, top: position - top }
+      smoothScroll = smooth && Math.abs(window.scrollY - top) >= 1
+      setActive(list.indexOf(item))
+      window.scrollTo({ top, behavior: smooth ? 'smooth' : 'instant' })
+    }
+
+    jump.current = (item) => {
+      pending = false
+      if (item.href !== location.hash) history.pushState(null, '', item.href)
+      address = item.href
+      move(item, 'onscrollend' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+    }
+
+    function restore() {
+      frame = 0
+      if (!pending || location.hash !== address) return
+      const item = list.find((entry) => entry.href === address)
+      const el = model ? main.querySelector<HTMLElement>(model) : item?.el
+      // Заголовки появляются порциями. Ждём и сам заголовок, и место под ним.
+      if (
+        main.querySelector('[aria-busy="true"]') &&
+        (!el || main.getBoundingClientRect().bottom - el.getBoundingClientRect().top < innerHeight)
+      )
+        return
+      pending = false
+      if (!el) return replace(page)
+      if (item) move(item, false)
+      else {
+        el.scrollIntoView({ block: 'start' })
+        destination = { el, top: el.getBoundingClientRect().top }
+        setActive(current())
+      }
+    }
+
+    function scheduleRestore() {
+      if (!pending || frame) return
+      frame = requestAnimationFrame(() => {
+        if (document.fonts.status === 'loaded') restore()
+        else {
+          frame = 0
+          document.fonts.ready.then(scheduleRestore)
+        }
+      })
     }
     function collect() {
       const selector =
@@ -75,18 +177,22 @@ function useOutline(path: string, mode: Mode) {
       const previous = new Map(list.map((item) => [item.el, item]))
       const next = Array.from(main.querySelectorAll<HTMLElement>(selector))
         .filter((el) => mode === 'lab' || !el.closest('[data-lab]'))
-        .map((el) => {
+        .map((el, i) => {
           const label = sectionLabel(el)
+          const href = sectionLink(page, el, i)
           // При добавлении раздела сохраняем открытую подсказку и фокус.
           const item = previous.get(el)
-          if (item?.label === label) return item
+          if (item?.label === label && item.href === href) return item
           // У листа PDF и у текста решения могут совпадать названия.
           const group = el.closest('#sheets') ? 'sheets' : mode
-          return { el, label, id: path + '/' + group + '/' + label }
+          return { el, label, href, id: path + '/' + group + '/' + label }
         })
       if (list.length && next.length === list.length && next.every((item, i) => item === list[i])) return
       list = next
       setItems(list)
+      if (destination && !destination.el.isConnected) destination = undefined
+      if (!pending && address !== page && !model && !list.some((item) => item.href === address))
+        replace(page)
     }
     collect()
     // Новые пункты решения появляются и после первого показа страницы.
@@ -105,38 +211,55 @@ function useOutline(path: string, mode: Mode) {
         )
       })
       if (changed) collect()
+      scheduleRestore()
     })
     observer.observe(main, {
       childList: true,
       subtree: true,
       characterData: mode === 'lab',
-      attributeFilter: ['data-toc-label'],
+      attributeFilter: ['data-toc-label', 'data-section-key', 'data-models', 'data-model-section'],
     })
     // Позиции известны после раскладки. Не измеряем всю страницу синхронно
     // при добавлении каждого фрагмента в MutationObserver.
-    const resize = new ResizeObserver(update)
+    const resize = new ResizeObserver(() => {
+      if (pending) scheduleRestore()
+      else if (destination === undefined) setActive(current())
+    })
     resize.observe(main)
-    window.addEventListener('scroll', update, { passive: true })
+    scheduleRestore()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('scrollend', onScrollEnd)
     return () => {
-      window.removeEventListener('scroll', update)
+      pending = false
+      cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('scrollend', onScrollEnd)
       observer.disconnect()
       resize.disconnect()
     }
-  }, [path, mode])
-  return { items, active }
+  }, [route])
+  return { items, active, jump }
 }
 
 const bookmarkKey = 'math-console.bookmarks'
 function loadBookmarks() {
   try {
-    return new Set<string>(JSON.parse(localStorage.getItem(bookmarkKey) ?? '[]'))
+    const saved = new Set<string>(JSON.parse(localStorage.getItem(bookmarkKey) ?? '[]'))
+    // У прежних закладок карты ключ содержит старое название раздела.
+    for (const [old, title] of [
+      ['Карта кандидатского минимума', mapSections.program.title],
+      ['Связи между темами', mapSections.connections.title],
+    ]) {
+      if (saved.delete('#/map/theory/' + old)) saved.add('#/map/theory/' + title)
+    }
+    return saved
   } catch {
     return new Set<string>()
   }
 }
 
-export function Contents({ path, mode }: { path: string; mode: Mode }) {
-  const { items, active } = useOutline(path, mode)
+export function Contents({ route }: { route: Route }) {
+  const { items, active, jump } = useOutline(route)
   const [bookmarks, setBookmarks] = useState(loadBookmarks)
   const [preview, setPreview] = useState<{ item: Item; text: string } | null>(null)
   const rail = useRef<HTMLElement>(null)
@@ -176,12 +299,9 @@ export function Contents({ path, mode }: { path: string; mode: Mode }) {
     setPreview({ item, text: excerpt(item.el) })
   }
 
-  function go({ el }: Item) {
+  function go(item: Item) {
     setPreview(null)
-    window.scrollTo({
-      top: window.scrollY + el.getBoundingClientRect().top - 28,
-      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-    })
+    jump.current(item)
   }
 
   if (!items.length) return null
@@ -201,7 +321,8 @@ export function Contents({ path, mode }: { path: string; mode: Mode }) {
         const length = [1, 0.77, 0.55, 0.38][Math.abs(i - current)] ?? 0.24
         return (
           <Button
-            key={item.id}
+            key={item.href}
+            data-section-url={item.href}
             type="button"
             className={s.mark}
             aria-label={item.label}

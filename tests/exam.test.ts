@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { selectTopics, topics, exam } from '../src/course/exam.ts'
-import { reviewChapters, reviewGroups, reviewLink, reviewRoute } from '../src/course/reviews.ts'
+import { reviewChapters, reviewGroups } from '../src/course/reviews.ts'
+import { canonicalHash, chapterRoute, link, pageOf, topicLink } from '../src/routes.ts'
 
 const chapters = Array.from({ length: 12 }, (_, i) => ({
   n: i + 1,
@@ -57,9 +58,12 @@ test('Все 23 темы карты ведут в свои главы', () => {
   assert.equal(links.length, 23)
   assert.deepEqual(links.sort(), questions.map((t) => t.review).sort())
   for (const chapter of reviewChapters) {
-    assert.deepEqual(reviewRoute(reviewLink(chapter.key)), { chapter, anchor: undefined })
+    assert.equal(chapterRoute(link(chapter.key))?.review, chapter)
     for (const anchor of chapter.topics) {
-      assert.deepEqual(reviewRoute('#/exam/' + anchor), { chapter, anchor })
+      const href = '#/' + chapter.key + '/theory/section/' + anchor
+      assert.equal(canonicalHash('#/exam/' + anchor), href)
+      assert.equal(topicLink(anchor), href)
+      assert.equal(chapterRoute(pageOf(href))?.review, chapter)
       assert.equal(questions.find((t) => t.review === anchor)?.section, chapter.section)
     }
   }
@@ -91,12 +95,11 @@ test('Прежние адреса открывают начало соответ
     ['#/exam/models', 'models'],
     ['#/exam/programs', 'programs'],
   ]) {
-    const route = reviewRoute(hash)
-    assert.equal(route?.chapter.key, key)
-    assert.equal(route?.anchor, undefined)
+    assert.equal(canonicalHash(hash), '#/' + key + '/theory')
   }
-  for (const hash of ['#/map', '#/l1', '#/exam/unknown', '#/exam/ode/']) {
-    assert.equal(reviewRoute(hash), undefined)
+  assert.equal(chapterRoute(canonicalHash('#/l1'))?.n, 1)
+  for (const hash of ['#/map', '#/exam/unknown', '#/exam/ode/']) {
+    assert.equal(chapterRoute(canonicalHash(hash)), undefined)
   }
 })
 

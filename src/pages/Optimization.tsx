@@ -263,18 +263,16 @@ function Ellipse() {
 export function Minimum() {
   return (
     <LabSections
-      sections={[
-        ['Поиск минимума', <OneVariable key="search" scheme={false} />],
-        [
-          'Схемы алгоритмов',
-          bookMode ? (
-            methods.map((name, i) => <OneVariable key={name} scheme initial={i} />)
-          ) : (
-            <OneVariable key="schemes" scheme />
-          ),
-        ],
-        ['Касательная к эллипсу', <Ellipse />],
-      ]}
+      chapter={8}
+      sections={{
+        minimum: <OneVariable key="search" scheme={false} />,
+        algorithms: bookMode ? (
+          methods.map((name, i) => <OneVariable key={name} scheme initial={i} />)
+        ) : (
+          <OneVariable key="schemes" scheme />
+        ),
+        tangent: <Ellipse />,
+      }}
     />
   )
 }
@@ -485,10 +483,11 @@ function Geometry() {
 export function Search() {
   return (
     <LabSections
-      sections={[
-        ['Траектории методов', <TwoVariables />],
-        ['Цилиндр и конус', <Geometry />],
-      ]}
+      chapter={9}
+      sections={{
+        paths: <TwoVariables />,
+        geometry: <Geometry />,
+      }}
     />
   )
 }

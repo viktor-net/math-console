@@ -33,6 +33,7 @@ import { Constraints } from './pages/Constraints'
 import { Populations } from './pages/Populations'
 import type { ModuleName } from './SourceCode'
 import { modes } from './dialogTabs'
+import type { Mode } from './routes'
 
 export type Chapter = {
   n: number
@@ -126,22 +127,11 @@ export const chapters: Chapter[] = [
   },
 ]
 export { modes }
-export type Mode = keyof typeof modes
+export type { Mode } from './routes'
 export function available(c: Chapter): Mode[] {
   const tabs: Mode[] = ['theory', 'sources']
   if (c.n !== 12) tabs.push('solution')
   if (c.lab) tabs.push('lab', 'code')
   tabs.push('notation')
   return tabs
-}
-export function link(n: number, mode: Mode = 'theory') {
-  return '#/l' + n + (mode === 'theory' ? '' : '/' + mode)
-}
-export function parse(hash: string) {
-  const [, num, mode] = /^#\/l(\d+)(?:\/(\w+))?$/.exec(hash) ?? []
-  const old = /^#(\d+)$/.exec(hash)?.[1]
-  const chapter = chapters.find((c) => c.n === Number(num ?? old))
-  const view = (old ? 'lab' : mode === 'pdf' ? 'solution' : mode) as Mode
-  const current: Mode = chapter && available(chapter).includes(view) ? view : 'theory'
-  return { chapter, mode: current, showSheets: current === 'solution' && mode === 'pdf' }
 }

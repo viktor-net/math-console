@@ -1,4 +1,4 @@
-import { Fragment, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
+import { createContext, Fragment, useContext, useEffect, useState, type ReactNode } from 'react'
 import { Button } from '@reon-iam/ui-kit/Button/Button'
 import { SingleChoiceField, SegmentedControl } from '@reon-iam/ui-kit/controls'
 import { TableHead, TableBody, TableColumn } from '@reon-iam/ui-kit/DataTable/TableParts'
@@ -7,8 +7,7 @@ import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, Download } from 'luc
 import s from './Layout.module.css'
 import { bookMode } from './print/bookMode'
 import { Progressive } from './Progressive'
-import { GraphTarget } from './GraphLinks'
-import { graphTopic } from './surface/catalog.ts'
+import { labTabs, link } from './routes'
 import { prose } from './prose'
 
 export function fmt(v: number, d = 6) {
@@ -47,28 +46,41 @@ export function Tabs({
     </div>
   )
 }
-export function LabSections({ sections }: { sections: [string, ReactNode][] }) {
-  const [tab, set] = useState(0)
-  const target = useContext(GraphTarget)
-  const label = target && graphTopic(target).practice?.[1]
-  const requested = sections.findIndex(([title]) => title === label)
-  // Расчёт мог остаться открытым на другом разделе при переходе к теории.
-  useLayoutEffect(() => {
-    if (requested >= 0) set(requested)
-  }, [target, requested])
+export const LabSection = createContext('')
+
+export function LabSections<N extends keyof typeof labTabs>({
+  chapter,
+  sections,
+}: {
+  chapter: N
+  sections: Record<keyof (typeof labTabs)[N], ReactNode>
+}) {
+  const selected = useContext(LabSection)
+  const tabs = labTabs[chapter]
+  const keys = Object.keys(tabs) as (keyof typeof tabs & string)[]
+  const tab = Math.max(
+    0,
+    keys.findIndex((key) => key === selected),
+  )
   if (bookMode) {
-    return sections.map(([title, content]) => (
-      <section key={title} data-experiment="">
-        <h2>{title}</h2>
-        {content}
+    return keys.map((key) => (
+      <section key={key} data-experiment="">
+        <h2>{String(tabs[key])}</h2>
+        {sections[key]}
       </section>
     ))
   }
   return (
     <>
-      <Tabs labels={sections.map(([title]) => title)} index={tab} set={set} />
+      <Tabs
+        labels={Object.values(tabs)}
+        index={tab}
+        set={(i) => {
+          location.hash = link(chapter, 'lab') + (i ? '/' + keys[i] : '')
+        }}
+      />
       <Progressive key={tab} first={0}>
-        {sections[tab][1]}
+        {sections[keys[tab]]}
       </Progressive>
     </>
   )

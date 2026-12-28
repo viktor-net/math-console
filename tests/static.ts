@@ -2,7 +2,8 @@ import { sheetPages, pageImage } from '../src/sheets.ts'
 import { graphUrl, sections } from '../src/surface/catalog.ts'
 import { graphExamples } from '../src/course/graphExamples.ts'
 import { topics } from '../src/course/exam.ts'
-import { reviewChapters, reviewLink } from '../src/course/reviews.ts'
+import { reviewChapters } from '../src/course/reviews.ts'
+import { link, topicLink } from '../src/routes.ts'
 import { chapterFiles, originalPage } from '../src/course/originals.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -229,7 +230,7 @@ test('Восемь глав и переходы с карты', async () => {
     await article.getByRole('heading', { name: 'Случайные процессы и оценки', exact: true }).waitFor()
     for (const [i, chapter] of reviewChapters.entries()) {
       const { key, title } = chapter
-      await nav.locator('a[href="' + reviewLink(key) + '"]').click()
+      await nav.locator('a[href="' + link(key) + '"]').click()
       await article.getByRole('heading', { name: title, exact: true }).waitFor()
       await waitForMaterial(page)
       assert.deepEqual(await article.locator('h2').allTextContents(), [title])
@@ -250,7 +251,7 @@ test('Восемь глав и переходы с карты', async () => {
       assert.equal(await article.locator('.katex-error').count(), 0)
       const next = article.getByRole('link', { name: /^Далее/ })
       if (i + 1 < reviewChapters.length) {
-        assert.equal(await next.getAttribute('href'), reviewLink(reviewChapters[i + 1].key))
+        assert.equal(await next.getAttribute('href'), link(reviewChapters[i + 1].key))
       } else assert.equal(await next.count(), 0)
     }
     for (const [key, id] of [

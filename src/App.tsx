@@ -5,7 +5,6 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
   type PointerEvent,
 } from 'react'
 import { Button } from '@reon-iam/ui-kit/Button/Button'
@@ -19,10 +18,13 @@ import './course/index.css'
 import { ReadingContext, Variant } from './course/components/Blocks'
 import { copyFormulas } from './course/components/copyFormulas'
 import { TeacherMaterials } from './course/TeacherMaterials'
+import { Discussion } from './discussion/Discussion'
 import { blobUrl } from './course/materials'
+import { canonicalHash, chapterRoute, labDetail, link, materialTabs, pageOf } from './routes'
+import { LabSection } from './Controls'
 import { chapterFiles, type Original } from './course/originals'
 import { Navigation, references } from './Navigation'
-import { reviewLink, reviewRoute, reviewModes, type ReviewChapter } from './course/reviews'
+import { reviewModes, type ReviewChapter } from './course/reviews'
 import { reviewFiles } from './course/reviewSources'
 import { reviewSheets } from './course/reviewTasks'
 import { ReviewMaterials, ReviewSolution, ReviewSheet } from './course/ReviewPractice'
@@ -34,11 +36,11 @@ import { PdfLabel, PrintButton, PrintTabButton } from './PrintButton'
 import { sheetTitles } from './sheets'
 import { SheetPage } from './SheetPage'
 import { SourceCode } from './SourceCode'
-import { available, link, modes, parse, type Chapter, type Mode } from './chapters'
+import { available, chapters, modes, type Chapter, type Mode } from './chapters'
 import Roadmap from './course/pages/Roadmap'
 import { SurfaceGallery } from './SurfaceGallery'
 import { GraphTarget } from './GraphLinks'
-import { graphKey, graphAnchor } from './surface/catalog.ts'
+import { graphKey, graphAnchor, graphTopic } from './surface/catalog.ts'
 import Notation from './course/pages/Notation'
 import ExamRest from './course/pages/ExamRest'
 import s from './Layout.module.css'
@@ -72,37 +74,61 @@ function highlightColumn({ target, relatedTarget, pointerType, type }: PointerEv
   }
 }
 
-function subscribeToRoute(notify: () => void) {
-  window.addEventListener('hashchange', notify)
-  return () => window.removeEventListener('hashchange', notify)
-}
-
 function currentRoute() {
-  return location.hash
+  const hash = canonicalHash(location.hash)
+  const anchor = graphAnchor(hash)
+  let page = anchor ? hash.split('?')[0] : pageOf(hash)
+  const route = chapterRoute(page)
+  let detail = route?.detail
+  const lecture = route?.n ? chapters[route.n - 1] : undefined
+  const chapter = lecture ?? route?.review
+  const mode = route?.mode ?? 'theory'
+  if (
+    !chapter &&
+    !graphKey(hash) &&
+    page !== '#/notation/all' &&
+    !page.startsWith('#/discussion/') &&
+    !references.some((ref) => ref.href === page)
+  ) {
+    return { hash: '#/map', page: '#/map', mode: 'theory' as const, anchor: null }
+  }
+  if (lecture && !available(lecture).includes(mode)) {
+    const start = link(lecture.n)
+    return { hash: start, page: start, chapter, mode: 'theory' as const, anchor: null }
+  }
+  let model: string | undefined
+  if (anchor && lecture) {
+    const scope = mode === 'lab' ? '[data-lab]' : 'article'
+    const topic = graphTopic(anchor)
+    if (mode === 'lab') {
+      detail = labDetail(lecture.n, topic.practice?.[1])
+      if (detail) page += '/' + detail
+    }
+    const section = Number(hash.split('&section=')[1]) || topic.section
+    const id = anchor
+    const at = mode === 'theory' ? '[data-model-section="' + section + '"]' : ''
+    model = scope + ' [data-models~="' + id + '"]' + at
+  }
+  return { hash, page, chapter, mode, detail, anchor, model }
 }
 
-// Ссылка может указывать на ещё не показанный фрагмент. Ждём его появления
-// только в пределах текущей страницы, чтобы не прокрутить следующую.
-function scrollToTarget(selector: string) {
-  const main = document.querySelector('main')!
-  const route = location.hash
-  const observer = new MutationObserver(find)
-  let active = true
-  function find() {
-    const target = main.querySelector(selector)
-    if (!target) return
-    observer.disconnect()
-    document.fonts.ready.then(() => {
-      if (active && location.hash === route && target.isConnected)
-        target.scrollIntoView({ block: 'start' })
-    })
-  }
-  observer.observe(main, { childList: true, subtree: true, attributeFilter: ['data-surface'] })
-  find()
-  return () => {
-    active = false
-    observer.disconnect()
-  }
+function useRoute() {
+  const [route, setRoute] = useState(currentRoute)
+  useLayoutEffect(() => {
+    const previous = history.scrollRestoration
+    history.scrollRestoration = 'manual'
+    const navigate = () => setRoute(currentRoute())
+    window.addEventListener('hashchange', navigate)
+    return () => {
+      history.scrollRestoration = previous
+      window.removeEventListener('hashchange', navigate)
+    }
+  }, [])
+  useLayoutEffect(() => {
+    if (location.hash !== route.hash) history.replaceState(history.state, '', route.hash)
+    window.scrollTo(0, 0)
+  }, [route])
+  return route
 }
 
 function OriginalLink({ url }: { url: string }) {
@@ -139,7 +165,9 @@ function Sheet({ chapter }: { chapter: CourseChapter }) {
       </div>
       {titles.map((title, i) => (
         <figure className={a.paper} key={i}>
-          <figcaption data-section-title>{title}</figcaption>
+          <figcaption data-section-title data-sheet={i + 1}>
+            {title}
+          </figcaption>
           {'n' in chapter ? (
             <SheetPage work={chapter.n} page={i + 1} />
           ) : (
@@ -151,7 +179,15 @@ function Sheet({ chapter }: { chapter: CourseChapter }) {
   )
 }
 
-function ChapterTabs({ chapter, mode }: { chapter: CourseChapter; mode: Mode }) {
+function ChapterTabs({
+  chapter,
+  mode,
+  details,
+}: {
+  chapter: CourseChapter
+  mode: Mode
+  details: Partial<Record<Mode, string>>
+}) {
   const tabs = 'n' in chapter ? available(chapter) : reviewModes
   const nav = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
@@ -174,8 +210,8 @@ function ChapterTabs({ chapter, mode }: { chapter: CourseChapter; mode: Mode }) 
           aside: <ChapterTabHelp chapter={chapter} tab={key} />,
         }))}
         onChange={(key) => {
-          if ('n' in chapter) location.hash = link(chapter.n, key)
-          else if (key !== 'lab' && key !== 'code') location.hash = reviewLink(chapter.key, key)
+          const path = link('n' in chapter ? chapter.n : chapter.key, key)
+          location.hash = details[key] ? path + '/' + details[key] : path
         }}
       />
     </nav>
@@ -186,10 +222,12 @@ function ChapterContent({
   chapter,
   mode,
   material,
+  detail,
 }: {
   chapter: CourseChapter
   mode: Mode
   material?: Original
+  detail: string
 }) {
   if (mode === 'notation') return <Notation chapter={'n' in chapter ? chapter.n : chapter.key} />
   if (material)
@@ -199,7 +237,8 @@ function ChapterContent({
       <ReviewMaterials chapter={chapter} file={material.file} />
     )
   if (mode === 'lab') return null
-  if (mode === 'code' && 'n' in chapter && chapter.lab) return <SourceCode file={chapter.lab.file} />
+  if (mode === 'code' && 'n' in chapter && chapter.lab)
+    return <SourceCode file={chapter.lab.file} path={link(chapter.n, mode)} detail={detail} />
   const solution = mode === 'solution'
   if ('key' in chapter && !solution) return <ExamRest chapter={chapter} />
   return (
@@ -219,21 +258,39 @@ function ChapterContent({
   )
 }
 
-function ChapterPage({ chapter: c, mode }: { chapter: CourseChapter; mode: Mode }) {
+function ChapterPage({
+  chapter: c,
+  mode,
+  detail = '',
+}: {
+  chapter: CourseChapter
+  mode: Mode
+  detail?: string
+}) {
   // Запускаем расчёт при первом открытии. Activity сохраняет ввод и останавливает эффекты скрытой вкладки.
   const [reset, restart] = useState<number | null>(mode === 'lab' ? 0 : null)
-  const [index, select] = useState(0)
-  const sheetJump = useRef<() => void>(undefined)
-  useEffect(() => () => sheetJump.current?.(), [mode])
+  // При возврате на вкладку открываем тот же документ или расчёт, что и до перехода.
+  const [details, remember] = useState<Partial<Record<Mode, string>>>({})
+  if ((mode === 'sources' || mode === 'lab') && (details[mode] ?? '') !== detail) {
+    remember({ ...details, [mode]: detail })
+  }
+  const path = link('n' in c ? c.n : c.key, mode)
   if (mode === 'lab' && reset === null) restart(0)
   const lab = 'n' in c ? c.lab : undefined
   const files = mode === 'sources' ? ('n' in c ? chapterFiles(c.n) : reviewFiles) : null
+
+  const documents = materialTabs('n' in c ? c.n : c.key)
+  const index = Math.max(0, documents.indexOf(detail))
   const material = files?.[index]
+  function select(value: string) {
+    const document = documents[Number(value)]
+    location.hash = document ? path + '/' + document : path
+  }
   const experiment = useMemo(() => lab && <lab.Page />, [lab])
   return (
     <>
       <header className={a.chapterHead}>
-        <ChapterTabs chapter={c} mode={mode} />
+        <ChapterTabs chapter={c} mode={mode} details={details} />
         {files && files.length > 1 && (
           <div className={a.chapterTools}>
             <div className={a.documents}>
@@ -246,7 +303,7 @@ function ChapterPage({ chapter: c, mode }: { chapter: CourseChapter; mode: Mode 
                     label: file.title,
                     aside: <ChapterTabHelp chapter={c} tab={file} />,
                   }))}
-                  onChange={(value) => select(Number(value))}
+                  onChange={select}
                 />
               </div>
               <SingleChoiceFilter
@@ -255,7 +312,7 @@ function ChapterPage({ chapter: c, mode }: { chapter: CourseChapter; mode: Mode 
                 label={files[index].title}
                 value={String(index)}
                 options={files.map((f, i) => ({ key: String(i), label: f.title }))}
-                onChange={(value) => select(Number(value))}
+                onChange={select}
               />
             </div>
           </div>
@@ -267,8 +324,7 @@ function ChapterPage({ chapter: c, mode }: { chapter: CourseChapter; mode: Mode 
               variant="toolbar"
               className={a.extraAction}
               onClick={() => {
-                sheetJump.current?.()
-                sheetJump.current = scrollToTarget('#sheets')
+                location.hash = path + '/sheets'
               }}
               aria-label="Листы PDF"
               title="Перейти к листам PDF"
@@ -292,7 +348,7 @@ function ChapterPage({ chapter: c, mode }: { chapter: CourseChapter; mode: Mode 
           <PrintButton chapter={'n' in c ? c.n : c} />
         </div>
       </header>
-      <ChapterContent chapter={c} mode={mode} material={material} />
+      <ChapterContent chapter={c} mode={mode} material={material} detail={detail} />
       {'n' in c && lab && reset !== null && (
         <Activity mode={mode === 'lab' ? 'visible' : 'hidden'}>
           <div className={s.page} data-lab="">
@@ -300,7 +356,7 @@ function ChapterPage({ chapter: c, mode }: { chapter: CourseChapter; mode: Mode 
               Расчёт <Variant chapter={c.n} />
             </h2>
             <Progressive key={reset} first={0}>
-              {experiment}
+              <LabSection value={details.lab ?? ''}>{experiment}</LabSection>
             </Progressive>
           </div>
         </Activity>
@@ -310,49 +366,41 @@ function ChapterPage({ chapter: c, mode }: { chapter: CourseChapter; mode: Mode 
 }
 
 export default function App() {
-  const hash = useSyncExternalStore(subscribeToRoute, currentRoute)
-  const anchor = graphAnchor(hash)
-  const lecture = parse(anchor ? hash.split('?')[0] : hash)
-  const { chapter } = lecture
-  const review = reviewRoute(hash)
-  const mode = review?.mode ?? lecture.mode
-  const showSheets = review?.showSheets ?? lecture.showSheets
-  const ref = references.find((r) => r.href === hash) ?? references[0]
-  const path = chapter ? link(chapter.n) : review ? reviewLink(review.chapter.key) : ref.href
+  const route = useRoute()
+  const app = useRef<HTMLDivElement>(null)
+  const { hash, page, mode, chapter, detail, anchor } = route
+  const discussion = page.startsWith('#/discussion/') ? page.slice('#/discussion/'.length) : ''
+  const reference = page === '#/notation/all' ? '#/notation' : discussion ? '#/discussion' : page
+  const ref = references.find((r) => r.href === reference) ?? references[0]
   const graph = graphKey(hash)
-  const tabTitle = graph ? '3D-графики' : (chapter?.short ?? review?.chapter.title ?? ref.label)
+  const path = graph ? '#/graphs' : chapter ? link('n' in chapter ? chapter.n : chapter.key) : ref.href
+  const tabTitle = graph
+    ? 'Интерактивные модели'
+    : chapter
+      ? 'n' in chapter
+        ? chapter.short
+        : chapter.title
+      : ref.label
   const printTitle =
-    (chapter || review ? (chapter?.title ?? tabTitle) + ' · ' + modes[mode] : tabTitle) +
-    ' · Вычислительная консоль'
-  useLayoutEffect(() => {
-    window.scrollTo(0, 0)
-  }, [hash])
+    (chapter ? chapter.title + ' · ' + modes[mode] : tabTitle) + ' · Вычислительная консоль'
   useEffect(() => {
-    document.addEventListener('copy', copyFormulas)
-    return () => document.removeEventListener('copy', copyFormulas)
-  }, [])
-  useEffect(() => {
-    if (showSheets) return scrollToTarget('#sheets')
-    if (anchor && chapter) {
-      const scope = mode === 'lab' ? '[data-lab]' : 'article'
-      return scrollToTarget(`${scope} [data-surface="${anchor}"]`)
+    function printAddress() {
+      if (app.current) app.current.dataset.printUrl = printUrl(location)
     }
-    if (review?.anchor) return scrollToTarget(`[id="${review.anchor}"]`)
-  }, [hash, showSheets, chapter, mode, anchor, review?.anchor])
+    window.addEventListener('beforeprint', printAddress)
+    document.addEventListener('copy', copyFormulas)
+    return () => {
+      window.removeEventListener('beforeprint', printAddress)
+      document.removeEventListener('copy', copyFormulas)
+    }
+  }, [])
   useEffect(() => {
     document.title = tabTitle
   }, [tabTitle])
   return (
-    <div className={a.app} data-print-title={printTitle} data-print-url={printUrl(location)}>
+    <div ref={app} className={a.app} data-print-title={printTitle} data-print-url={printUrl(location)}>
       <Navigation path={path} />
-      {/* Старые закладки на темы экзамена используют общий путь обзора. */}
-      {!graph && (
-        <Contents
-          key={review?.chapter.key}
-          path={review && mode === 'theory' ? '#/exam' : path}
-          mode={mode}
-        />
-      )}
+      {!graph && <Contents route={route} />}
       <main
         className={path === '#/map' && !graph ? `${a.main} ${a.mapMain}` : a.main}
         onPointerDown={handleDialogPointerDown}
@@ -364,16 +412,16 @@ export default function App() {
           <SurfaceGallery current={graph} />
         ) : chapter ? (
           <GraphTarget value={anchor}>
-            <ChapterPage key={chapter.n} chapter={chapter} mode={mode} />
+            <ChapterPage key={path} chapter={chapter} mode={mode} detail={detail} />
           </GraphTarget>
-        ) : review ? (
-          <ChapterPage key={review.chapter.key} chapter={review.chapter} mode={mode} />
+        ) : path === '#/discussion' ? (
+          <Discussion key={discussion} focus={discussion} />
         ) : path === '#/map' ? (
           <article data-reading="">
             <Roadmap />
           </article>
         ) : (
-          <Notation />
+          <Notation all={page === '#/notation/all'} />
         )}
       </main>
     </div>

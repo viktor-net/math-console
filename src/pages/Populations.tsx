@@ -271,13 +271,14 @@ function Predator() {
 export function Populations() {
   return (
     <LabSections
-      sections={[
-        ['Параметр a', <Discrete key="a" mode={0} />],
-        ['Параметр b', <Discrete key="b" mode={1} />],
-        ['Параметр R', <Discrete key="R" mode={2} />],
-        ['Конкуренция', <Competition />],
-        ['Хищник и жертва', <Predator />],
-      ]}
+      chapter={11}
+      sections={{
+        'parameter-a': <Discrete key="a" mode={0} />,
+        'parameter-b': <Discrete key="b" mode={1} />,
+        'parameter-r': <Discrete key="R" mode={2} />,
+        competition: <Competition />,
+        'predator-prey': <Predator />,
+      }}
     />
   )
 }

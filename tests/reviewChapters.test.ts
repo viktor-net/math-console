@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import katex from 'katex'
-import { reviewChapters, reviewLink, reviewRoute } from '../src/course/reviews.ts'
+import { reviewChapters } from '../src/course/reviews.ts'
+import { canonicalHash, chapterRoute, link, pageOf } from '../src/routes.ts'
 import { questions, reviewGuides } from '../src/course/reviewSources.ts'
 import { exercises, reviewSheets } from '../src/course/reviewTasks.ts'
 import { reviewNotation } from '../src/course/notation/reviews.ts'
@@ -10,19 +11,25 @@ import { reviewParts } from '../src/print/plan.ts'
 
 test('Адреса вкладок и листов', () => {
   for (const chapter of reviewChapters) {
-    const start = '#/exam/' + chapter.key
-    assert.equal(reviewLink(chapter.key, 'theory'), start)
-    assert.equal(reviewRoute(start)?.chapter, chapter)
-    for (const mode of ['sources', 'solution', 'notation'] as const) {
-      assert.equal(reviewLink(chapter.key, mode), start + '/' + mode)
-      assert.deepEqual(reviewRoute(start + '/' + mode), { chapter, mode })
+    for (const mode of ['theory', 'sources', 'solution', 'notation'] as const) {
+      const prefix = mode === 'sources' ? 'materials' : mode
+      const href = '#/' + chapter.key + '/' + prefix
+      assert.equal(link(chapter.key, mode), href)
+      assert.equal(chapterRoute(href)?.review, chapter)
+      assert.equal(chapterRoute(href)?.mode, mode)
+      assert.equal(canonicalHash('#/exam/' + chapter.key + '/' + mode), href)
     }
-    assert.deepEqual(reviewRoute(start + '/pdf'), { chapter, mode: 'solution', showSheets: true })
+    const sheets = '#/' + chapter.key + '/solution/sheets'
+    assert.equal(canonicalHash('#/exam/' + chapter.key + '/pdf'), sheets)
+    assert.equal(chapterRoute(pageOf(sheets))?.review, chapter)
+    for (const prefix of ['lab', 'code', 'unknown', 'sources', 'exam']) {
+      assert.equal(chapterRoute('#/' + chapter.key + '/' + prefix), undefined)
+    }
     for (const suffix of ['/lab', '/code', '/unknown', '/solution/', '/pdf/notation']) {
-      assert.equal(reviewRoute(start + suffix), undefined)
+      assert.equal(chapterRoute(canonicalHash('#/exam/' + chapter.key + suffix)), undefined)
     }
   }
-  assert.equal(reviewRoute('#/exam/unknown/solution'), undefined)
+  assert.equal(chapterRoute('#/unknown/solution'), undefined)
 })
 
 test('Задачи по 23 темам программы', () => {

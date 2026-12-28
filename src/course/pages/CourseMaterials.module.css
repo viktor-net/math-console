@@ -1,0 +1,78 @@
+.directory {
+  line-height: 1.45;
+}
+
+.directory p {
+  color: var(--muted);
+  text-align: left;
+}
+
+.directory a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  font-size: 0.94em;
+  font-weight: 550;
+}
+
+.directory .general {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 2em;
+  margin: 0 0 1em;
+  font-size: 0.95em;
+}
+
+.general li {
+  margin: 0;
+}
+
+.chapters {
+  composes: connections from './Roadmap.module.css';
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-end;
+  gap: 0 1rem;
+  height: 100%;
+}
+
+@container page (width < 700px) {
+  .directory .general {
+    display: block;
+  }
+}
+
+@media print {
+  .directory .chapters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+[data-book] .directory .general {
+  display: block;
+  margin-block: 1.5em;
+}
+
+[data-book] .general li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  padding-block: 0.45em;
+}
+
+.reference {
+  white-space: nowrap;
+}
+
+.reference [data-page] {
+  display: inline-block;
+  padding: 0.25em 0.7em;
+  color: #214f8d;
+  font-variant-numeric: tabular-nums;
+}

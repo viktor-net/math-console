@@ -14,7 +14,8 @@ import {
   ParseSpeeds,
   type PDFPage,
 } from 'pdf-lib'
-import { reviewChapters, reviewLink } from '../src/course/reviews.ts'
+import { reviewChapters } from '../src/course/reviews.ts'
+import { link, topicLink } from '../src/routes.ts'
 import { exercises, reviewSheets } from '../src/course/reviewTasks.ts'
 import { reviewFiles, reviewGuides } from '../src/course/reviewSources.ts'
 import { chapterParts } from '../src/print/plan.ts'
@@ -335,7 +336,7 @@ test('Вкладки восьми глав', async () => {
     })
     for (const chapter of reviewChapters) {
       const { key, topics } = chapter
-      await page.goto(index.href + reviewLink(key))
+      await page.goto(index.href + link(key))
       await tabs.locator('input[value="theory"]:checked').waitFor({ state: 'attached' })
       assert.deepEqual(
         await tabs
@@ -402,7 +403,7 @@ test('Вкладки восьми глав', async () => {
       assert.equal(await sheet.getByRole('link').getAttribute('href'), './print/sheets-' + key + '.pdf')
       assert.equal(await page.locator('.katex-error').count(), 0)
       await header.getByRole('button', { name: 'Печать решения', exact: true }).click()
-      assert.equal(await page.locator('body').getAttribute('data-printed'), reviewLink(key, 'solution'))
+      assert.equal(await page.locator('body').getAttribute('data-printed'), link(key, 'solution'))
       await page.emulateMedia({ media: 'print' })
       assert.ok(
         (await sheet.isHidden()) && (await header.isHidden()) && (await tasks.last().isVisible()),

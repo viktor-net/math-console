@@ -1,3 +1,4 @@
+import { link } from '../../routes'
 import { SearchField } from '@reon-iam/ui-kit/SearchField'
 import { SegmentedControl, SingleChoiceFilter } from '@reon-iam/ui-kit/controls'
 import { TableHead, TableColumn, TableBody } from '@reon-iam/ui-kit/DataTable/TableParts'
@@ -13,7 +14,7 @@ import { M, MB, tex } from '../components/Tex'
 import { Symbols } from '../Lesson'
 import a from '../../App.module.css'
 import styles from './Notation.module.css'
-import { chapters, link } from '../../chapters'
+import { chapters } from '../../chapters'
 import type { ReviewKey } from '../reviews'
 import { findNotation, groups, sourceKey } from '../notation/search'
 import { kinds, type CodeExample, type Entry, type Group, type Source } from '../notation/types'
@@ -128,10 +129,10 @@ function Signature({ example }: { example: CodeExample }) {
   )
 }
 
-export default function Notation({ chapter }: { chapter?: number | ReviewKey }) {
+export default function Notation({ chapter, all }: { chapter?: number | ReviewKey; all?: boolean }) {
   const [query, search] = useState('')
   const [topic, select] = useState('')
-  const [tab, setTab] = useState(bookMode ? 'all' : 'base')
+  const tab = bookMode || all ? 'all' : 'base'
   const scope = chapter ?? (tab === 'base' ? 'base' : undefined)
   const choices = useMemo(() => {
     if (scope === undefined) return filters
@@ -189,7 +190,7 @@ export default function Notation({ chapter }: { chapter?: number | ReviewKey }) 
               value={tab}
               options={notationTabs}
               onChange={(key) => {
-                setTab(key)
+                location.hash = key === 'all' ? '#/notation/all' : '#/notation'
                 select('')
               }}
             />
@@ -245,15 +246,15 @@ export default function Notation({ chapter }: { chapter?: number | ReviewKey }) 
             </p>
             <h3>Пространства имён C# и MathNet</h3>
             <p>
-              <b>Math.NET Numerics</b> (в примерах — MathNet) — популярная библиотека с открытым
-              исходным кодом для численных вычислений на платформе .NET. Она распространяется бесплатно
-              по лицензии MIT. С её помощью можно выполнять операции с матрицами и векторами, решать
-              системы уравнений, вычислять интегралы и обрабатывать статистические данные.
+              <b>Math.NET Numerics</b> (в примерах — MathNet) — популярная библиотека с открытым исходным
+              кодом для численных вычислений на платформе .NET. Она распространяется бесплатно по
+              лицензии MIT. С её помощью можно выполнять операции с матрицами и векторами, решать системы
+              уравнений, вычислять интегралы и обрабатывать статистические данные.
             </p>
             <p>
               Для примеров с MathNet установите пакет <code>MathNet.Numerics</code> через NuGet.
-              Подключайте только нужные пространства имён с помощью директив <code>using</code>.
-              Данные и функции из формул считаются заданными.
+              Подключайте только нужные пространства имён с помощью директив <code>using</code>. Данные и
+              функции из формул считаются заданными.
             </p>
             <CodeBlock
               lang="C#"

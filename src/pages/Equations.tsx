@@ -239,11 +239,12 @@ function Eigen() {
 export function Linear() {
   return (
     <LabSections
-      sections={[
-        ['Метод Гаусса', <Gauss />],
-        ['Итерационные методы', <Iterations />],
-        ['Спектр матрицы', <Eigen />],
-      ]}
+      chapter={5}
+      sections={{
+        gauss: <Gauss />,
+        iterations: <Iterations />,
+        spectrum: <Eigen />,
+      }}
     />
   )
 }
@@ -457,12 +458,13 @@ function Interpolation({ useNewton }: { useNewton: boolean }) {
 export function Approx() {
   return (
     <LabSections
-      sections={[
-        ['Тейлор', <Series key="taylor" trig={false} />],
-        ['Фурье', <Series key="fourier" trig />],
-        ['Лагранж', <Interpolation key="lagrange" useNewton={false} />],
-        ['Ньютон', <Interpolation key="newton" useNewton />],
-      ]}
+      chapter={6}
+      sections={{
+        taylor: <Series key="taylor" trig={false} />,
+        fourier: <Series key="fourier" trig />,
+        lagrange: <Interpolation key="lagrange" useNewton={false} />,
+        newton: <Interpolation key="newton" useNewton />,
+      }}
     />
   )
 }

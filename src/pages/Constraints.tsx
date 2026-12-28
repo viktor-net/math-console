@@ -236,36 +236,33 @@ export function Constraints() {
   )
   return (
     <LabSections
-      sections={[
-        [
-          'Раскрой',
+      chapter={10}
+      sections={{
+        cutting: (
           <>
             <Cutting />
             {bookMode && <Cutting initial={1} />}
-          </>,
-        ],
-        [
-          'Прямые методы',
+          </>
+        ),
+        'direct-methods': (
           <>
             {formula}
             <Direct />
-          </>,
-        ],
-        [
-          'Внутренний штраф',
+          </>
+        ),
+        barrier: (
           <>
             {formula}
             <Penalty inside />
-          </>,
-        ],
-        [
-          'Внешний штраф',
+          </>
+        ),
+        penalty: (
           <>
             {formula}
             <Penalty inside={false} />
-          </>,
-        ],
-      ]}
+          </>
+        ),
+      }}
     />
   )
 }

@@ -1,9 +1,10 @@
+import { link, topicLink } from '../../routes'
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Button } from '@reon-iam/ui-kit/Button/Button'
 import { Dialog } from '@reon-iam/ui-kit/Dialog/Dialog'
 import { HelpButton } from '@reon-iam/ui-kit/HelpButton/HelpButton'
-import { chapters, link } from '../../chapters'
+import { chapters } from '../../chapters'
 import { dialogTitles } from '../../dialogTabs'
 import { bookMode } from '../../print/bookMode'
 import { prose } from '../../prose'
@@ -11,6 +12,7 @@ import { Card, Section } from '../components/Blocks'
 import { MB } from '../components/Tex'
 import { connections, type Connection, type Source } from '../connections'
 import { exam } from '../exam'
+import { mapSections } from '../mapSections'
 import { Symbols, Text } from '../Lesson'
 import styles from './Roadmap.module.css'
 
@@ -27,7 +29,7 @@ function SourceLink({ source, full = false }: { source: Source; full?: boolean }
   const title = lesson ? chapters[n - 1].title : topics.map((t) => t.text).join(' · ')
   const description = name + ' · ' + title
   return (
-    <a href={lesson ? link(n) : `#/exam/${source}`} aria-label={description} title={description}>
+    <a href={lesson ? link(n) : topicLink(source)} aria-label={description} title={description}>
       {full ? name : (lesson ? 'Л' : 'Р') + n}
     </a>
   )
@@ -38,16 +40,16 @@ function ConnectionGuide() {
     <div data-reading="" className={styles.guide}>
       <h3>Как одно понятие помогает решать разные задачи?</h3>
       <p>
-        Выберите знакомую тему и попробуйте объяснить, где ещё она пригодится. В каждой карточке собраны
-        материалы из нескольких частей курса. Их можно открывать в любом порядке.
+        Каждая карточка объединяет задачи из нескольких глав. Сравните, как в этих задачах используют
+        одно и то же понятие или один и тот же метод.
       </p>
       {bookMode ? (
         <p>Л обозначает номер лекции, Р — номер раздела программы экзамена.</p>
       ) : (
         <p>
-          <strong>Л</strong> означает лекцию. Ссылка открывает вкладку «Теория».
-          <strong> Р</strong> означает раздел программы экзамена. Ссылка ведёт сразу к нужному вопросу
-          в самостоятельных разборах или в специальной части.
+          <strong>Л</strong> обозначает номер лекции. Ссылка открывает теорию в соответствующей главе.
+          <strong> Р</strong> обозначает номер раздела программы экзамена. Ссылка открывает нужную тему в
+          самостоятельных разборах или в специальной части.
         </p>
       )}
       <h4>Как прочитать карточку «Собственные значения»</h4>
@@ -67,7 +69,7 @@ function ConnectionGuide() {
         <dt>
           <SourceLink source="schemes" />
         </dt>
-        <dd>В теме «Разностные схемы» выясняем, какие колебания ошибки усиливаются на сетке.</dd>
+        <dd>В главе «ОДУ и разностные схемы» выясняем, какие колебания ошибки усиливаются на сетке.</dd>
       </dl>
       <p>
         {!bookMode && 'Нажмите на карточку, чтобы открыть подробный разбор. '}В разделе «Самопроверка»
@@ -119,7 +121,7 @@ export function TopicConnections() {
   const [dialog, setDialog] = useState<Connection | 'guide' | null>(null)
   if (bookMode)
     return (
-      <Section title="Связи между темами">
+      <Section {...mapSections.connections}>
         <ConnectionGuide />
         {connections.map((topic) => (
           <Section key={topic.title} title={topic.title}>
@@ -133,14 +135,14 @@ export function TopicConnections() {
     )
   return (
     <Section
-      title="Связи между темами"
+      {...mapSections.connections}
       titleAction={
         <HelpButton
           tone="blue"
           size="section"
           className={styles.help}
-          aria-label="Как читать связи между темами"
-          title="Как читать связи между темами"
+          aria-label="Как читать карточки в разделе «Связи между главами»"
+          title="Как читать карточки"
           aria-haspopup="dialog"
           onClick={() => setDialog('guide')}
         />

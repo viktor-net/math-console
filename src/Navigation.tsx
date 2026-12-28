@@ -6,6 +6,8 @@ import {
   FlaskConical,
   Grid3X3,
   Map,
+  MessageCircleQuestionMark,
+  Shapes,
   Menu,
   Orbit,
   Radical,
@@ -17,8 +19,9 @@ import {
 import { Button } from '@reon-iam/ui-kit/Button/Button'
 import { DialogLabel } from '@reon-iam/ui-kit/Dialog/DialogLabel'
 import { SingleChoiceFilter } from '@reon-iam/ui-kit/controls'
-import { chapters, link } from './chapters'
-import { reviewGroups, reviewLink, type ReviewKey } from './course/reviews'
+import { chapters } from './chapters'
+import { link } from './routes'
+import { reviewGroups, type ReviewKey } from './course/reviews'
 import { SidebarGrid } from './SidebarGrid'
 import s from './Navigation.module.css'
 
@@ -27,6 +30,8 @@ type MenuLink = { href: string; label: string; Icon: LucideIcon; n?: number }
 export const references: MenuLink[] = [
   { href: '#/map', label: 'Карта кандидатского минимума', Icon: Map },
   { href: '#/notation', label: 'Словарь нотации', Icon: Sigma },
+  { href: '#/graphs', label: 'Интерактивные модели', Icon: Shapes },
+  { href: '#/discussion', label: 'Вопросы преподавателю', Icon: MessageCircleQuestionMark },
 ]
 
 const reviewIcons: Record<ReviewKey, LucideIcon> = {
@@ -48,7 +53,7 @@ const groups = [
   ...reviewGroups.map(({ label, chapters }) => ({
     label,
     links: chapters.map(({ key, title }) => ({
-      href: reviewLink(key),
+      href: link(key),
       label: title,
       Icon: reviewIcons[key],
     })),

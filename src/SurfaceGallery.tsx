@@ -1,5 +1,6 @@
 import { ArrowLeft, ArrowUpRight, Boxes } from 'lucide-react'
-import { chapters, link } from './chapters'
+import { chapters } from './chapters'
+import { link } from './routes'
 import { TopicFigure } from './StudyFigure'
 import { graphTitle, graphTopic, graphUrl, sections, type GraphKey } from './surface/catalog.ts'
 import s from './SurfaceGallery.module.css'

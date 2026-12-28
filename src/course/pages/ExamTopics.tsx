@@ -1,9 +1,9 @@
+import { link, topicLink } from '../../routes'
 import { createPortal } from 'react-dom'
 import { Button } from '@reon-iam/ui-kit/Button/Button'
 import { Dialog } from '@reon-iam/ui-kit/Dialog/Dialog'
 import { DialogLabel } from '@reon-iam/ui-kit/Dialog/DialogLabel'
 import { BookOpen, Check } from 'lucide-react'
-import { link } from '../../chapters'
 import { dialogTitles } from '../../dialogTabs'
 import { bookMode } from '../../print/bookMode'
 import { prose } from '../../prose'
@@ -18,7 +18,7 @@ const legend = {
       'Зелёным отмечены темы, которые преподаватель дал в лекциях и мы полностью разобрали в конспекте. Номер справа указывает на лекцию. Её оригинал доступен на вкладке «Материалы».',
   },
   independent: {
-    label: 'Самостоятельный разбор',
+    label: 'Самостоятельно',
     description:
       'Жёлтым отмечены вопросы программы, которые мы разобрали самостоятельно. В лекциях преподавателя они только упомянуты или отсутствуют. Название темы и значок книги ведут к нужному месту в главе из группы «Самостоятельные разборы».',
   },
@@ -83,7 +83,7 @@ function TopicLink({ topic, compact = false }: { topic: ExamTopic; compact?: boo
   const title = chapter ? `Открыть в главе «${chapter.title}»` : 'Открыть лекцию ' + lesson
   return (
     <a
-      href={lesson ? link(lesson) : `#/exam/${review}`}
+      href={lesson ? link(lesson) : topicLink(review!)}
       title={compact ? `${text}. ${title}` : title}
       aria-label={`${text}. ${legend[coverage].label}. ${title}`}
     >

@@ -1,5 +1,5 @@
 export const dialogTitles = {
-  connections: 'Связи тем',
+  connections: 'Связи глав',
   legend: 'Легенда',
   excerpt: 'Материалы',
   original: 'Оригинал',

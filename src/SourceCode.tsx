@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { SingleChoiceFilter } from '@reon-iam/ui-kit/controls'
 import { Tabs } from './Controls'
 import { CodeBlock } from './CodeBlock'
@@ -53,14 +52,20 @@ function snippets(code: string) {
   }
   return parts
 }
-export function SourceCode({ file }: { file: ModuleName }) {
-  const [part, setPart] = useState(0)
-  const [fragment, setFragment] = useState(0)
+
+export function SourceCode({ file, path, detail }: { file: ModuleName; path: string; detail: string }) {
   const tabs = sourceTabs(file)
+  const [kind, name] = detail.split('/')
+  const files = ['module', 'common', 'example']
+  const part = Math.max(0, files.indexOf(kind))
   const { filename } = tabs[part]
   const json = filename.endsWith('.json')
   const text = sourceText(file, filename)
   const parts = json ? [{ name: 'Пример', text, start: 1 }] : snippets(text)
+  const fragment = Math.max(
+    0,
+    parts.findIndex((snippet) => snippet.name === name + '()'),
+  )
   const selected = parts[fragment]
   const title = fragment ? filename + ' · ' + selected.name : filename
   return (
@@ -71,8 +76,7 @@ export function SourceCode({ file }: { file: ModuleName }) {
           labels={tabs.map((tab) => tab.label)}
           index={part}
           set={(i) => {
-            setPart(i)
-            setFragment(0)
+            location.hash = i ? path + '/' + files[i] : path
           }}
         />
         {!json && (
@@ -82,7 +86,11 @@ export function SourceCode({ file }: { file: ModuleName }) {
             label={selected.name}
             value={String(fragment)}
             options={parts.map(({ name }, i) => ({ key: String(i), label: name }))}
-            onChange={(value) => setFragment(Number(value))}
+            onChange={(value) => {
+              const i = Number(value)
+              const base = part || i ? path + '/' + files[part] : path
+              location.hash = i ? base + '/' + parts[i].name.slice(0, -2) : base
+            }}
             align="start"
           />
         )}
@@ -104,7 +112,11 @@ export function SourceCode({ file }: { file: ModuleName }) {
       <Progressive key={title} first={0}>
         <CodeBlock
           lang={json ? 'JSON' : 'TS'}
-          title={<span data-section-title="">{title}</span>}
+          title={
+            <span data-section-title="" data-section-key="source">
+              {title}
+            </span>
+          }
           text={selected.text}
           start={selected.start}
         />

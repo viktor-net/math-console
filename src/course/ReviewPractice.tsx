@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
-import { chapters, link } from '../chapters'
+import { chapters } from '../chapters'
+import { link, topicLink } from '../routes'
 import { bookMode } from '../print/bookMode'
 import { Answer, Section, Steps, Sub, Task } from './components/Blocks'
 import { Text } from './Lesson'
@@ -22,9 +23,9 @@ export function ReviewMaterials({ chapter, file }: Props & { file?: string }) {
       className={bookMode ? undefined : a.reading}
     >
       {(!file || file === 'program.pdf') && (
-        <Section title={`Раздел ${chapter.section}. ${section.title}`}>
+        <Section slug="program" title={`Раздел ${chapter.section}. ${section.title}`}>
           <p>{guide.focus}</p>
-          <Sub title="Темы программы" inContents>
+          <Sub slug="topics" title="Темы программы" inContents>
             <p>
               Программа экзамена, страница {chapter.section <= 2 ? 1 : 2}. Каждой теме соответствует
               задача на вкладке «Решение».
@@ -34,14 +35,14 @@ export function ReviewMaterials({ chapter, file }: Props & { file?: string }) {
                 const topic = topics.find((t) => t.review === id)!
                 return (
                   <li key={id}>
-                    <a href={'#/exam/' + id}>{topic.text}</a>
+                    <a href={topicLink(id)}>{topic.text}</a>
                     {topic.note && <p>{topic.note}</p>}
                   </li>
                 )
               })}
             </ol>
           </Sub>
-          <Sub title="Связанные лекции" inContents>
+          <Sub slug="lectures" title="Связанные лекции" inContents>
             <ul>
               {guide.lectures.map((n) => (
                 <li key={n}>
@@ -59,7 +60,7 @@ export function ReviewMaterials({ chapter, file }: Props & { file?: string }) {
         </Section>
       )}
       {(!file || file === 'questions.pdf') && (
-        <Section title="Вопросы и литература">
+        <Section slug="questions" title="Вопросы и литература">
           <p>
             Номера соответствуют перечню на первой странице документа «Вопросы и литература». Здесь
             указаны связанные с главой части вопросов.
@@ -71,7 +72,7 @@ export function ReviewMaterials({ chapter, file }: Props & { file?: string }) {
               </li>
             ))}
           </ol>
-          <Sub title="Книги из списка литературы" inContents>
+          <Sub slug="books" title="Книги из списка литературы" inContents>
             <ul>
               {guide.books.map((book) => (
                 <li key={book}>{book}</li>
@@ -115,7 +116,7 @@ export function ReviewSolution({ chapter }: Props) {
               <Answer>
                 <Text value={answer} />
               </Answer>
-              {!bookMode && <a href={'#/exam/' + id}>К теории по этой задаче</a>}
+              {!bookMode && <a href={topicLink(id)}>К теории по этой задаче</a>}
             </Task>
           )
         })}
