@@ -1,6 +1,8 @@
 import type { Point } from './common.ts'
 export const quartic = (x: number) => 3 * x ** 4 - 37 * x + 13
 export const target = Math.cbrt(37 / 12)
+// Вблизи минимума вычисляем f(x) − f(x*) без вычитания почти равных чисел.
+export const excess = (x: number) => 3 * (x - target) ** 2 * (x ** 2 + 2 * target * x + 3 * target ** 2)
 export const methods = ['Дихотомия с δ', 'Дихотомия без δ', 'Золотое сечение', 'Фибоначчи']
 
 // Во всех четырёх методах работаем с [0, 2]. Храним границы и пробные точки до сужения.
