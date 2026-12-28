@@ -26,8 +26,20 @@ export type LessonData = {
   answer?: string
 }
 
-export function Text({ value }: { value: string }) {
-  return <>{value.split('$').map((part, i) => (i % 2 ? <M key={i}>{part}</M> : prose(part)))}</>
+export function Text({ value, asNotation }: { value: string; asNotation?: boolean }) {
+  return (
+    <>
+      {value.split('$').map((part, i) =>
+        i % 2 ? (
+          <M key={i} asNotation={asNotation}>
+            {part}
+          </M>
+        ) : (
+          prose(part)
+        ),
+      )}
+    </>
+  )
 }
 
 export function Symbols({ items }: { items: SymbolList }) {
@@ -36,12 +48,12 @@ export function Symbols({ items }: { items: SymbolList }) {
       {items.map(([notation, meaning]) => (
         <div key={notation}>
           <dt>
-            <M>{notation}</M>
+            <M asNotation>{notation}</M>
           </dt>
           <dd>
             <span aria-hidden="true"> — </span>
             <span>
-              <Text value={meaning} />
+              <Text value={meaning} asNotation />
             </span>
           </dd>
         </div>

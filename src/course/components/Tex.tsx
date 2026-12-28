@@ -72,8 +72,9 @@ function CopyFormula() {
 }
 
 /** Inline formula */
-export function M({ children }: { children: string }) {
-  const { html, notation } = useMemo(() => render(children, false), [children])
+export function M({ children, asNotation }: { children: string; asNotation?: boolean }) {
+  const { html, notation: detected } = useMemo(() => render(children, false), [children])
+  const notation = asNotation || detected
   const formula = (
     <span ref={watchFormula} className={styles.inline} dangerouslySetInnerHTML={{ __html: html }} />
   )
