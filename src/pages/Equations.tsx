@@ -1,3 +1,4 @@
+import { taylorStudy } from '../surface/methods.ts'
 import { useMemo, useState } from 'react'
 import { Button } from '@reon-iam/ui-kit/Button/Button'
 import { Shuffle } from 'lucide-react'
@@ -18,7 +19,7 @@ import {
 } from '../Controls'
 import { Plot, curve, palette, type Curve } from '../Plot'
 import { bookMode } from '../print/bookMode'
-import { range } from '../math/common.ts'
+import { range, type Point } from '../math/common.ts'
 import { C, eliminate, iterate, spectrum, residual } from '../math/linear.ts'
 import {
   original,
@@ -32,9 +33,9 @@ import {
   lagrange,
   errors,
 } from '../math/approx.ts'
-import { root, F } from '../math/roots.ts'
+import { branch, root, F } from '../math/roots.ts'
 import { StudyFigure } from '../StudyFigure'
-import { taylorStudy } from '../surface/methods.ts'
+import { MethodGraph, MethodPanel, colors, type Mark, type Trace } from './MethodGraph'
 import s from '../Layout.module.css'
 
 function Gauss() {
@@ -113,50 +114,79 @@ function Gauss() {
     </>
   )
 }
-function Iterations() {
+export function Iterations({ compact = false }: { compact?: boolean }) {
   const [k, set] = useState(1),
+    [metric, switchMetric] = useState(1),
     [p, precision] = useState(2)
   const eps = 10 ** (-4 - 2 * p),
     logs = [iterate(false, eps), iterate(true, eps)],
     names = ['Якоби', 'Гаусс — Зейдель']
   const lines = logs.map((log, i): Curve => ({
     name: names[i],
-    points: log.map((r, j) => [j, Math.log10(Math.max(1e-16, r.res))]),
+    points: log.slice(metric).map((r, j) => [j + metric, Math.log10(metric ? r.bound : r.res)]),
     dots: true,
   }))
+  const end = Math.max(...logs.map((l) => l.length - 1))
+  if (metric)
+    lines.push({
+      name: 'Допуск ε',
+      points: [
+        [1, Math.log10(eps)],
+        [end, Math.log10(eps)],
+      ],
+      dash: true,
+      color: colors.reused,
+    })
+  const chart = (
+    <div className={s.split}>
+      <Card
+        title={
+          compact
+            ? metric
+              ? 'Оценка погрешности'
+              : 'Невязка системы'
+            : 'Сходимость итерационных методов'
+        }
+        extra={<span>{metric ? 'log₁₀ Eₖ' : 'log₁₀ ‖Ax − b‖∞'}</span>}
+      >
+        <Plot
+          label="Сходимость итерационных методов"
+          lines={lines}
+          domain={[metric, end]}
+          xLabel="k"
+          yLabel="log₁₀"
+        />
+        <p className={s.hint}>
+          {metric
+            ? 'Каждый метод останавливается, когда оценка погрешности Eₖ впервые не превышает ε. На начальном шаге оценки ещё нет.'
+            : 'Невязку вычисляем в исходной системе. Ордината −6 соответствует невязке 10⁻⁶. Остановку определяет оценка погрешности Eₖ.'}
+        </p>
+      </Card>
+      <Card title="Параметры">
+        <Tabs labels={['Невязка', 'Оценка Eₖ']} label="Величина" index={metric} set={switchMetric} />
+        <Choice label="Точность ε" items={['10⁻⁴', '10⁻⁶', '10⁻⁸', '10⁻¹⁰']} index={p} set={precision} />
+        {!bookMode && !compact && <Choice label="Таблица шагов" items={names} index={k} set={set} />}
+        <Stats
+          items={logs.map((l, i) => [
+            names[i] + ', шаг ' + (l.length - 1),
+            (metric ? 'Eₖ = ' : '‖r‖∞ = ') + sci(metric ? l.at(-1)!.bound : l.at(-1)!.res),
+          ])}
+        />
+        <p className={s.hint}>
+          В методе Якоби все координаты берут с прошлого шага. В методе Гаусса — Зейделя обновлённые
+          координаты сразу используют в следующих строках.
+        </p>
+      </Card>
+    </div>
+  )
+  if (compact) return <MethodPanel>{chart}</MethodPanel>
   return (
     <>
-      <div className={s.split}>
-        <Card title="Убывание невязки" extra={<span>log₁₀ ‖Ax − b‖∞ по шагам</span>}>
-          <Plot
-            label="Сходимость итерационных методов"
-            lines={lines}
-            domain={[0, logs[0].length - 1]}
-            xLabel="k"
-            yLabel="log₁₀"
-          />
-          <p className={s.hint}>
-            По горизонтали отложен номер шага k. Ордината −6 означает, что наибольшее отклонение левой
-            части уравнения от правой равно 10⁻⁶.
-          </p>
-        </Card>
-        <Card title="Параметры">
-          <Choice
-            label="Точность ε"
-            items={['10⁻⁴', '10⁻⁶', '10⁻⁸', '10⁻¹⁰']}
-            index={p}
-            set={precision}
-          />
-          {!bookMode && <Choice label="Таблица шагов" items={names} index={k} set={set} />}
-          <Stats items={logs.map((l, i) => [names[i], l.length - 1 + ' шаг.'])} />
-        </Card>
-      </div>
+      {chart}
       <Card title={bookMode ? 'Таблицы шагов' : names[k]}>
         <p>
-          В методе Якоби все координаты нового приближения вычисляют по предыдущему. В методе Гаусса —
-          Зейделя каждую обновлённую координату сразу используют при вычислении следующих. Для сходимости
-          преобразуем систему к виду Cx = u со строгим диагональным преобладанием. В каждой строке модуль
-          диагонального элемента больше суммы модулей остальных коэффициентов.
+          Для сходимости преобразуем систему к виду Cx = u со строгим диагональным преобладанием. В
+          каждой строке модуль диагонального элемента больше суммы модулей остальных коэффициентов.
         </p>
         <p>
           Пусть D — диагональная часть C. Чтобы получить начальное приближение x⁽⁰⁾ = D⁻¹u, делим каждую
@@ -258,8 +288,21 @@ const polynomials = [
   '3 + 4x − 9x³/2 + 81x⁵/40',
 ]
 const indices = ['₀', '₁', '₂', '₃', '₄', '₅']
-function Series({ trig }: { trig: boolean }) {
+function errorSegment(x: number, f: number, p: number, name: string): Curve {
+  return {
+    name: 'Макс. ошибка ' + name,
+    points: [
+      [x, f],
+      [x, p],
+    ],
+    dots: true,
+    color: '#b13055',
+  }
+}
+
+export function Series({ trig, compact = false }: { trig: boolean; compact?: boolean }) {
   const [wide, set] = useState(trig ? 1 : 0),
+    [errorView, switchView] = useState(0),
     [choice, select] = useState(0)
   const b = wide ? Math.PI : 1
   const family = useMemo(
@@ -270,41 +313,76 @@ function Series({ trig }: { trig: boolean }) {
       }),
     [trig, b],
   )
-  const lines = [curve('F(x)', original, -b, b)]
+  const lines = errorView ? [] : [curve('F(x)', original, -b, b)]
   family.forEach((v, i) => {
     if (choice ? i !== choice - 1 : !trig && (i === 2 || i === 4)) return
     const name = !choice && !trig && (i === 1 || i === 3) ? v.name + ' = ' + family[i + 1].name : v.name
-    lines.push({ ...curve(name, v.f, -b, b, palette[i + 1]), dash: true })
+    const fn = errorView ? (x: number) => Math.abs(original(x) - v.f(x)) : v.f
+    lines.push({ ...curve(name, fn, -b, b, palette[i + 1]), dash: !errorView })
   })
   const item = family[choice ? choice - 1 : 5]
   const degree = choice ? choice - 1 : 5
   const study = useMemo(() => (trig ? undefined : taylorStudy(degree, b)), [trig, degree, b])
+  lines.push(
+    errorSegment(
+      item.at,
+      errorView ? 0 : original(item.at),
+      errorView ? item.max : item.f(item.at),
+      item.name,
+    ),
+  )
+  const chart = (
+    <div className={s.split}>
+      <Card
+        title={
+          compact ? (
+            errorView ? (
+              'Абсолютная погрешность'
+            ) : (
+              'Функция и приближения'
+            )
+          ) : (
+            <span className={s.formula}>F(x) = 3 + x + sin(3x)</span>
+          )
+        }
+        extra={<span>{wide ? '[−π, π]' : '[−1, 1]'}</span>}
+      >
+        <Plot
+          label={errorView ? 'Абсолютная погрешность приближений' : 'Функция и приближения'}
+          lines={lines}
+          domain={[-b, b]}
+          yLabel={errorView ? 'Ошибка' : 'y'}
+        />
+        <p className={s.hint}>
+          Максимум ошибки {item.name} на сетке достигается при x ≈ {fmt(item.at)}.
+          {trig
+            ? ' На концах отрезка частичные суммы принимают среднее значение односторонних пределов.'
+            : ' При x = 0 все многочлены совпадают с функцией.'}
+        </p>
+      </Card>
+      <Card title={trig ? 'Ряд Фурье' : 'Ряд Тейлора'}>
+        <Tabs labels={['Функция', 'Ошибка']} label="Вид графика" index={errorView} set={switchView} />
+        <Choice
+          label="Графики"
+          items={['Все приближения', ...family.map((v) => v.name)]}
+          index={choice}
+          set={select}
+        />
+        {!trig && <Choice label="Отрезок" items={['[−1, 1]', '[−π, π]']} index={wide} set={set} />}
+        <Stats
+          items={[
+            [item.name + ' · макс. ошибка', fmt(item.max)],
+            ['Среднеквадратичная', fmt(item.rms)],
+          ]}
+        />
+      </Card>
+    </div>
+  )
+  if (compact) return <MethodPanel>{chart}</MethodPanel>
   return (
     <>
-      <div className={s.split}>
-        <Card
-          title={<span className={s.formula}>F(x) = 3 + x + sin(3x)</span>}
-          extra={<span>{wide ? '[−π, π]' : '[−1, 1]'}</span>}
-        >
-          <Plot label="Функция и приближения" lines={lines} domain={[-b, b]} />
-        </Card>
-        <Card title={trig ? 'Ряд Фурье' : 'Ряд Тейлора'}>
-          <Choice
-            label="Графики"
-            items={['Все приближения', ...family.map((v) => v.name)]}
-            index={choice}
-            set={select}
-          />
-          {!trig && <Choice label="Отрезок" items={['[−1, 1]', '[−π, π]']} index={wide} set={set} />}
-          <Stats
-            items={[
-              [item.name + ' · макс. ошибка', fmt(item.max)],
-              ['Среднеквадратичная', fmt(item.rms)],
-            ]}
-          />
-        </Card>
-      </div>
       {study && <StudyFigure lab models={['taylor']} overrides={{ taylor: study }} />}
+      {chart}
       <Card title="Оценка погрешности" extra={<span>Сетка из 20 001 точки</span>}>
         <p>
           {trig
@@ -345,6 +423,7 @@ function Series({ trig }: { trig: boolean }) {
 }
 function Interpolation({ useNewton }: { useNewton: boolean }) {
   const [i, choose] = useState(0),
+    [shown, show] = useState(0),
     [nodes, set] = useState(randomNodes)
   const f = functions[i]
   const models = useMemo(
@@ -367,6 +446,7 @@ function Interpolation({ useNewton }: { useNewton: boolean }) {
     } while (xs.some((x, j) => j > 0 && x - xs[j - 1] < 0.02))
     set(xs)
   }
+  const model = models[shown]
   return (
     <>
       <div className={s.split}>
@@ -381,9 +461,20 @@ function Interpolation({ useNewton }: { useNewton: boolean }) {
             lines={[
               curve(i ? 'g(x)' : 'f(x)', f, 0, 2),
               ...models.map((m) => ({ ...curve(m.name, m.evaluate, 0, 2), dash: true })),
+              ...model.nodes.map((x, j): Curve => ({
+                name: j ? '' : 'Узлы',
+                points: [[x, f(x)]],
+                dots: true,
+                color: colors.reused,
+              })),
+              errorSegment(model.at, f(model.at), model.evaluate(model.at), model.name),
             ]}
             domain={[0, 2]}
           />
+          <p className={s.hint}>
+            В отмеченных узлах приближение совпадает с функцией. Наибольшее отклонение на сетке равно{' '}
+            {fmt(model.max)} при x ≈ {fmt(model.at)}.
+          </p>
         </Card>
         <Card title={useNewton ? 'Метод Ньютона' : 'Метод Лагранжа'}>
           <Choice
@@ -391,6 +482,12 @@ function Interpolation({ useNewton }: { useNewton: boolean }) {
             items={['f(x) = x sin(x²)', 'g(x) = (3x⁵ + 1)/(2x + 3)']}
             index={i}
             set={choose}
+          />
+          <Choice
+            label="Узлы и погрешность"
+            items={models.map((m) => m.name)}
+            index={shown}
+            set={show}
           />
           <p className={s.hint}>
             {useNewton
@@ -417,6 +514,7 @@ function Interpolation({ useNewton }: { useNewton: boolean }) {
         <Table
           head={['Модель', 'Макс. ошибка', 'При x', 'Среднеквадратичная']}
           textColumns={[0]}
+          active={shown}
           rows={models.map((v) => [v.name, fmt(v.max), fmt(v.at), fmt(v.rms)])}
         />
         <p>
@@ -469,14 +567,166 @@ export function Approx() {
   )
 }
 
-export function Roots() {
+const rootEps = 1e-4
+const checks = ['(bₖ − aₖ)/2', '|H(xₖ)|/0,88', '|xₖ − xₖ₋₁|', '(0,56/0,44)·|xₖ − xₖ₋₁|']
+
+function RootStep({
+  pair,
+  method,
+  step,
+  data,
+}: {
+  pair: number
+  method: number
+  step: number
+  data: ReturnType<typeof root>
+}) {
+  const [whole, setWhole] = useState(0)
+  const { a, b, results, intervals, reference } = data
+  const { h, dh, phi, left, fixed } = branch(pair)
+  const { history } = results[method]
+  const x = history[step],
+    next = history[step + 1]
+  const simple = method === 3
+  const [lo, hi] = intervals[step] ?? [a, b]
+  const radius = Math.max(Math.abs(x - reference) * 1.35, 2e-5)
+  const bounds: Point = whole
+    ? [a, b]
+    : method === 0
+      ? [lo, hi]
+      : [Math.max(a, reference - radius), Math.min(b, reference + radius)]
+  const [l, r] = bounds
+  const traces: Trace[] = []
+  const marks: Mark[] = [{ label: 'xₖ', color: colors.current, point: [x, simple ? x : h(x)] }]
+  if (simple)
+    traces.push({
+      label: 'y = x',
+      points: [
+        [l, l],
+        [r, r],
+      ],
+      dashed: true,
+    })
+  if (next !== undefined) {
+    if (method === 1 || method === 2) {
+      const slope = method === 1 ? dh(x) : (h(x) - h(fixed)) / (x - fixed)
+      const line = (t: number): Point => [t, h(x) + slope * (t - x)]
+      traces.push({ label: method === 1 ? 'Касательная' : 'Хорда', points: [line(l), line(r)] })
+      if (method === 2 && fixed >= l && fixed <= r)
+        marks.push({ label: 'Фиксированный конец', color: colors.fixed, point: [fixed, h(fixed)] })
+    }
+    if (simple)
+      traces.push({
+        label: 'Шаг',
+        points: [
+          [x, x],
+          [x, next],
+          [next, next],
+        ],
+      })
+    marks.push({ label: 'xₖ₊₁', color: colors.next, point: [next, simple ? next : 0] })
+  }
+  const rule = [
+    'H(xₖ) ' +
+      (h(x) > 0 ? '> 0. Оставляем левую' : '< 0. Оставляем правую') +
+      ' половину со сменой знака. Её середина даёт новое приближение.',
+    'Касательная в точке с абсциссой xₖ пересекает ось в точке xₖ₊₁ = xₖ − H(xₖ)/H′(xₖ).',
+    'Хорду проводим через текущую точку графика и точку с фиксированной абсциссой ' +
+      fmt(fixed, 7) +
+      '. Пересечение хорды с осью даёт новое приближение.',
+    'От диагонали идём по вертикали к графику φ(x) = x − H(x)/2. Возвращаемся на диагональ по горизонтали, получая xₖ₊₁ = φ(xₖ).',
+  ][method]
+  return (
+    <Card
+      title="Уточнение корня"
+      extra={
+        <Tabs labels={['Шаг', 'Весь отрезок']} label="Масштаб построения" index={whole} set={setWhole} />
+      }
+    >
+      <p className={s.formula}>
+        H(x) = x − {pair ? 2 * pair + 1 : ''}π/4 {left ? '−' : '+'} arcsin(1/x²)/2
+      </p>
+      <MethodGraph
+        label={results[method].name + ', шаг ' + step + ', x ≈ ' + fmt(x, 9)}
+        bounds={bounds}
+        fn={simple ? phi : h}
+        name={simple ? 'y = φ(x)' : 'y = H(x)'}
+        keep={method === 0 ? intervals[step + 1] : undefined}
+        traces={traces}
+        marks={marks}
+      />
+      <p className={s.hint}>
+        {next === undefined
+          ? 'Условие остановки выполнено. Для проверки подставляем xₖ в исходную функцию F(x) = x² cos(2x) + 1.'
+          : rule + ' Получаем xₖ₊₁ ≈ ' + fmt(next, 9) + '.'}
+      </p>
+    </Card>
+  )
+}
+
+export function Roots({ compact = false, initial = 0 }: { compact?: boolean; initial?: number }) {
   const [index, select] = useState(0),
-    [mode, choose] = useState(0),
-    [detail, zoom] = useState(0)
-  const roots = range(6).map((i) => root(i))
+    [mode, choose] = useState(initial),
+    [detail, zoom] = useState(0),
+    [step, setStep] = useState(0)
+  const roots = useMemo(() => range(6).map((i) => root(i, rootEps)), [])
   const { a, b, reference, results } = roots[index]
   const edge = Math.ceil(reference) + 0.5
   const [lo, hi] = detail ? [a, b] : [-edge, edge]
+  const { history, estimates } = results[mode]
+  const x = history[step],
+    estimate = estimates[step]
+  const pairSlider = (
+    <Range
+      min={1}
+      max={6}
+      label="Пара корней"
+      value={index + 1}
+      set={(i) => {
+        select(i - 1)
+        setStep(0)
+      }}
+    />
+  )
+  const chart = (
+    <>
+      <Tabs
+        labels={results.map((r) => r.name)}
+        label="Метод"
+        index={mode}
+        set={(i) => {
+          choose(i)
+          setStep(0)
+        }}
+      />
+      <div className={s.split}>
+        <RootStep pair={index} method={mode} step={step} data={roots[index]} />
+        <Card title="Проверка шага" extra={<span>ε = 10⁻⁴</span>}>
+          {compact && pairSlider}
+          <Stats
+            items={[
+              ['xₖ', fmt(x, 10)],
+              ['Невязка |F(xₖ)|', sci(Math.abs(F(x)))],
+              ['Ошибка |xₖ − x*|', sci(Math.abs(x - reference))],
+              [
+                'Оценка ' + checks[mode],
+                estimate === null ? '—' : sci(estimate) + (estimate <= rootEps ? ' ≤ ε' : ' > ε'),
+              ],
+            ]}
+          />
+          <p className={s.hint}>
+            {estimate === null
+              ? 'Для оценки по длине шага нужны два последовательных приближения.'
+              : estimate <= rootEps
+                ? 'Оценка не превышает допуска. Поиск завершён.'
+                : 'Оценка превышает допуск. Требуется ещё один шаг.'}
+          </p>
+          <Steps key={index + '-' + mode} step={step} max={history.length - 1} set={setStep} />
+        </Card>
+      </div>
+    </>
+  )
+  if (compact) return <MethodPanel>{chart}</MethodPanel>
   return (
     <>
       <div className={s.split}>
@@ -498,7 +748,7 @@ export function Roots() {
           </p>
         </Card>
         <Card title="Отделение корней">
-          <Range min={1} max={6} label="Пара корней" value={index + 1} set={(i) => select(i - 1)} />
+          {pairSlider}
           <Tabs labels={['Общий вид', 'Вблизи корня']} index={detail} set={zoom} label="Масштаб" />
           <Stats
             items={[
@@ -509,6 +759,7 @@ export function Roots() {
         </Card>
       </div>
       <StudyFigure lab models={['roots']} />
+      {chart}
       <Card title="Четыре метода" extra={<span>Положительный корень № {index + 1}</span>}>
         <p>
           Отделить корень — значит найти отрезок, на котором он единственный. На выбранном отрезке четыре
@@ -547,18 +798,17 @@ export function Roots() {
           текущей длины отрезка, у Ньютона — |H(xₖ)|/0,88. В методе хорд берут длину последнего шага |xₖ
           − xₖ₋₁|, а в простой итерации умножают её на 0,56/0,44.
         </p>
-        {!bookMode && (
-          <Tabs labels={results.map((r) => r.name)} label="Метод" index={mode} set={choose} />
-        )}
         <MethodTables names={results.map((r) => r.name)} selected={mode}>
           {(method) => (
             <Table
-              head={['k', 'xₖ', 'F(xₖ)', '|xₖ − x*|']}
+              active={bookMode ? undefined : step}
+              head={['k', 'xₖ', 'F(xₖ)', '|xₖ − x*|', 'Оценка']}
               rows={results[method].history.map((v, j) => [
                 j,
                 fmt(v, 10),
                 fmt(F(v), 9),
                 sci(Math.abs(v - reference)),
+                results[method].estimates[j] === null ? '—' : sci(results[method].estimates[j]!),
               ])}
             />
           )}
