@@ -1,0 +1,66 @@
+.compact {
+  container: page / inline-size;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+.compact > div > section,
+.compact > div > section:nth-child(2) {
+  border: none;
+  padding: 0;
+  gap: 14px;
+}
+.compact > div > section h2 {
+  font-size: 16px;
+}
+@container page (width < 660px) {
+  .compact > div:has(> section) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.graph {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  align-content: center;
+}
+.graph svg {
+  width: 100%;
+  display: block;
+  fill: none;
+}
+.graph text {
+  font: 11px var(--mono);
+  fill: var(--muted);
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 16px;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.legend i {
+  width: 16px;
+  height: 3px;
+  border-radius: 2px;
+}
+.legend .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.legend .band {
+  height: 11px;
+  background: #d7eee9;
+}
